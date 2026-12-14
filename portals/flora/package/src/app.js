@@ -137,6 +137,7 @@
     if (!loaded) { el.textContent = 'Loading records…'; el.className = 'statusline'; return; }
     var s = Host.statusLine();
     el.textContent = s.text; el.className = 'statusline ' + (s.ok ? 'ok' : 'warn');
+    $('discardHeld').hidden = !(Host.held && Host.held().length);
   }
   function renderChips() {
     var counts = {};
@@ -310,6 +311,11 @@
   $('qnPhoto').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
   $('stateCta').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
   $('addPlant').addEventListener('click', addPlant);
+  $('discardHeld').addEventListener('click', function () {
+    var n = Host.held ? Host.held().length : 0;
+    if (!n || !confirm('Discard ' + n + ' unsent note' + (n > 1 ? 's' : '') + '? This cannot be undone.')) return;
+    Host.discardHeld(); status();
+  });
   $('qnText').setAttribute('placeholder', 'Describe all nurturing actions');
 
   // ---- Learn More ----------------------------------------------------------

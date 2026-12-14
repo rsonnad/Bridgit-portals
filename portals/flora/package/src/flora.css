@@ -7,6 +7,7 @@ header{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px}
 header h1{font-size:20px;margin:0}
 main{max-width:640px;margin:0 auto;padding:12px;display:grid;gap:12px}
 button{font:inherit;font-size:16px;min-height:48px;padding:10px 16px;border-radius:999px;border:0;background:var(--g);color:#fff;cursor:pointer}
+button.secondary{background:#fff;color:var(--g);border:1px solid var(--g3)}
 button:disabled{background:#b7c0b1!important;color:#f2f4ef!important;border-color:#b7c0b1!important;cursor:default}
 select,input,textarea{font:inherit;font-size:16px;padding:11px 12px;min-height:48px;border:1px solid #cbd5c6;border-radius:10px;background:#fbfdfa;width:100%;color:inherit}
 textarea{resize:vertical}
@@ -23,6 +24,7 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .ghost,.photo,.symphoto{background:var(--g2);color:var(--g);border:1px solid var(--g3)}
 .cta{width:100%;font-size:18px;font-weight:700;min-height:60px;border-radius:14px}
 .statusline{font-size:13px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.statusrow{display:flex;gap:8px;align-items:center}.statusrow .statusline{flex:1}
 .statusline.warn{color:var(--warn);border-color:#eadf9a;background:#fffbe8}.statusline.ok{color:var(--g)}
 .st{font-size:13px;min-height:0;color:var(--mut)}.st.warn{color:var(--warn)}.st.ok{color:var(--g)}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg)}
