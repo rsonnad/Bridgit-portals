@@ -29,6 +29,8 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .cta{width:100%;font-size:18px;font-weight:700;min-height:60px;border-radius:14px}
 .statusline{font-size:13px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line)}
 .statusrow{display:flex;gap:8px;align-items:center}.statusrow .statusline{flex:1}
+.signin{display:inline-flex;align-items:center;min-height:48px;padding:10px 16px;border-radius:999px;background:var(--g);color:#fff;text-decoration:none;font-weight:600;white-space:nowrap}
+.viewonly .quick,.viewonly #stateCta,.viewonly .addplant,.viewonly .notebox,.viewonly .sym .row,.viewonly .snap,.viewonly .roomask{display:none}
 .statusline.warn{color:var(--warn);border-color:#eadf9a;background:#fffbe8}.statusline.ok{color:var(--g)}
 .st{font-size:13px;min-height:0;color:var(--mut)}.st.warn{color:var(--warn)}.st.ok{color:var(--g)}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg)}
@@ -106,7 +108,8 @@ details[open]{display:grid;gap:10px}
   <div id="qnStatus" class="st" role="status"></div>
 </section>
 <button type="button" id="stateCta" class="cta">📷 Add Photo of Current Plant State</button>
-<div class="statusrow"><div id="status" class="statusline" role="status">Loading…</div><button type="button" id="discardHeld" class="secondary" hidden aria-label="Discard unsent notes">Discard</button></div>
+<div class="statusrow"><div id="status" class="statusline" role="status">Loading…</div><button type="button" id="discardHeld" class="secondary" hidden aria-label="Discard unsent notes">Discard</button><a id="signIn" class="signin" hidden href="/login/">Sign in</a></div>
+<label id="scopeBox" class="scopebox" hidden>Cloud copy<select id="scopePick" autocomplete="off"></select></label>
 <nav id="chips" aria-label="Rooms"></nav>
 <div id="plants"></div>
 <section class="addplant" aria-label="Add a new plant">
@@ -122,7 +125,7 @@ details[open]{display:grid;gap:10px}
 <script>
 var SEED={"format":"flora-seed/1","note":"12 plants photographed by Amber Coleman at Alpaca Playhouse, 2026-12-13. Identifications are tentative, from the photos.","plants":[{"id":"8c2166b5-be1a-55f5-8f8f-a05d370b203a","source_photo":"2665.jpg","photo_url":"img/2665.jpg","name":"Golden pothos","species":"Epipremnum aureum","headline":"Money Grows on This Vine","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Water when the top inch of soil is dry, about weekly. Feed monthly in spring/summer. Trim long vines to keep it full; cuttings root in water.","diagram":"vine","symptoms":[{"note":"A few yellowing leaves — check watering (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Alismatales","family":"Araceae","genus":"Epipremnum","species":"Epipremnum aureum"},"origin":"Mo'orea, French Polynesia; now naturalized across the tropics","facts":["In the wild it climbs tree trunks and its leaves can pass 2 feet long; indoor vines stay juvenile and small-leaved.","Across South Asia it is called the money plant and kept for luck.","Cuttings root in plain water in a week or two, which is why it is shared hand to hand."],"threats":["Root rot from soggy soil, the number one killer.","Mealybugs hiding where leaf meets stem.","Gold variegation fades to plain green in low light."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"ff1366f5-f2f4-5205-9515-94714d7a2473","source_photo":"2666.jpg","photo_url":"img/2666.jpg","name":"Money tree","species":"Pachira aquatica","headline":"Five leaflets, five elements, one lucky braid","space_id":null,"light_note":"","water_frequency":"every_2_weeks","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light, rotate weekly. Water every 1–2 weeks, let the top half of the soil dry. Well-draining pot, empty the saucer. Mist or group with other plants for humidity.","diagram":"money_tree","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Malvales","family":"Malvaceae","genus":"Pachira","species":"Pachira aquatica (most sold plants are the near-identical P. glabra)"},"origin":"Freshwater swamps and riverbanks of southern Mexico, Central and northern South America","facts":["The braided trunk is not natural: growers weave young stems together and the braid keeps growing as one.","In East Asian feng shui it is the classic money tree; a leaf with five leaflets is said to balance the five elements.","In the wild it reaches about 60 feet and bears large pods with edible, chestnut-like seeds."],"threats":["Overwatering rots the trunk from the inside; it can look fine while it is already failing.","Leaf drop after a move or a cold draft.","Spider mites in dry indoor air."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"35c391f5-b80c-5bb4-83d0-99b5fc628512","source_photo":"2667.jpg","photo_url":"img/2667.jpg","name":"Curly spider plant","species":"Chlorophytum comosum 'Bonnie'","headline":"Corkscrew leaves, free babies, fresher air","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Keep lightly moist, water about weekly. Brown tips usually mean dry air or tap-water salts — use filtered/rain water and mist. Hang or elevate so the curls can trail.","diagram":"spider","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Asparagales","family":"Asparagaceae","genus":"Chlorophytum","species":"Chlorophytum comosum 'Bonnie'"},"origin":"Tropical and southern Africa","facts":["The plantlets dangling on long runners are complete baby plants; root one and it is a new spider plant.","NASA's 1989 clean-air study featured it for pulling formaldehyde from sealed chambers (a real room needs far more plants).","The 'Bonnie' form was selected for its corkscrew leaves; the babies curl too."],"threats":["Brown leaf tips from fluoride and salts in tap water; rain or filtered water helps.","Root rot if the thick, fleshy roots sit wet.","Cats love chewing the leaves (non-toxic, but the plant loses)."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"6d070d92-bb60-5113-a082-702b03ca621f","source_photo":"2668.jpg","photo_url":"img/2668.jpg","name":"Bromeliad","species":"Guzmania","headline":"A Crown of Color With a Frog-Sized Cup","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Keep the central cup filled with fresh water, change it weekly. Water the soil sparingly, never soggy. The flower lasts months; after it fades, keep the plant for its pups.","diagram":"bromeliad","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Poales","family":"Bromeliaceae","genus":"Guzmania","species":"Guzmania lingulata (tentative)"},"origin":"Rainforests of Central America, the Caribbean and northern South America","facts":["The bright 'flower' is a crown of colored leaves called bracts; the true flowers are small and tucked inside.","In the wild it perches on tree branches and drinks from a central cup that can shelter tiny frogs.","After blooming the mother plant slowly declines, but first makes pups around her base."],"threats":["Crown rot if water in the cup goes stale; refresh it weekly.","Fertilizer and hard-water salts burning the cup.","Scale insects on the undersides of leaves."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"78973e7c-ff13-5a7c-8169-f90fecdb2efe","source_photo":"2669.jpg","photo_url":"img/2669.jpg","name":"Christmas cactus","species":"Schlumbergera","headline":"Stems in disguise, blooming on night shifts","space_id":null,"light_note":"","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Water when the top inch is dry. A pink bud is forming — do not move the plant while it is budding, buds drop with changes. Cool nights and long, uninterrupted dark in fall trigger blooms.","diagram":"cactus_segments","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Caryophyllales","family":"Cactaceae","genus":"Schlumbergera","species":"Schlumbergera (likely S. truncata, sold as Christmas cactus)"},"origin":"Coastal mountain forests of southeastern Brazil, growing on trees and rocks","facts":["It has no true leaves: the flat green segments are stem pieces, called cladodes.","Flowering is triggered by long nights, 12+ hours of unbroken darkness for several weeks in fall.","Wild plants are pollinated by hummingbirds, which is why the flowers hang and flare."],"threats":["Bud drop if the plant is moved, turned or warmed while buds are set.","Overwatering rots the segments at the base.","Too much light or warmth in fall gives new segments instead of flowers."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"e8802b8d-04f4-587e-b56d-6bd4470f96db","source_photo":"2670.jpg","photo_url":"img/2670.jpg","name":"Calathea","species":"Calathea / prayer plant","headline":"Folds Its Hands for a Purple Goodnight","space_id":null,"light_note":"","water_frequency":"every_2_3_days","health_status":"unknown","problem_notes":null,"prescription":"Medium to bright indirect light, never direct sun. Keep evenly moist with filtered or rain water, never let it dry out. High humidity — mist or stand on a pebble tray. Leaves fold up at night, that is normal.","diagram":"calathea","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Zingiberales","family":"Marantaceae","genus":"Goeppertia (formerly Calathea)","species":"Goeppertia sp. (tentative)"},"origin":"Forest floors of tropical Central and South America","facts":["Its leaves rise and fold at night and lower again at dawn, moved by a hinge (pulvinus) at the leaf base.","Leaf undersides are often purple, flashing color each evening as the leaves lift.","In 2012 most calatheas were moved to the genus Goeppertia; shops still sell them as calathea."],"threats":["Crispy leaf edges from low humidity and tap-water salts.","Spider mites in the dry air of heated rooms.","Direct sun bleaches the pattern."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"3d279e77-21d0-51ce-9d76-4d65c44f97c9","source_photo":"2671.jpg","photo_url":"img/2671.jpg","name":"Palm","species":"Areca / parlor palm","headline":"One tip per stem, no second chances","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"Floor plant near living-room windows","water_frequency":"weekly","health_status":"watch","problem_notes":"One frond yellowing","prescription":"Bright indirect light. Water about weekly, keep lightly moist, drain well. Mist fronds and check the undersides for spider mites. Remove only fully yellow fronds.","diagram":"palm","symptoms":[{"note":"One frond yellowing (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Arecales","family":"Arecaceae","genus":"Dypsis or Chamaedorea (tentative)","species":"Areca palm (D. lutescens) or parlor palm (C. elegans)"},"origin":"Madagascar (areca) or the rainforests of southern Mexico and Guatemala (parlor)","facts":["Each palm stem grows from one tip at the top and cannot branch; if that tip dies, the stem dies.","Old fronds yellow one at a time as the palm feeds new growth; a single yellow frond is normal housekeeping.","Palm stems have no growth rings; they thicken little once grown."],"threats":["Spider mites under the fronds, the most common indoor palm pest.","Brown tips from dry air and uneven watering.","A pot too large keeps the soil wet and rots the roots."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"9dcb9408-9915-51bd-999a-6b850487b0e4","source_photo":"2672.jpg","photo_url":"img/2672.jpg","name":"Norfolk Island pine","species":"Araucaria heterophylla","headline":"Count the tiers, count the years","space_id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","light_note":"On the dining table, near windows","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright light, a few hours of gentle sun. Water when the top inch is dry, never let it go fully dry. High humidity — dry indoor air drops needles. Take the ornaments off after the holidays and rotate weekly.","diagram":"araucaria","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Pinales (Araucariales)","family":"Araucariaceae","genus":"Araucaria","species":"Araucaria heterophylla"},"origin":"Norfolk Island, a speck in the South Pacific between New Zealand and New Caledonia","facts":["It is not a true pine; its family is an ancient conifer line that flourished with the dinosaurs.","Captain Cook hoped its tall, straight trunks would make ship masts; the wood proved too weak.","Branches grow in tidy tiers, roughly one whorl a year, so you can estimate its age."],"threats":["Branch and needle drop from dry indoor air; lost lower branches do not regrow.","Root rot from wet feet.","Losing the top shoot spoils the symmetrical shape for good."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"38e28fc3-0a21-53f9-b7e3-444a89a7eca8","source_photo":"2673.jpg","photo_url":"img/2673.jpg","name":"Monstera","species":"Monstera deliciosa","headline":"It grows on you, holes and all","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the floor right by the living-room window","water_frequency":"every_2_weeks","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Water every 1–2 weeks, let the top 2 inches dry. Give it a pole or support to climb. Wipe the leaves monthly so they can take in light.","diagram":"monstera","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Alismatales","family":"Araceae","genus":"Monstera","species":"Monstera deliciosa"},"origin":"Rainforests of southern Mexico to Panama","facts":["The holes (fenestrations) may let light reach lower leaves and let wind pass through.","Young leaves are solid hearts; splits and holes appear as the plant matures and climbs.","'Deliciosa' is its fruit, which tastes of pineapple and banana but is irritating until fully ripe."],"threats":["Root rot from big pots and wet soil.","Thrips, which leave silvery scars on the big leaves.","Small, hole-less leaves when light is too low."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"ed40509c-5740-54a2-bff9-af429c052dc6","source_photo":"2674.jpg","photo_url":"img/2674.jpg","name":"Rubber plant","species":"Ficus elastica","headline":"Red Carpet Arrival for Every New Leaf","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the living-room windowsill, direct sun","water_frequency":"every_2_weeks","health_status":"problem","problem_notes":"Leaves drooping, soil looks dry, fallen leaves in the pot","prescription":"Bright indirect light. Water every 1–2 weeks, let the soil mostly dry between waterings. Wipe leaves clean. Drooping leaves usually mean thirst — check the soil before anything else.","diagram":"ficus","symptoms":[{"note":"Leaves drooping, soil looks dry, fallen leaves in the pot (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Rosales","family":"Moraceae","genus":"Ficus","species":"Ficus elastica"},"origin":"Northeast India, Nepal, Myanmar and Indonesia","facts":["Its milky latex was once tapped for rubber, before the Pará rubber tree took over.","Each new leaf unfurls from a red sheath (a stipule) that falls away.","In the wild it can start life high on another tree and send aerial roots down to the ground."],"threats":["Leaf drop after moves or cold drafts.","Overwatering yellows lower leaves; underwatering droops the whole plant.","Dust on the broad leaves cuts the light they get."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"f92174b2-9e0d-5815-b4e3-13e9f4fb6318","source_photo":"2675.jpg","photo_url":"img/2675.jpg","name":"Succulents — tray","species":"Mixed succulents","headline":"Sunscreen, spirals, and babies from a single leaf","space_id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","light_note":"On the dining table, bright room","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"prescription":"Brightest light available, direct sun is fine. Water sparingly, every 2–3 weeks, and only when fully dry. Drainage is essential — never leave them sitting in water.","diagram":"rosette","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Saxifragales","family":"Crassulaceae","genus":"Echeveria and relatives","species":"Mixed succulents"},"origin":"Semi-desert highlands of Mexico, Central America and the northern Andes","facts":["The powdery coating on the leaves (farina) shields them from sun and water; rubbed off, it does not grow back.","A single fallen leaf can root and grow a new rosette.","Rosette leaves are arranged in Fibonacci spirals, like pinecones and sunflower heads."],"threats":["Overwatering: rot spreads from the stem and a rosette can collapse in days.","Mealybugs wedged deep between the leaves.","Stretching into pale stalks (etiolation) when light is too weak."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"b35e1d82-ac7b-5393-bbfc-144e26f81d2a","source_photo":"2676.jpg","photo_url":"img/2676.jpg","name":"Succulents — pencil cactus mix","species":"Mixed succulents / Euphorbia tirucalli","headline":"Not your average stick in the mud","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the living-room glass coffee table, bright","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"prescription":"Bright direct light. Water sparingly, every 2–3 weeks, less in winter. Handle the pencil cactus with gloves — its milky sap irritates skin. Keep in a free-draining pot.","diagram":"pencil","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Malpighiales","family":"Euphorbiaceae","genus":"Euphorbia","species":"Euphorbia tirucalli, with mixed succulents"},"origin":"Eastern and southern Africa; long naturalized in India","facts":["It is not a cactus but a euphorbia, full of milky latex that irritates skin and eyes.","In Africa it is planted as a living fence; cuttings pushed into dry ground take root.","In the ground it can grow into a 30-foot tree; in a pot it stays a green sculpture."],"threats":["The caustic sap; handle with gloves and keep it away from eyes.","Rot from winter watering; it wants to be nearly dry in cool months.","Cold damage below about 50°F (10°C)."],"headline_model":"z-ai/glm-5.3-flash"}]};
 var SPACES={"format":"flora-spaces/1","source":"AlpacApps spaces table (gateway resource spaces), 2026-12-13","first":["Dining Room","Living Room","Kitchen","Master Pasture Suite","Master Bathroom","Skyloft","Skyloft Balcony"],"short":{"Dining Room":"Dining","Living Room":"Living","Master Pasture Suite":"Master"},"spaces":[{"id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","name":"Dining Room"},{"id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","name":"Living Room"},{"id":"14c1b7bf-42b0-40cb-b93f-f7a2b582f4a4","name":"Kitchen"},{"id":"4122fc36-e00c-4550-8abb-5a0560e74a6e","name":"Master Pasture Suite"},{"id":"7f63ac15-0bb4-4a92-8778-6526d4b6bb71","name":"Master Bathroom"},{"id":"bd54187e-c6c4-4688-bdaa-cac7a2b5827d","name":"Skyloft"},{"id":"6f1c176d-a6d2-4682-9e91-3c9ad065b78b","name":"Skyloft Balcony"},{"id":"7616864f-8a93-45a5-9bd3-d968f7c8ff76","name":"Alpaca Pen"},{"id":"46947de2-d43a-4ac4-a020-bc777f33051a","name":"Back Yard"},{"id":"bcd72aa8-ffa0-46b0-8a15-d50e04a2b428","name":"Back Yard Dining"},{"id":"58745549-57d9-4637-96a2-22b3466fcd24","name":"Bridgit Office"},{"id":"ca7af2c2-d686-4d2a-ab97-02c3a474c073","name":"CabinFever"},{"id":"f7ba0711-fec4-41e5-a149-9497de9de45a","name":"Cabinearo"},{"id":"74fbbe83-23b9-4a79-827e-6344f2319906","name":"Cadillac Container"},{"id":"49ffd956-9338-44b2-a80c-6655bd2964db","name":"Canvas Tent One"},{"id":"44726dd3-74bf-4d87-b817-8721d4f23d76","name":"Canvas Tent Two"},{"id":"71c87ca3-674d-4c82-91e1-85ebf09f8495","name":"Cedar Chamber"},{"id":"b7995393-3bb2-4f12-aa18-cfcc34fd5b1d","name":"Cold Plunge"},{"id":"5ecf26eb-6288-43bc-ad66-e322989ee3a4","name":"Dog House"},{"id":"d19cc91f-b984-4203-8d13-3eb35ab216ec","name":"Front Porch"},{"id":"c1b40fb3-f3d1-40ad-a89b-62d7c531b829","name":"Front Yard"},{"id":"14d17e18-b271-409c-b99e-ab74018b23a2","name":"Fuego Trailer"},{"id":"d4243920-99ef-43fa-a4ec-600405dbb567","name":"Garage Mahal"},{"id":"8f34b474-5428-4c7a-b6b2-50ee9c2f8882","name":"Jon's Room"},{"id":"2e56649a-4613-4bb2-a881-fbb02498691b","name":"Laundry Room"},{"id":"06a54740-a364-4de1-b0b1-1fb0b8efa66d","name":"Magic Bus"},{"id":"5c7ce71b-f780-4e08-9eca-c2050b1ea647","name":"Main House"},{"id":"b841508c-2435-4c26-84ec-ef7d5502ae66","name":"NE Parking Lot"},{"id":"f516681f-affe-4ea4-b886-1169b9b926ae","name":"Odyssey Van"},{"id":"8b5d5c27-ea3d-4ff6-a6fe-6ff15bf7e0c9","name":"Outhouse"},{"id":"77b77e40-07f7-4bcc-b48f-a965b83d4181","name":"Parking Container"},{"id":"c5bae4f1-b181-4404-93b7-8e7f6a32aeda","name":"Pequeno Largo Suite"},{"id":"c3955ace-fe08-4383-a288-ad88494860d0","name":"Playhouse"},{"id":"ebb2c31d-b82c-431b-a9ba-892b4897e4e7","name":"Pond"},{"id":"4959b94d-e792-47b5-aca3-c81f82ff9df7","name":"Private Van Slot"},{"id":"86816538-1f4a-47f2-9a5e-c52f7b7b68d6","name":"Sauna"},{"id":"8431ad46-0e7b-4477-9918-d06101fcfed6","name":"Septic System"},{"id":"69357b34-37e1-493a-92f9-8d704dd67ee7","name":"Sharingwood Basement"},{"id":"0cccb560-2883-48d2-b789-98b81eb323a9","name":"Shower Tower"},{"id":"9aa3bdd4-e4b2-4cae-811b-ee961c8b044a","name":"Skyloft Bathroom"},{"id":"bd8853ce-98ed-4621-b3ce-920451bdf018","name":"Skyloft Bed 1"},{"id":"7b5532d6-c974-45ee-9d71-a964483e6f03","name":"Skyloft Bed 2"},{"id":"7cb92bc2-6f58-4e6f-bbee-b6d27ab38c70","name":"Skyloft Bed 3"},{"id":"96c39508-8825-441f-8d7f-472d07ce72e9","name":"Skyloft Bed 4"},{"id":"c26ad9d3-bdc2-4510-8899-a264a693b25c","name":"Skyloft Bed 5"},{"id":"74f882d0-05ed-49e2-ad7d-e60818b89d80","name":"South Container"},{"id":"d4a95486-f789-4c8a-bd23-dc45f667a2f1","name":"Spa Deck"},{"id":"dd6d9cc9-d44f-45ce-b1f4-b55066acfd34","name":"Sparadise"},{"id":"3835c56f-fc81-4b8c-8775-9395bdccb82d","name":"Spartan Fishbowl"},{"id":"8f367d15-2006-4f79-aac2-c4ba439c60f3","name":"Spartan Tea Lounge"},{"id":"8e778ee1-086f-4ffa-9dbf-24aa87951cbe","name":"Spartan Trailer"},{"id":"2c1349f1-999a-47ba-9c7a-b94884a95461","name":"Spathroom"},{"id":"0b5cfa17-35f9-4cf5-990c-d9eea93e54f3","name":"Swim Spa"}]};
-var FLORA_TABLES=[{"id":"flora","columns":{"uid":{"type":"text","label":"Record id","description":"UUID made on the device; the sync key shared with the cloud store."},"name":{"type":"text","label":"Name"},"species":{"type":"text","label":"Species"},"headline":{"type":"text","label":"Headline"},"photo_url":{"type":"text","label":"First photo"},"source_photo":{"type":"text","label":"Seed photo"},"space_id":{"type":"text","label":"Space"},"light_note":{"type":"text","label":"Light"},"water_frequency":{"type":"text","label":"Watering"},"remind_email":{"type":"text","label":"Reminder email"},"created_by":{"type":"text","label":"Added by"},"created_at":{"type":"time","label":"Added"}}},{"id":"flora_photos","columns":{"uid":{"type":"text","label":"Record id","description":"UUID made on the device; the sync key shared with the cloud store."},"flora_id":{"type":"text","label":"Plant","description":"uid of the flora row."},"photo_url":{"type":"photo","label":"Photo"},"source":{"type":"choice","label":"Source","options":["user","camera","system"]},"added_by_name":{"type":"text","label":"Added by"},"taken_at":{"type":"time","label":"Taken"},"is_current":{"type":"boolean","label":"Current"},"note":{"type":"text","label":"Note"},"created_at":{"type":"time","label":"Recorded"}}},{"id":"flora_care_log","columns":{"uid":{"type":"text","label":"Record id","description":"UUID made on the device; the sync key shared with the cloud store."},"flora_id":{"type":"text","label":"Plant","description":"uid of the flora row."},"action":{"type":"choice","label":"Action","options":["note","problem","photo","watered","moved","checked","treated","camera_check","reassess_requested","prescription","identified","light_note","settings"]},"note":{"type":"text","label":"Note"},"problem_flag":{"type":"boolean","label":"Problem"},"photo_url":{"type":"photo","label":"Photo"},"details":{"type":"json","label":"Details","description":"Prescription text and the previous one, photo-check findings, identification, settings, and for a move {from_space_id, to_space_id}. No images."},"created_by":{"type":"text","label":"By"},"created_at":{"type":"time","label":"When"}}}];var FLORA_PHOTO_BASE='../data/img/';var FLORA_RECORDS=window.FLORA_RECORDS||{instance:'alpaca-playhouse',setup:/[?&]setup(=|&|$)/.test(location.search)};
+var FLORA_TABLES=[{"id":"flora","columns":{"uid":{"type":"text","label":"Record id","description":"UUID made on the device; the sync key shared with the cloud store."},"name":{"type":"text","label":"Name"},"species":{"type":"text","label":"Species"},"headline":{"type":"text","label":"Headline"},"photo_url":{"type":"text","label":"First photo"},"source_photo":{"type":"text","label":"Seed photo"},"space_id":{"type":"text","label":"Space"},"light_note":{"type":"text","label":"Light"},"water_frequency":{"type":"text","label":"Watering"},"remind_email":{"type":"text","label":"Reminder email"},"created_by":{"type":"text","label":"Added by"},"created_at":{"type":"time","label":"Added"}}},{"id":"flora_photos","columns":{"uid":{"type":"text","label":"Record id","description":"UUID made on the device; the sync key shared with the cloud store."},"flora_id":{"type":"text","label":"Plant","description":"uid of the flora row."},"photo_url":{"type":"photo","label":"Photo"},"source":{"type":"choice","label":"Source","options":["user","camera","system"]},"added_by_name":{"type":"text","label":"Added by"},"taken_at":{"type":"time","label":"Taken"},"is_current":{"type":"boolean","label":"Current"},"note":{"type":"text","label":"Note"},"created_at":{"type":"time","label":"Recorded"}}},{"id":"flora_care_log","columns":{"uid":{"type":"text","label":"Record id","description":"UUID made on the device; the sync key shared with the cloud store."},"flora_id":{"type":"text","label":"Plant","description":"uid of the flora row."},"action":{"type":"choice","label":"Action","options":["note","problem","photo","watered","moved","checked","treated","camera_check","reassess_requested","prescription","identified","light_note","settings"]},"note":{"type":"text","label":"Note"},"problem_flag":{"type":"boolean","label":"Problem"},"photo_url":{"type":"photo","label":"Photo"},"details":{"type":"json","label":"Details","description":"Prescription text and the previous one, photo-check findings, identification, settings, and for a move {from_space_id, to_space_id}. No images."},"created_by":{"type":"text","label":"By"},"created_at":{"type":"time","label":"When"}}}];var FLORA_PHOTO_BASE='../data/img/';var FLORA_RECORDS=window.FLORA_RECORDS||{instance:'default',setup:/[?&]setup(=|&|$)/.test(location.search)};
 // Flora data layer — host-agnostic. Append-only records:
 //   flora                  one creation row per plant (cloud keeps current state via triggers)
 //   flora_photos           every photo ever added (timelapse source)
@@ -509,6 +512,8 @@ var Diagrams = (function () {
 // and are resent with the same op_id (the server reports them as duplicates).
 // A save counts as saved only after the row is read back from the cloud.
 // Tables match the phone (3 tables): a move is a care-log row "moved".
+// A change the server refuses for good is moved to "held" (with its reason),
+// together with the other rows of the same save, so it never blocks the rest.
 var Host = (function () {
   'use strict';
   var CFG = window.FLORA_RECORDS || {};
@@ -517,7 +522,20 @@ var Host = (function () {
   var TABLES = (typeof FLORA_TABLES !== 'undefined') ? FLORA_TABLES : [];
   var PHOTO_BASE = (typeof FLORA_PHOTO_BASE !== 'undefined') ? FLORA_PHOTO_BASE : 'img/';
   var KEY = 'flora.records.' + INSTANCE;
-  var cloud = { ok: null, error: null, scope: CFG.scope || null, role: null };
+  var CHOICE_KEY = 'flora.records.scope.' + INSTANCE;
+  var ROW_BYTES = 4096, BATCH = 200;
+  var cloud = { ok: null, err: null, error: null, scope: CFG.scope || null, role: null, scopes: [], seqs: {}, loaded: false, schemaErr: null };
+  var photoIds = {}; // group + data URL -> photo_id: one upload per picture within one save
+  var VIEW_ONLY = 'You can view Plant Care but not add to it.';
+  var NOT_INVITED = 'This account hasn’t been invited to this Plant Care. Ask the owner to add your email address.';
+  var OFFLINE = 'Saved on this device. It will upload when you’re back online.';
+  // refusals that will not change on a resend
+  var PERMANENT = { row_too_large: 1, invalid_values: 1, invalid_change: 1, unknown_table: 1, invalid_table: 1, row_exists: 1, op_conflict: 1,
+    quota_exceeded: 1, invalid_photo: 1, digest_mismatch: 1, read_only: 1, scope_deleting: 1, schema_conflict: 1 };
+  // refusals that are about the moment, not the change: keep it queued
+  var TRANSIENT = { erasure_pending: 1, link_changed: 1, origin_gap: 1, origin_taken: 1, grant_changed: 1, photo_unavailable: 1, photo_storage_unavailable: 1 };
+  // refusals that apply to every change in this copy
+  var EVERYTHING = { read_only: 1, scope_deleting: 1 };
 
   function store() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.origin) return s; } catch (e) { /* fall through */ }
@@ -528,13 +546,36 @@ var Host = (function () {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   }
+  function byOp(list, id) { for (var i = 0; i < list.length; i++) if (list[i].op_id === id) return list[i]; return null; }
+  function groupOf(it) { return it.group || it.op_id; }
+  function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
   // what the person can do about a sync failure, in plain words
   function remedy(e) {
-    if (e && e.status === 401) return 'Sign in to open the shared journal: bridgit.cc/login/?next=' + (CFG.setup ? '%2Fp%2Fplantcare%3Fsetup' : '/p/plantcare');
-    if (e && e.code === 'not_invited') return 'Ask the owner to invite you to Plant Care.';
-    return 'Couldn\u2019t sync with the shared journal.';
+    if (e && e.status === 401) return 'Sign in to continue.';
+    if (e && e.code === 'not_invited') return NOT_INVITED;
+    return 'Couldn’t reach Bridgit. Your changes are kept on this device.';
   }
-  function waiting(n) { return n ? ' ' + n + (n > 1 ? ' changes are' : ' change is') + ' waiting on this phone.' : ''; }
+  function waiting(n) { return n ? ' ' + n + (n > 1 ? ' changes are' : ' change is') + ' waiting on this device.' : ''; }
+  function heldSentence(reason, n) {
+    var v = n > 1;
+    if (reason === 'grant_changed') return plural(n, 'note', 'notes') + ' stayed on this device because your access to Plant Care changed before ' + (v ? 'they' : 'it') + ' could be sent.';
+    if (reason === 'quota_exceeded') return plural(n, 'photo', 'photos') + ' couldn’t upload because photo storage for this account is full.';
+    if (reason === 'row_too_large') return plural(n, 'note is', 'notes are') + ' too long to upload.';
+    if (reason === 'read_only') return plural(n, 'note', 'notes') + (v ? ' weren’t' : ' wasn’t') + ' sent because you can only view this Plant Care.';
+    if (reason === 'scope_deleting') return plural(n, 'note', 'notes') + (v ? ' weren’t' : ' wasn’t') + ' sent because the owner is deleting this cloud copy.';
+    return plural(n, 'change', 'changes') + ' couldn’t be uploaded.';
+  }
+  // Held changes by reason; a change held only because it belongs to the same save is not counted on its own
+  function heldText(list) {
+    var by = {}, order = [], total = 0;
+    list.forEach(function (h) {
+      var r = h.reason || 'grant_changed';
+      if (!(r in by)) { by[r] = 0; order.push(r); }
+      if (!h.follower) by[r]++;
+    });
+    var parts = order.map(function (r) { var n = by[r] || 1; total += n; return heldSentence(r, n); });
+    return parts.join(' ') + ' You can discard ' + (total > 1 ? 'them.' : 'it.');
+  }
   async function api(method, path, body, headers) {
     var init = { method: method, credentials: 'include', headers: headers || {} };
     if (body !== undefined && !(body instanceof Blob)) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
@@ -542,7 +583,7 @@ var Host = (function () {
     var r = await fetch(BASE + path, init);
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok) {
-      var e = new Error(r.status === 401 ? 'sign in at bridgit.cc/login/?next=' + (CFG.setup ? '%2Fp%2Fplantcare%3Fsetup' : '/p/plantcare') : (j.message || j.error || ('HTTP ' + r.status)));
+      var e = new Error(j.message || j.error || ('HTTP ' + r.status));
       e.status = r.status; e.code = j.code || j.error; e.body = j; throw e;
     }
     return j;
@@ -553,23 +594,41 @@ var Host = (function () {
       return { id: t.id, mode: 'insert_only', columns: cols };
     });
   }
-  async function ensureScope() {
-    if (cloud.scope) return cloud.scope;
+  // Which cloud copy: the one this account owns; else the only one shared with it; else the one chosen here.
+  // Only the owner's setup link starts a new copy, and only when no copy is shared with this account.
+  async function findScope() {
     var list = await api('GET', '/scopes');
     var mine = (list.scopes || list.items || []).filter(function (s) { return s.applet === 'flora' && (s.instance || 'default') === INSTANCE; });
-    var pick = mine.find(function (s) { return s.role === 'owner'; }) || mine[0];
+    cloud.scopes = mine.map(function (s) { return { scope_id: s.scope_id, role: s.role || 'owner' }; });
+    var chosen = null;
+    try { chosen = localStorage.getItem(CHOICE_KEY); } catch (e) { chosen = null; }
+    var pick = (chosen && mine.find(function (s) { return s.scope_id === chosen; })) || mine.find(function (s) { return (s.role || 'owner') === 'owner'; }) || mine[0] || null;
+    var created = false;
     if (!pick) {
-      // only the owner starts the cloud copy (setup link); anyone else must be invited, never given a private empty journal
-      if (!CFG.setup) { var ni = new Error('ask the owner to invite you to Plant Care'); ni.code = 'not_invited'; throw ni; }
+      if (!CFG.setup) { var ni = new Error('not invited'); ni.code = 'not_invited'; throw ni; }
       pick = await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() });
+      pick = pick.scope || pick; pick.role = 'owner'; created = true;
+      cloud.scopes = [{ scope_id: pick.scope_id, role: 'owner' }];
     }
-    pick = pick.scope || pick;
-    cloud.scope = pick.scope_id; cloud.role = pick.role || 'owner';
+    var role = pick.role || 'owner';
+    // the owner re-sends the tables on each load: idempotent, and it adds new columns.
+    // Never as a member: the server would answer with a new private copy for this account.
+    if (role === 'owner' && !created) {
+      try { await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() }); cloud.schemaErr = null; }
+      catch (e) { if (e.code === 'schema_conflict') cloud.schemaErr = e; }
+    }
+    cloud.scope = pick.scope_id; cloud.role = role;
     var st = store(); cloud.grant_rev = pick.grant_rev || 1;
     // outbox notes written before this load keep the grant they were written under; only new notes get this one
     st.outbox.forEach(function (it) { if (!it.grant_rev) it.grant_rev = st.grant_rev || cloud.grant_rev; });
     st.grant_rev = cloud.grant_rev; save(st);
     return cloud.scope;
+  }
+  var scoping = null;
+  function ensureScope() {
+    if (cloud.scope) return Promise.resolve(cloud.scope);
+    if (!scoping) scoping = findScope().then(function (id) { scoping = null; return id; }, function (e) { scoping = null; throw e; });
+    return scoping;
   }
   // phone and cloud shape: a move is a care-log row
   function moveToLog(m) {
@@ -606,54 +665,169 @@ var Host = (function () {
     for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Blob([a], { type: m[1] });
   }
-  async function sendPhoto(item) {
-    if (!item.photo_data) return;
-    await api('POST', '/' + cloud.scope + '/photos', dataUrlBlob(item.photo_data), { 'Content-Type': 'image/jpeg', 'X-Photo-Id': item.photo_id });
-    item.values.photo_url = 'photo:' + item.photo_id;
-    delete item.photo_data;
+  function bytes(v) { return unescape(encodeURIComponent(JSON.stringify(v))).length; }
+  function permanent(e) {
+    if (!e || !e.status) return false; // network
+    if (e.code && PERMANENT[e.code]) return true;
+    if (e.code && TRANSIENT[e.code]) return false;
+    return e.status === 400 || e.status === 413;
   }
-  async function flush() {
-    var s = store();
-    if (!s.outbox.length) return 0;
-    await ensureScope();
-    for (var i = 0; i < s.outbox.length; i++) { await sendPhoto(s.outbox[i]); save(s); }
-    // a change keeps the access grant it was written under; one batch carries one grant
-    s.outbox.forEach(function (it) { if (!it.grant_rev) it.grant_rev = s.grant_rev || cloud.grant_rev; });
-    var rev = s.outbox[0].grant_rev, group = [];
-    for (var g = 0; g < s.outbox.length && group.length < 200 && s.outbox[g].grant_rev === rev; g++) group.push(s.outbox[g]);
-    var batch = group.map(function (it) {
-      return { op_id: it.op_id, origin_seq: it.origin_seq, table: it.table, row_id: it.row_id, op: 'insert', values: it.values };
-    });
-    try {
-      await api('POST', '/' + cloud.scope + '/changes', { origin: s.origin, generation: s.generation, grant_rev: rev, changes: batch });
-    } catch (e) {
-      // access changed since these were written (removed, downgraded or re-invited): never resend them on our own
-      if (e.code === 'grant_changed') {
-        if (e.body && e.body.grant_rev) cloud.grant_rev = e.body.grant_rev;
-        var stale = s.outbox.filter(function (it) { return it.grant_rev === rev; });
-        s.held = (s.held || []).concat(stale);
-        s.outbox = s.outbox.filter(function (it) { return it.grant_rev !== rev; });
-        var k2 = s.next_seq - s.outbox.length - stale.length; s.outbox.forEach(function (it) { it.origin_seq = k2++; }); s.next_seq = k2; save(s);
-        var n = stale.length, held = new Error(n + (n > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (n > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (n > 1 ? 'them.' : 'it.')); held.code = 'grant_changed'; throw held;
-      }
-      // our numbering is behind or ahead of the server's: renumber the unsent changes from what it expects, once
-      if (e.code === 'origin_gap' && e.body && e.body.expected) {
-        var n = e.body.expected; s.outbox.forEach(function (it) { it.origin_seq = n++; }); s.next_seq = n; save(s);
-        return flush();
-      }
-      // another account already writes under this browser's origin (shared phone): start a fresh one
-      if (e.code === 'origin_taken') {
-        s.origin = uuid(); s.generation = 1; var k = 1; s.outbox.forEach(function (it) { it.origin_seq = k++; }); s.next_seq = k; save(s);
-        return flush();
-      }
-      throw e;
+
+  // Move outbox changes to held: the ones `pick` chooses, every other row of the same save, and any
+  // row about a plant whose own row is held. The rest is renumbered from the first held sequence.
+  // Rows of a save or plant that is already held follow it (pick nothing to apply only that).
+  function hold(pick, reason) {
+    var s = store(), out = s.outbox, held = {}, groups = {}, plants = {}, grew = true;
+    function mark(it, why) {
+      groups[groupOf(it)] = groups[groupOf(it)] || why;
+      if (it.table === 'flora') plants[it.row_id] = plants[it.row_id] || why;
     }
-    var sent = {}; batch.forEach(function (c) { sent[c.op_id] = 1; });
-    s.outbox = s.outbox.filter(function (it) { return !sent[it.op_id]; });
-    save(s);
-    return s.outbox.length;
+    (s.held || []).forEach(function (h) { mark(h, h.reason || 'grant_changed'); });
+    out.forEach(function (it) { if (pick(it)) held[it.op_id] = { reason: reason }; });
+    while (grew) {
+      grew = false;
+      out.forEach(function (it) { if (held[it.op_id]) mark(it, held[it.op_id].reason); });
+      out.forEach(function (it) {
+        if (held[it.op_id]) return;
+        var why = groups[groupOf(it)] || (it.values && it.values.flora_id && plants[it.values.flora_id]);
+        if (why) { held[it.op_id] = { reason: why, follower: true }; grew = true; }
+      });
+    }
+    var moved = out.filter(function (it) { return held[it.op_id]; }), keep = out.filter(function (it) { return !held[it.op_id]; });
+    if (!moved.length) return 0;
+    var first = Math.min.apply(null, moved.map(function (it) { return it.origin_seq; })), k = first;
+    keep.forEach(function (it) { if (it.origin_seq >= first) it.origin_seq = k++; });
+    s.next_seq = k;
+    moved.forEach(function (it) { var h = held[it.op_id]; it.reason = h.reason; if (h.follower) it.follower = true; else delete it.follower; });
+    s.held = (s.held || []).concat(moved); s.outbox = keep; save(s);
+    return moved.length;
+  }
+  function holdAll(code) {
+    if (code === 'read_only') cloud.role = 'viewer';
+    hold(function () { return true; }, code);
+  }
+  // Upload the photos of these changes before their rows; null when done, 'again' after holding one, 'stop' when nothing can go
+  async function uploadPhotos(ids) {
+    for (var i = 0; i < ids.length; i++) {
+      var it = byOp(store().outbox, ids[i]);
+      if (!it || !it.photo_data || it.photo_sent) continue;
+      try {
+        await api('POST', '/' + cloud.scope + '/photos', dataUrlBlob(it.photo_data), { 'Content-Type': 'image/jpeg', 'X-Photo-Id': it.photo_id });
+      } catch (e) {
+        if (e.code && EVERYTHING[e.code]) { holdAll(e.code); return 'stop'; }
+        if (permanent(e)) { var bad = it.op_id; hold(function (x) { return x.op_id === bad; }, e.code || 'refused'); return 'again'; }
+        throw e;
+      }
+      // the bytes stay until the row is accepted, in case the server asks for the photo again
+      var s = store(), x = byOp(s.outbox, ids[i]);
+      if (x) { x.photo_sent = true; x.values.photo_url = 'photo:' + x.photo_id; save(s); }
+    }
+    return null;
+  }
+  // the server lost a photo before its row arrived: upload it once more
+  function reupload(ids) {
+    var s = store(), n = 0;
+    s.outbox.forEach(function (it) {
+      if (ids.indexOf(it.op_id) >= 0 && it.photo_data && it.photo_sent && !it.photo_retried) { it.photo_sent = false; it.photo_retried = true; n++; }
+    });
+    if (n) save(s);
+    return n;
+  }
+  async function push(ids, rev) {
+    var s = store(), items = ids.map(function (id) { return byOp(s.outbox, id); }).filter(Boolean);
+    var res = await api('POST', '/' + cloud.scope + '/changes', { origin: s.origin, generation: s.generation, grant_rev: rev, changes: items.map(function (it) {
+      return { op_id: it.op_id, origin_seq: it.origin_seq, table: it.table, row_id: it.row_id, op: 'insert', values: it.values };
+    }) });
+    (res.accepted || []).concat(res.duplicates || []).forEach(function (a) { if (a && a.op_id && a.seq) cloud.seqs[a.op_id] = a.seq; });
+    var done = {}; ids.forEach(function (id) { done[id] = 1; });
+    var after = store(); after.outbox = after.outbox.filter(function (it) { return !done[it.op_id]; }); save(after);
+    return res;
+  }
+  // A refused batch stored nothing. Resend it one save at a time (rows of one save stay together) to find the one the server refuses.
+  async function isolate(ids, rev) {
+    var s = store(), runs = [], last = null;
+    ids.forEach(function (id) {
+      var it = byOp(s.outbox, id); if (!it) return;
+      if (last !== groupOf(it)) { runs.push([]); last = groupOf(it); }
+      runs[runs.length - 1].push(id);
+    });
+    for (var r = 0; r < runs.length; r++) {
+      var run = runs[r].filter(function (id) { return byOp(store().outbox, id); });
+      if (!run.length) continue;
+      try { await push(run, rev); }
+      catch (e) {
+        if (e.code && EVERYTHING[e.code]) { holdAll(e.code); return 'stop'; }
+        if (e.code === 'photo_unavailable' && reupload(run)) return 'again';
+        if (e.code === 'photo_unavailable' || permanent(e)) {
+          var code = e.code || 'refused', inRun = {}; run.forEach(function (id) { inRun[id] = 1; });
+          // a note over the size limit is the culprit itself; the rest of its save follows it
+          var big = code === 'row_too_large' ? run.filter(function (id) { var it = byOp(store().outbox, id); return it && bytes(it.values) > ROW_BYTES; }) : [];
+          var culprits = {}; (big.length ? big : run).forEach(function (id) { culprits[id] = 1; });
+          hold(function (it) { return culprits[it.op_id]; }, code);
+          return 'again';
+        }
+        if (TRANSIENT[e.code] && e.code !== 'erasure_pending' && e.code !== 'link_changed') return 'again'; // the main loop handles it
+        throw e;
+      }
+    }
+    return 'again';
+  }
+  async function flushOnce() {
+    if (!store().outbox.length) return 0;
+    await ensureScope();
+    var gaps = 0, retakes = 0;
+    for (var guard = 0; guard < 500; guard++) {
+      hold(function () { return false; }, null);
+      var s = store();
+      if (!s.outbox.length) return 0;
+      // a change keeps the access grant it was written under; one batch carries one grant
+      s.outbox.forEach(function (it) { if (!it.grant_rev) it.grant_rev = s.grant_rev || cloud.grant_rev; });
+      save(s);
+      var rev = s.outbox[0].grant_rev, ids = [];
+      for (var g = 0; g < s.outbox.length && ids.length < BATCH && s.outbox[g].grant_rev === rev; g++) ids.push(s.outbox[g].op_id);
+      var up = await uploadPhotos(ids);
+      if (up === 'stop') return 0;
+      if (up === 'again') continue;
+      try {
+        await push(ids, rev);
+      } catch (e) {
+        // access changed since these were written (removed, downgraded or re-invited): never resend them on our own
+        if (e.code === 'grant_changed') {
+          if (e.body && e.body.grant_rev) cloud.grant_rev = e.body.grant_rev;
+          hold(function (it) { return it.grant_rev === rev; }, 'grant_changed');
+          continue;
+        }
+        // our numbering is behind or ahead of the server's: renumber the unsent changes from what it expects
+        if (e.code === 'origin_gap' && e.body && e.body.expected && gaps++ < 3) {
+          var s2 = store(), n = e.body.expected; s2.outbox.forEach(function (it) { it.origin_seq = n++; }); s2.next_seq = n; save(s2);
+          continue;
+        }
+        // another account already writes under this browser's origin (shared phone): start a fresh one
+        if (e.code === 'origin_taken' && retakes++ < 1) {
+          var s3 = store(), k = 1; s3.origin = uuid(); s3.generation = 1; s3.outbox.forEach(function (it) { it.origin_seq = k++; }); s3.next_seq = k; save(s3);
+          continue;
+        }
+        if (e.code && EVERYTHING[e.code]) { holdAll(e.code); return 0; }
+        if (e.code === 'photo_unavailable' && reupload(ids)) continue;
+        if (e.code !== 'photo_unavailable' && !permanent(e)) throw e;
+        if ((await isolate(ids, rev)) === 'stop') return 0;
+      }
+    }
+    return store().outbox.length;
+  }
+  // one flush at a time: a retry and a save must not renumber the same outbox at once
+  var chain = Promise.resolve();
+  function flush() {
+    var p = chain.then(flushOnce, flushOnce);
+    chain = p.then(function () {}, function () {});
+    return p;
   }
   async function readBack(item) {
+    var seq = cloud.seqs[item.op_id];
+    if (seq) {
+      var j = await api('GET', '/' + cloud.scope + '/rows?table=' + encodeURIComponent(item.table) + '&after=' + (seq - 1) + '&limit=1');
+      return (j.rows || j.items || []).some(function (r) { return !r.deleted && fromCloud(r).id === item.row_id; });
+    }
     var rows = await listRows(item.table);
     return rows.some(function (r) { return r.id === item.row_id; });
   }
@@ -665,46 +839,80 @@ var Host = (function () {
       try {
         await ensureScope();
         for (var i = 0; i < TABLES.length; i++) rows[TABLES[i].id] = await listRows(TABLES[i].id);
-        cloud.ok = true; cloud.error = null;
-      } catch (e) { cloud.ok = false; cloud.error = e.message; }
+        cloud.loaded = true; cloud.ok = true; cloud.err = null; cloud.error = null;
+        if (cloud.schemaErr) { cloud.ok = false; cloud.err = cloud.schemaErr; cloud.error = cloud.schemaErr.message; }
+      } catch (e) { cloud.ok = false; cloud.err = e; cloud.error = e.message; }
       var seen = {}; for (var t in rows) rows[t].forEach(function (r) { seen[r.id] = 1; });
-      store().outbox.forEach(function (it) {
+      var outbox = store().outbox, pics = {};
+      outbox.forEach(function (it) { if (it.photo_data) pics[it.photo_id] = it.photo_data; });
+      outbox.forEach(function (it) {
         if (seen[it.row_id]) return;
         var r = { id: it.row_id }; for (var k in it.values) if (k !== 'uid') r[k] = it.values[k];
-        if (it.photo_data) r.photo_url = it.photo_data;
+        if (it.photo_id && pics[it.photo_id]) r.photo_url = pics[it.photo_id];
         rows[it.table].push(r);
       });
       rows.flora_location_history = rows.flora_care_log.filter(function (r) { return r.action === 'moved'; }).map(logToMove);
       rows.flora_care_log = rows.flora_care_log.filter(function (r) { return r.action !== 'moved'; });
-      if (cloud.ok) { try { await flush(); } catch (e) { cloud.ok = false; cloud.error = e.message; } }
+      if (cloud.ok) { try { await flush(); } catch (e) { cloud.ok = false; cloud.err = e; cloud.error = e.message; } }
       return { rows: rows };
     },
     async insert(rec) {
+      if (cloud.role === 'viewer') return { state: 'failed', message: VIEW_ONLY };
+      var group = rec.group || null;
       if (rec.table === 'flora_location_history') rec = { table: 'flora_care_log', row: moveToLog(rec.row) };
       var s = store();
       var item = { op_id: uuid(), origin_seq: s.next_seq++, table: rec.table, row_id: rec.row.id, values: values(rec.table, rec.row), grant_rev: cloud.grant_rev || s.grant_rev || null };
-      if (item.values.photo_url && /^data:/.test(item.values.photo_url)) { item.photo_data = item.values.photo_url; item.photo_id = uuid(); delete item.values.photo_url; }
+      if (group) item.group = group;
+      var url = item.values.photo_url;
+      if (url && /^data:/.test(url)) {
+        var pk = group ? group + '\n' + url : null;
+        if (pk && photoIds[pk]) { item.photo_id = photoIds[pk]; item.values.photo_url = 'photo:' + item.photo_id; }
+        else { item.photo_data = url; item.photo_id = uuid(); delete item.values.photo_url; if (pk) photoIds[pk] = item.photo_id; }
+      }
       s.outbox.push(item);
-      try { save(s); } catch (e) { return { state: 'failed', message: 'Couldn\u2019t save on this phone. Check that your browser allows storage and that your phone has free space.' }; }
+      try { save(s); } catch (e) { return { state: 'failed', message: 'Couldn’t save on this phone. Check that your browser allows storage and that your phone has free space.' }; }
       try {
         await flush();
+        var held = byOp(store().held || [], item.op_id);
+        if (held) return { state: 'failed', message: heldSentence(held.reason, 1) + ' You can discard it.' };
         if (!(await readBack(item))) throw new Error('not found on read-back');
-        cloud.ok = true; cloud.error = null;
-        return { state: 'saved', message: 'Saved to the shared journal.' };
+        cloud.ok = !cloud.schemaErr; cloud.err = cloud.schemaErr; cloud.error = null;
+        return { state: 'saved', message: 'Saved.' };
       } catch (e) {
         cloud.ok = false; cloud.error = e.message; cloud.err = e;
-        var queued = store().outbox.some(function (it) { return it.op_id === item.op_id; });
+        var queued = !!byOp(store().outbox, item.op_id);
+        if (queued) return { state: 'device', message: e.status === 401 ? 'Saved on this device. Sign in to continue.' : e.code === 'not_invited' ? 'Saved on this device. ' + NOT_INVITED : OFFLINE };
         var tail = (e.status === 401 || e.code === 'not_invited') ? ' ' + remedy(e) : '';
-        return { state: 'device', message: (queued ? 'Saved on this phone. Waiting to sync to the shared journal.' : 'Couldn\u2019t confirm this change in the shared journal.') + tail };
+        return { state: 'device', message: 'We couldn’t check that this was saved. Reload before adding it again.' + tail };
       }
     },
+    // send what is waiting (back online, page shown again); resolves when done, never rejects
+    retry: function () {
+      return flush().then(function () {
+        if (cloud.loaded) { cloud.ok = !cloud.schemaErr; cloud.err = cloud.schemaErr; cloud.error = null; }
+      }, function (e) { cloud.ok = false; cloud.err = e; cloud.error = e.message; });
+    },
     statusLine: function () {
-      var n = store().outbox.length, h = (store().held || []).length;
-      if (h) return { ok: false, text: h + (h > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (h > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (h > 1 ? 'them.' : 'it.') };
-      if (cloud.ok && !n) return { ok: true, text: 'Shared journal is up to date.' };
-      if (cloud.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to sync to the shared journal.' };
-      if (cloud.ok === null) return { ok: false, text: 'Connecting to the shared journal…' };
+      var s = store(), n = s.outbox.length, held = s.held || [];
+      var ht = held.length ? heldText(held) : '';
+      if (cloud.role === 'viewer' && cloud.ok) return { ok: !held.length, text: VIEW_ONLY + (ht ? ' ' + ht : '') };
+      if (ht) return { ok: false, text: ht };
+      if (cloud.ok && !n) return { ok: true, text: 'Up to date.' };
+      if (cloud.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to upload.' };
+      if (cloud.ok === null) return { ok: false, text: 'Connecting…' };
       return { ok: false, text: remedy(cloud.err) + waiting(n) };
+    },
+    role: function () { return cloud.role || null; },
+    needsSignIn: function () { return !!(cloud.err && cloud.err.status === 401); },
+    signInUrl: function () { return '/login/?next=' + encodeURIComponent('/p/plantcare' + (CFG.setup ? '?setup' : '')); },
+    scopes: function () { return cloud.scopes.map(function (x) { return { scope_id: x.scope_id, role: x.role }; }); },
+    scope: function () { return cloud.scope; },
+    // remember which cloud copy to open here; the page reloads to open it
+    chooseScope: function (id) {
+      if (!cloud.scopes.some(function (x) { return x.scope_id === id; })) return { ok: false };
+      if (id !== cloud.scope && store().outbox.length) return { ok: false, message: 'Wait until your changes have uploaded, then switch.' };
+      try { localStorage.setItem(CHOICE_KEY, id); } catch (e) { return { ok: false }; }
+      return { ok: true };
     },
     pending: function () { return store().outbox.length; },
     held: function () { return (store().held || []).slice(); },
@@ -783,9 +991,12 @@ var Host = (function () {
   function refold() { st = Flora.fold(SEED, rows, SPACES); }
 
   // ---- saving: append locally, hand to the host, report what the host confirmed ----
-  async function save(rec) {
+  // One user action can write several rows; they share a group id so the host can keep them together.
+  function action() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  async function save(rec, group) {
     rows[rec.table].push(rec.row);
     refold();
+    if (group) rec.group = group;
     var r = await Host.insert(rec);
     status();
     return r;
@@ -810,20 +1021,20 @@ var Host = (function () {
       input.click();
     });
   }
-  async function reassess(p, photoUrl, reason) {
+  async function reassess(p, photoUrl, reason, g) {
     var out = [];
     var look = null;
     try { look = photoUrl ? await Host.assess(photoUrl, p, 'health') : null; } catch (e) { look = null; }
     var findings = lastFindings(p);
     if (look && look.labels) {
       findings = Rx.findingsFromLabels(look.labels);
-      out.push(await save(Flora.make.log(p, 'checked', look.labels.join(', ') || 'Looks healthy', { details: { labels: look.labels, findings: findings, health: findings.length ? (p.health_status === 'problem' ? 'problem' : 'watch') : 'ok', model: look.model } }, ctx())));
+      out.push(await save(Flora.make.log(p, 'checked', look.labels.join(', ') || 'Looks healthy', { details: { labels: look.labels, findings: findings, health: findings.length ? (p.health_status === 'problem' ? 'problem' : 'watch') : 'ok', model: look.model } }, ctx()), g));
     } else if (photoUrl) {
       return out; // no assessor here: "Reassessment requested" stays visible
     }
     var fresh = st.byId[p.id];
     var text = Rx.compose(fresh, spaceName(fresh.space_id), findings);
-    if (text && text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx())));
+    if (text && text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx()), g));
     return out;
   }
   async function addPhoto(p, msgEl) {
@@ -831,11 +1042,11 @@ var Host = (function () {
     try { url = await pickPhoto(); } catch (e) { say(msgEl, { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }); return; }
     if (!url) return;
     busy[p.id] = true; render();
-    var res = [];
-    res.push(await save(Flora.make.photo(p, url, 'user', ctx())));
-    res.push(await save(Flora.make.log(p, 'photo', null, { photo_url: url }, ctx())));
-    res.push(await save(Flora.make.log(p, 'reassess_requested', null, { details: { reason: 'new photo' } }, ctx())));
-    res = res.concat(await reassess(st.byId[p.id], url, 'new photo'));
+    var res = [], g = action();
+    res.push(await save(Flora.make.photo(p, url, 'user', ctx()), g));
+    res.push(await save(Flora.make.log(p, 'photo', null, { photo_url: url }, ctx()), g));
+    res.push(await save(Flora.make.log(p, 'reassess_requested', null, { details: { reason: 'new photo' } }, ctx()), g));
+    res = res.concat(await reassess(st.byId[p.id], url, 'new photo', g));
     busy[p.id] = false;
     cardMsg[p.id] = worst(res);
     render();
@@ -847,14 +1058,14 @@ var Host = (function () {
     try { url = await pickPhoto(); } catch (e) { say(msg, { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }); return; }
     if (!url) return;
     $('addPlant').disabled = true;
-    var rec = Flora.make.plant({ photo_url: url }, ctx()), res = [];
-    res.push(await save(rec));
+    var rec = Flora.make.plant({ photo_url: url }, ctx()), res = [], g = action();
+    res.push(await save(rec, g));
     var p = st.byId[rec.row.id];
-    res.push(await save(Flora.make.photo(p, url, 'user', ctx())));
+    res.push(await save(Flora.make.photo(p, url, 'user', ctx()), g));
     var who = null;
     try { who = await Host.assess(url, p, 'identify'); } catch (e) { who = null; }
-    if (who && who.name) res.push(await save(Flora.make.log(p, 'identified', who.name, { details: { name: who.name, model: who.model } }, ctx())));
-    res = res.concat(await reassess(st.byId[p.id], url, 'first photo'));
+    if (who && who.name) res.push(await save(Flora.make.log(p, 'identified', who.name, { details: { name: who.name, model: who.model } }, ctx()), g));
+    res = res.concat(await reassess(st.byId[p.id], url, 'first photo', g));
     $('addPlant').disabled = false;
     chip = 'all';
     render();
@@ -873,6 +1084,36 @@ var Host = (function () {
     var held = Host.held ? Host.held().length : 0;
     $('discardHeld').hidden = !held;
     if (held) $('discardHeld').setAttribute('aria-label', 'Discard ' + held + ' unsent note' + (held > 1 ? 's' : ''));
+    var signIn = $('signIn'), need = Host.needsSignIn ? Host.needsSignIn() : false;
+    if (signIn) { signIn.hidden = !need; if (need && Host.signInUrl) signIn.href = Host.signInUrl(); }
+    renderScopes();
+    applyViewOnly();
+  }
+  // ---- which cloud copy (only when this account can open more than one) ----
+  var SCOPE_LABEL = { owner: 'Yours', editor: 'Shared with you (editor)', viewer: 'Shared with you (viewer)' };
+  function renderScopes() {
+    var box = $('scopeBox'), sel = $('scopePick');
+    if (!box || !sel) return;
+    var list = Host.scopes ? Host.scopes() : [];
+    box.hidden = list.length < 2;
+    if (list.length < 2) return;
+    var seen = {}, cur = Host.scope ? Host.scope() : null;
+    sel.innerHTML = list.map(function (x) {
+      var base = SCOPE_LABEL[x.role] || SCOPE_LABEL.editor, n = seen[base] = (seen[base] || 0) + 1;
+      return '<option value="' + esc(x.scope_id) + '"' + (x.scope_id === cur ? ' selected' : '') + '>' + esc(base + (n > 1 ? ' ' + n : '')) + '</option>';
+    }).join('');
+  }
+  // ---- view-only: someone shared as a viewer sees everything but cannot add ----
+  function viewOnly() { return !!(Host.role && Host.role() === 'viewer'); }
+  function applyViewOnly() {
+    var v = viewOnly();
+    document.body.classList.toggle('viewonly', v);
+    if (!v) return;
+    ['qnText', 'qnSave', 'qnPhoto', 'stateCta', 'addPlant'].forEach(function (id) { if ($(id)) $(id).disabled = true; });
+    Array.prototype.forEach.call($('plants').querySelectorAll('textarea, input, select, [data-act]'), function (el) {
+      var a = el.getAttribute('data-act');
+      if (a !== 'learn' && a !== 'play') el.disabled = true;
+    });
   }
   function renderChips() {
     var counts = {};
@@ -906,7 +1147,7 @@ var Host = (function () {
       '<div><b>' + esc(title(p)) + '</b>' + (room ? '<span>' + esc(room) + '</span>' : '<span class="noroom">Room: Unassigned</span>') + '</div>';
     if (cur) setSrc($('qnThumb'), cur.photo_url);
     var name = title(p);
-    $('qnSave').disabled = !$('qnText').value.trim();
+    $('qnSave').disabled = viewOnly() || !$('qnText').value.trim();
     $('qnSave').setAttribute('aria-label', 'Save note for ' + name);
     $('qnPhoto').setAttribute('aria-label', 'Add a photo of ' + name);
     $('stateCta').setAttribute('aria-label', 'Add photo of the current state of ' + name);
@@ -978,15 +1219,16 @@ var Host = (function () {
     drafts[t.id] = t.value;
     var act = { nt: 'note', sy: 'symptom', ln: 'light' }[t.id.slice(0, 2)];
     var b = t.closest('.card').querySelector('[data-act="' + act + '"]');
-    if (b) b.disabled = !t.value.trim();
+    if (b) b.disabled = viewOnly() || !t.value.trim();
   });
   $('plants').addEventListener('change', async function (e) {
     var t = e.target; if (t.getAttribute('data-act') !== 'move') return;
-    var p = st.byId[t.getAttribute('data-id')], to = t.value || null, res = [];
+    var p = st.byId[t.getAttribute('data-id')], to = t.value || null, res = [], g = action();
     if (to === (p.space_id || null)) return;
-    res.push(await save(Flora.make.move(p, to, ctx())));
-    if (p.light_note) res.push(await save(Flora.make.log(p, 'light_note', 'cleared after move', { details: { light_note: '' } }, ctx())));
-    res = res.concat(await reassess(st.byId[p.id], null, 'moved'));
+    if (viewOnly()) { t.value = p.space_id || ''; return; }
+    res.push(await save(Flora.make.move(p, to, ctx()), g));
+    if (p.light_note) res.push(await save(Flora.make.log(p, 'light_note', 'cleared after move', { details: { light_note: '' } }, ctx()), g));
+    res = res.concat(await reassess(st.byId[p.id], null, 'moved', g));
     var w = worst(res), nowIn = roomLabel(st.byId[p.id]);
     cardMsg[p.id] = { state: w.state, message: 'Room: ' + nowIn + '. ' + (w.message || '') };
     notice = null;
@@ -1002,28 +1244,30 @@ var Host = (function () {
     var id = b.getAttribute('data-id'), p = st.byId[id], act = b.getAttribute('data-act'), res;
     if (act === 'learn') return learnMore(p);
     if (act === 'play') return timelapse(p);
+    if (viewOnly()) return;
     if (act === 'photo') return addPhoto(p, null);
+    var g = action();
     b.disabled = true;
     if (act === 'note') {
       var t = (drafts['nt-' + id] || '').trim(); if (!t) return;
-      res = await save(Flora.make.log(p, 'note', t, null, ctx()));
+      res = await save(Flora.make.log(p, 'note', t, null, ctx()), g);
       if (res.state !== 'failed') delete drafts['nt-' + id];
     } else if (act === 'water') {
-      res = await save(Flora.make.log(p, 'watered', null, null, ctx()));
+      res = await save(Flora.make.log(p, 'watered', null, null, ctx()), g);
     } else if (act === 'light') {
       var l = (drafts['ln-' + id] || '').trim(); if (!l) return;
-      res = worst([await save(Flora.make.log(p, 'light_note', l, { details: { light_note: l } }, ctx()))].concat(await reassess(st.byId[id], null, 'light note')));
+      res = worst([await save(Flora.make.log(p, 'light_note', l, { details: { light_note: l } }, ctx()), g)].concat(await reassess(st.byId[id], null, 'light note', g)));
       if (res.state !== 'failed') delete drafts['ln-' + id];
     } else if (act === 'symphoto') {
       try { var u = await pickPhoto(); if (u) drafts['sp-' + id] = u; } catch (err) { cardMsg[id] = { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }; }
       return render();
     } else if (act === 'symptom') {
       var s = (drafts['sy-' + id] || '').trim(); if (!s) return;
-      var out = [await save(Flora.make.log(p, 'problem', s, { problem_flag: true, photo_url: drafts['sp-' + id] || null }, ctx()))];
+      var out = [await save(Flora.make.log(p, 'problem', s, { problem_flag: true, photo_url: drafts['sp-' + id] || null }, ctx()), g)];
       var fresh = st.byId[id], f = Rx.findingsFromLabels([s]);
       if (f.length) {
         var text = Rx.compose(fresh, spaceName(fresh.space_id), f);
-        out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: 'symptom' } }, ctx())));
+        out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: 'symptom' } }, ctx()), g));
       }
       res = worst(out);
       if (res.state !== 'failed') { delete drafts['sy-' + id]; delete drafts['sp-' + id]; }
@@ -1032,25 +1276,35 @@ var Host = (function () {
   });
 
   // Top care-notes box
-  $('qnText').addEventListener('input', function () { $('qnSave').disabled = !$('qnText').value.trim(); });
+  $('qnText').addEventListener('input', function () { $('qnSave').disabled = viewOnly() || !$('qnText').value.trim(); });
   $('qnSave').addEventListener('click', async function () {
     var p = st.byId[$('qnPlant').value], t = $('qnText').value.trim();
-    if (!p || !t) return;
+    if (!p || !t || viewOnly()) return;
     $('qnSave').disabled = true;
-    var r = await save(Flora.make.log(p, 'note', t, null, ctx()));
+    var r = await save(Flora.make.log(p, 'note', t, null, ctx()), action());
     if (r.state !== 'failed') $('qnText').value = '';
     say($('qnStatus'), { state: r.state, message: title(p) + ': ' + (r.message || '') }); render();
   });
   function selected() { return st.byId[$('qnPlant').value] || st.plants[0]; }
   $('qnPlant').addEventListener('change', function () { $('qnStatus').textContent = ''; renderTarget(); });
-  $('qnPhoto').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
-  $('stateCta').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
-  $('addPlant').addEventListener('click', addPlant);
+  $('qnPhoto').addEventListener('click', function () { if (!viewOnly()) addPhoto(selected(), $('qnStatus')); });
+  $('stateCta').addEventListener('click', function () { if (!viewOnly()) addPhoto(selected(), $('qnStatus')); });
+  $('addPlant').addEventListener('click', function () { if (!viewOnly()) addPlant(); });
   $('discardHeld').addEventListener('click', function () {
     var n = Host.held ? Host.held().length : 0;
     if (!n || !confirm('Discard ' + n + ' unsent note' + (n > 1 ? 's' : '') + '? This cannot be undone.')) return;
     Host.discardHeld(); status();
   });
+  if ($('scopePick')) $('scopePick').addEventListener('change', function () {
+    var r = Host.chooseScope ? Host.chooseScope($('scopePick').value) : { ok: false };
+    if (r && r.ok) { location.reload(); return; }
+    if (r && r.message) alert(r.message);
+    renderScopes();
+  });
+  // send what is waiting when the connection comes back or the page is shown again
+  function retry() { if (!loaded || !Host.retry) return; Host.retry().then(status, status); }
+  window.addEventListener('online', retry);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') retry(); });
   $('qnText').setAttribute('placeholder', 'Describe all nurturing actions');
 
   // ---- Learn More ----------------------------------------------------------

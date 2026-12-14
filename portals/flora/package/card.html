@@ -29,6 +29,8 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .cta{width:100%;font-size:18px;font-weight:700;min-height:60px;border-radius:14px}
 .statusline{font-size:13px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line)}
 .statusrow{display:flex;gap:8px;align-items:center}.statusrow .statusline{flex:1}
+.signin{display:inline-flex;align-items:center;min-height:48px;padding:10px 16px;border-radius:999px;background:var(--g);color:#fff;text-decoration:none;font-weight:600;white-space:nowrap}
+.viewonly .quick,.viewonly #stateCta,.viewonly .addplant,.viewonly .notebox,.viewonly .sym .row,.viewonly .snap,.viewonly .roomask{display:none}
 .statusline.warn{color:var(--warn);border-color:#eadf9a;background:#fffbe8}.statusline.ok{color:var(--g)}
 .st{font-size:13px;min-height:0;color:var(--mut)}.st.warn{color:var(--warn)}.st.ok{color:var(--g)}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg)}
@@ -106,7 +108,8 @@ details[open]{display:grid;gap:10px}
   <div id="qnStatus" class="st" role="status"></div>
 </section>
 <button type="button" id="stateCta" class="cta">📷 Add Photo of Current Plant State</button>
-<div class="statusrow"><div id="status" class="statusline" role="status">Loading…</div><button type="button" id="discardHeld" class="secondary" hidden aria-label="Discard unsent notes">Discard</button></div>
+<div class="statusrow"><div id="status" class="statusline" role="status">Loading…</div><button type="button" id="discardHeld" class="secondary" hidden aria-label="Discard unsent notes">Discard</button><a id="signIn" class="signin" hidden href="/login/">Sign in</a></div>
+<label id="scopeBox" class="scopebox" hidden>Cloud copy<select id="scopePick" autocomplete="off"></select></label>
 <nav id="chips" aria-label="Rooms"></nav>
 <div id="plants"></div>
 <section class="addplant" aria-label="Add a new plant">
@@ -679,9 +682,12 @@ var Host = (function () {
   function refold() { st = Flora.fold(SEED, rows, SPACES); }
 
   // ---- saving: append locally, hand to the host, report what the host confirmed ----
-  async function save(rec) {
+  // One user action can write several rows; they share a group id so the host can keep them together.
+  function action() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  async function save(rec, group) {
     rows[rec.table].push(rec.row);
     refold();
+    if (group) rec.group = group;
     var r = await Host.insert(rec);
     status();
     return r;
@@ -706,20 +712,20 @@ var Host = (function () {
       input.click();
     });
   }
-  async function reassess(p, photoUrl, reason) {
+  async function reassess(p, photoUrl, reason, g) {
     var out = [];
     var look = null;
     try { look = photoUrl ? await Host.assess(photoUrl, p, 'health') : null; } catch (e) { look = null; }
     var findings = lastFindings(p);
     if (look && look.labels) {
       findings = Rx.findingsFromLabels(look.labels);
-      out.push(await save(Flora.make.log(p, 'checked', look.labels.join(', ') || 'Looks healthy', { details: { labels: look.labels, findings: findings, health: findings.length ? (p.health_status === 'problem' ? 'problem' : 'watch') : 'ok', model: look.model } }, ctx())));
+      out.push(await save(Flora.make.log(p, 'checked', look.labels.join(', ') || 'Looks healthy', { details: { labels: look.labels, findings: findings, health: findings.length ? (p.health_status === 'problem' ? 'problem' : 'watch') : 'ok', model: look.model } }, ctx()), g));
     } else if (photoUrl) {
       return out; // no assessor here: "Reassessment requested" stays visible
     }
     var fresh = st.byId[p.id];
     var text = Rx.compose(fresh, spaceName(fresh.space_id), findings);
-    if (text && text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx())));
+    if (text && text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx()), g));
     return out;
   }
   async function addPhoto(p, msgEl) {
@@ -727,11 +733,11 @@ var Host = (function () {
     try { url = await pickPhoto(); } catch (e) { say(msgEl, { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }); return; }
     if (!url) return;
     busy[p.id] = true; render();
-    var res = [];
-    res.push(await save(Flora.make.photo(p, url, 'user', ctx())));
-    res.push(await save(Flora.make.log(p, 'photo', null, { photo_url: url }, ctx())));
-    res.push(await save(Flora.make.log(p, 'reassess_requested', null, { details: { reason: 'new photo' } }, ctx())));
-    res = res.concat(await reassess(st.byId[p.id], url, 'new photo'));
+    var res = [], g = action();
+    res.push(await save(Flora.make.photo(p, url, 'user', ctx()), g));
+    res.push(await save(Flora.make.log(p, 'photo', null, { photo_url: url }, ctx()), g));
+    res.push(await save(Flora.make.log(p, 'reassess_requested', null, { details: { reason: 'new photo' } }, ctx()), g));
+    res = res.concat(await reassess(st.byId[p.id], url, 'new photo', g));
     busy[p.id] = false;
     cardMsg[p.id] = worst(res);
     render();
@@ -743,14 +749,14 @@ var Host = (function () {
     try { url = await pickPhoto(); } catch (e) { say(msg, { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }); return; }
     if (!url) return;
     $('addPlant').disabled = true;
-    var rec = Flora.make.plant({ photo_url: url }, ctx()), res = [];
-    res.push(await save(rec));
+    var rec = Flora.make.plant({ photo_url: url }, ctx()), res = [], g = action();
+    res.push(await save(rec, g));
     var p = st.byId[rec.row.id];
-    res.push(await save(Flora.make.photo(p, url, 'user', ctx())));
+    res.push(await save(Flora.make.photo(p, url, 'user', ctx()), g));
     var who = null;
     try { who = await Host.assess(url, p, 'identify'); } catch (e) { who = null; }
-    if (who && who.name) res.push(await save(Flora.make.log(p, 'identified', who.name, { details: { name: who.name, model: who.model } }, ctx())));
-    res = res.concat(await reassess(st.byId[p.id], url, 'first photo'));
+    if (who && who.name) res.push(await save(Flora.make.log(p, 'identified', who.name, { details: { name: who.name, model: who.model } }, ctx()), g));
+    res = res.concat(await reassess(st.byId[p.id], url, 'first photo', g));
     $('addPlant').disabled = false;
     chip = 'all';
     render();
@@ -769,6 +775,36 @@ var Host = (function () {
     var held = Host.held ? Host.held().length : 0;
     $('discardHeld').hidden = !held;
     if (held) $('discardHeld').setAttribute('aria-label', 'Discard ' + held + ' unsent note' + (held > 1 ? 's' : ''));
+    var signIn = $('signIn'), need = Host.needsSignIn ? Host.needsSignIn() : false;
+    if (signIn) { signIn.hidden = !need; if (need && Host.signInUrl) signIn.href = Host.signInUrl(); }
+    renderScopes();
+    applyViewOnly();
+  }
+  // ---- which cloud copy (only when this account can open more than one) ----
+  var SCOPE_LABEL = { owner: 'Yours', editor: 'Shared with you (editor)', viewer: 'Shared with you (viewer)' };
+  function renderScopes() {
+    var box = $('scopeBox'), sel = $('scopePick');
+    if (!box || !sel) return;
+    var list = Host.scopes ? Host.scopes() : [];
+    box.hidden = list.length < 2;
+    if (list.length < 2) return;
+    var seen = {}, cur = Host.scope ? Host.scope() : null;
+    sel.innerHTML = list.map(function (x) {
+      var base = SCOPE_LABEL[x.role] || SCOPE_LABEL.editor, n = seen[base] = (seen[base] || 0) + 1;
+      return '<option value="' + esc(x.scope_id) + '"' + (x.scope_id === cur ? ' selected' : '') + '>' + esc(base + (n > 1 ? ' ' + n : '')) + '</option>';
+    }).join('');
+  }
+  // ---- view-only: someone shared as a viewer sees everything but cannot add ----
+  function viewOnly() { return !!(Host.role && Host.role() === 'viewer'); }
+  function applyViewOnly() {
+    var v = viewOnly();
+    document.body.classList.toggle('viewonly', v);
+    if (!v) return;
+    ['qnText', 'qnSave', 'qnPhoto', 'stateCta', 'addPlant'].forEach(function (id) { if ($(id)) $(id).disabled = true; });
+    Array.prototype.forEach.call($('plants').querySelectorAll('textarea, input, select, [data-act]'), function (el) {
+      var a = el.getAttribute('data-act');
+      if (a !== 'learn' && a !== 'play') el.disabled = true;
+    });
   }
   function renderChips() {
     var counts = {};
@@ -802,7 +838,7 @@ var Host = (function () {
       '<div><b>' + esc(title(p)) + '</b>' + (room ? '<span>' + esc(room) + '</span>' : '<span class="noroom">Room: Unassigned</span>') + '</div>';
     if (cur) setSrc($('qnThumb'), cur.photo_url);
     var name = title(p);
-    $('qnSave').disabled = !$('qnText').value.trim();
+    $('qnSave').disabled = viewOnly() || !$('qnText').value.trim();
     $('qnSave').setAttribute('aria-label', 'Save note for ' + name);
     $('qnPhoto').setAttribute('aria-label', 'Add a photo of ' + name);
     $('stateCta').setAttribute('aria-label', 'Add photo of the current state of ' + name);
@@ -874,15 +910,16 @@ var Host = (function () {
     drafts[t.id] = t.value;
     var act = { nt: 'note', sy: 'symptom', ln: 'light' }[t.id.slice(0, 2)];
     var b = t.closest('.card').querySelector('[data-act="' + act + '"]');
-    if (b) b.disabled = !t.value.trim();
+    if (b) b.disabled = viewOnly() || !t.value.trim();
   });
   $('plants').addEventListener('change', async function (e) {
     var t = e.target; if (t.getAttribute('data-act') !== 'move') return;
-    var p = st.byId[t.getAttribute('data-id')], to = t.value || null, res = [];
+    var p = st.byId[t.getAttribute('data-id')], to = t.value || null, res = [], g = action();
     if (to === (p.space_id || null)) return;
-    res.push(await save(Flora.make.move(p, to, ctx())));
-    if (p.light_note) res.push(await save(Flora.make.log(p, 'light_note', 'cleared after move', { details: { light_note: '' } }, ctx())));
-    res = res.concat(await reassess(st.byId[p.id], null, 'moved'));
+    if (viewOnly()) { t.value = p.space_id || ''; return; }
+    res.push(await save(Flora.make.move(p, to, ctx()), g));
+    if (p.light_note) res.push(await save(Flora.make.log(p, 'light_note', 'cleared after move', { details: { light_note: '' } }, ctx()), g));
+    res = res.concat(await reassess(st.byId[p.id], null, 'moved', g));
     var w = worst(res), nowIn = roomLabel(st.byId[p.id]);
     cardMsg[p.id] = { state: w.state, message: 'Room: ' + nowIn + '. ' + (w.message || '') };
     notice = null;
@@ -898,28 +935,30 @@ var Host = (function () {
     var id = b.getAttribute('data-id'), p = st.byId[id], act = b.getAttribute('data-act'), res;
     if (act === 'learn') return learnMore(p);
     if (act === 'play') return timelapse(p);
+    if (viewOnly()) return;
     if (act === 'photo') return addPhoto(p, null);
+    var g = action();
     b.disabled = true;
     if (act === 'note') {
       var t = (drafts['nt-' + id] || '').trim(); if (!t) return;
-      res = await save(Flora.make.log(p, 'note', t, null, ctx()));
+      res = await save(Flora.make.log(p, 'note', t, null, ctx()), g);
       if (res.state !== 'failed') delete drafts['nt-' + id];
     } else if (act === 'water') {
-      res = await save(Flora.make.log(p, 'watered', null, null, ctx()));
+      res = await save(Flora.make.log(p, 'watered', null, null, ctx()), g);
     } else if (act === 'light') {
       var l = (drafts['ln-' + id] || '').trim(); if (!l) return;
-      res = worst([await save(Flora.make.log(p, 'light_note', l, { details: { light_note: l } }, ctx()))].concat(await reassess(st.byId[id], null, 'light note')));
+      res = worst([await save(Flora.make.log(p, 'light_note', l, { details: { light_note: l } }, ctx()), g)].concat(await reassess(st.byId[id], null, 'light note', g)));
       if (res.state !== 'failed') delete drafts['ln-' + id];
     } else if (act === 'symphoto') {
       try { var u = await pickPhoto(); if (u) drafts['sp-' + id] = u; } catch (err) { cardMsg[id] = { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }; }
       return render();
     } else if (act === 'symptom') {
       var s = (drafts['sy-' + id] || '').trim(); if (!s) return;
-      var out = [await save(Flora.make.log(p, 'problem', s, { problem_flag: true, photo_url: drafts['sp-' + id] || null }, ctx()))];
+      var out = [await save(Flora.make.log(p, 'problem', s, { problem_flag: true, photo_url: drafts['sp-' + id] || null }, ctx()), g)];
       var fresh = st.byId[id], f = Rx.findingsFromLabels([s]);
       if (f.length) {
         var text = Rx.compose(fresh, spaceName(fresh.space_id), f);
-        out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: 'symptom' } }, ctx())));
+        out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: 'symptom' } }, ctx()), g));
       }
       res = worst(out);
       if (res.state !== 'failed') { delete drafts['sy-' + id]; delete drafts['sp-' + id]; }
@@ -928,25 +967,35 @@ var Host = (function () {
   });
 
   // Top care-notes box
-  $('qnText').addEventListener('input', function () { $('qnSave').disabled = !$('qnText').value.trim(); });
+  $('qnText').addEventListener('input', function () { $('qnSave').disabled = viewOnly() || !$('qnText').value.trim(); });
   $('qnSave').addEventListener('click', async function () {
     var p = st.byId[$('qnPlant').value], t = $('qnText').value.trim();
-    if (!p || !t) return;
+    if (!p || !t || viewOnly()) return;
     $('qnSave').disabled = true;
-    var r = await save(Flora.make.log(p, 'note', t, null, ctx()));
+    var r = await save(Flora.make.log(p, 'note', t, null, ctx()), action());
     if (r.state !== 'failed') $('qnText').value = '';
     say($('qnStatus'), { state: r.state, message: title(p) + ': ' + (r.message || '') }); render();
   });
   function selected() { return st.byId[$('qnPlant').value] || st.plants[0]; }
   $('qnPlant').addEventListener('change', function () { $('qnStatus').textContent = ''; renderTarget(); });
-  $('qnPhoto').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
-  $('stateCta').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
-  $('addPlant').addEventListener('click', addPlant);
+  $('qnPhoto').addEventListener('click', function () { if (!viewOnly()) addPhoto(selected(), $('qnStatus')); });
+  $('stateCta').addEventListener('click', function () { if (!viewOnly()) addPhoto(selected(), $('qnStatus')); });
+  $('addPlant').addEventListener('click', function () { if (!viewOnly()) addPlant(); });
   $('discardHeld').addEventListener('click', function () {
     var n = Host.held ? Host.held().length : 0;
     if (!n || !confirm('Discard ' + n + ' unsent note' + (n > 1 ? 's' : '') + '? This cannot be undone.')) return;
     Host.discardHeld(); status();
   });
+  if ($('scopePick')) $('scopePick').addEventListener('change', function () {
+    var r = Host.chooseScope ? Host.chooseScope($('scopePick').value) : { ok: false };
+    if (r && r.ok) { location.reload(); return; }
+    if (r && r.message) alert(r.message);
+    renderScopes();
+  });
+  // send what is waiting when the connection comes back or the page is shown again
+  function retry() { if (!loaded || !Host.retry) return; Host.retry().then(status, status); }
+  window.addEventListener('online', retry);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') retry(); });
   $('qnText').setAttribute('placeholder', 'Describe all nurturing actions');
 
   // ---- Learn More ----------------------------------------------------------

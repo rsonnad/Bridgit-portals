@@ -122,7 +122,7 @@ const pkg = {
 const out = JSON.stringify(pkg, null, 1) + '\n';
 writeFileSync(new URL('applet.json', dir), out);
 // The same UI on the cloud record journal (bridgit-cloud architecture 54), tables as on the phone.
-const recordsPre = (photoBase) => `var FLORA_TABLES=${safe(tables.map(t => ({ id: t.id, columns: t.columns })))};var FLORA_PHOTO_BASE='${photoBase}';var FLORA_RECORDS=window.FLORA_RECORDS||{instance:'alpaca-playhouse',setup:/[?&]setup(=|&|$)/.test(location.search)};`;
+const recordsPre = (photoBase) => `var FLORA_TABLES=${safe(tables.map(t => ({ id: t.id, columns: t.columns })))};var FLORA_PHOTO_BASE='${photoBase}';var FLORA_RECORDS=window.FLORA_RECORDS||{instance:'default',setup:/[?&]setup(=|&|$)/.test(location.search)};`;
 mkdirSync(new URL('../records/', dir), { recursive: true });
 writeFileSync(new URL('../records/index.html', dir), page('host-records.js', recordsPre('../data/img/')));
 console.log(`applet.json: ${out.length} bytes; card.html: ${Buffer.byteLength(card)} bytes; web/index.html, records/index.html written`);

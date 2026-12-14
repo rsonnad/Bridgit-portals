@@ -139,11 +139,44 @@ test('a note written offline before access changed is held, not sent; new notes 
   await E2.load();
   assert.equal(E2.pending(), 0, 'old note left the outbox');
   assert.equal(E2.held().length, 1, 'old note held for the person');
-  assert.match(E2.statusLine().text, /stayed on this phone because your access to Plant Care changed/);
+  assert.match(E2.statusLine().text, /stayed on this device because your access to Plant Care changed/);
   const rows = (await host(owner.token, { instance: 'd' }).load()).rows.flora_care_log;
   assert.ok(!rows.some((x) => x.note === 'offline'), 'old note not stored');
   const r = await E2.insert(Flora.make.log({ id: 'plant-4' }, 'note', 'after reinvite'));
   assert.equal(r.state, 'saved', r.message);
   E2.discardHeld();
   assert.equal(E2.held().length, 0);
+});
+
+test('an invited editor opening the setup link uses the shared copy and gets no private one', async () => {
+  const owner = await signIn('own4'), ed = await signIn('ed4');
+  await host(owner.token, { instance: 'e', setup: true }).load();
+  const scope = (await (await call(owner.token, 'GET', '/v1/records/scopes')).json()).scopes.find((s) => s.instance === 'real-e').scope_id;
+  assert.equal((await call(owner.token, 'PUT', `/v1/records/${scope}/members`, { email: ed.email, role: 'editor' })).status, 200);
+  const E = host(ed.token, { instance: 'e', setup: true });
+  await E.load();
+  assert.equal(E.role(), 'editor');
+  const r = await E.insert(Flora.make.log({ id: 'plant-5' }, 'note', 'shared note'));
+  assert.equal(r.state, 'saved', r.message);
+  const mine = (await (await call(ed.token, 'GET', '/v1/records/scopes')).json()).scopes.filter((s) => s.instance === 'real-e');
+  assert.deepEqual(mine.map((s) => [s.scope_id, s.role]), [[scope, 'editor']]);
+});
+
+test('an invited viewer reads but cannot add, and nothing is pushed', async () => {
+  const owner = await signIn('own5'), vw = await signIn('vw5');
+  const O = host(owner.token, { instance: 'f', setup: true });
+  await O.load();
+  assert.equal((await O.insert(Flora.make.log({ id: 'plant-6' }, 'note', 'by owner'))).state, 'saved');
+  const scope = (await (await call(owner.token, 'GET', '/v1/records/scopes')).json()).scopes.find((s) => s.instance === 'real-f').scope_id;
+  assert.equal((await call(owner.token, 'PUT', `/v1/records/${scope}/members`, { email: vw.email, role: 'viewer' })).status, 200);
+  const V = host(vw.token, { instance: 'f' });
+  const { rows } = await V.load();
+  assert.ok(rows.flora_care_log.some((x) => x.note === 'by owner'));
+  assert.equal(V.role(), 'viewer');
+  const r = await V.insert(Flora.make.log({ id: 'plant-6' }, 'note', 'by viewer'));
+  assert.equal(r.state, 'failed');
+  assert.equal(r.message, 'You can view Plant Care but not add to it.');
+  assert.equal(V.pending(), 0);
+  const after = (await host(owner.token, { instance: 'f' }).load()).rows.flora_care_log;
+  assert.ok(!after.some((x) => x.note === 'by viewer'));
 });
