@@ -1014,7 +1014,7 @@ var Host = (function () {
       .map(function (k) { return '<tr><th>' + k.charAt(0).toUpperCase() + k.slice(1) + '</th><td>' + esc(c[k]) + '</td></tr>'; }).join('');
     var hist = p.rx_history.slice().reverse().map(function (h) { return '<li>' + esc(h.text) + (h.until ? ' <time>until ' + esc(fmtDay(h.until)) + '</time>' : '') + '</li>'; }).join('');
     $('lmBody').innerHTML = '<h2>' + esc(title(p)) + '</h2>' + (p.species ? '<div class="fine"><i>' + esc(p.species) + '</i></div>' : '') +
-      (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
+      (p.headline ? '<p class="headline' + (p.headline.length > 40 ? ' long' : '') + '">' + esc(p.headline) + '</p>' : '') +
       (cur ? '<img class="lmphoto" id="lmPhoto" alt="' + esc(title(p)) + '">' : '') +
       (rows2 ? '<h3>Scientific classification</h3><table class="cls">' + rows2 + '</table>' : '') +
       (s.diagram ? '<h3>Diagram</h3>' + Diagrams.plate(s.diagram, title(p)) : '') +
