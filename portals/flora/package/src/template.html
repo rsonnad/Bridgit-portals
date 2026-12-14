@@ -9,8 +9,10 @@
 <main>
 <section class="quick" aria-label="Care notes">
   <h2>Care notes</h2>
-  <select id="qnPlant" aria-label="Which plant"></select>
-  <textarea id="qnText" rows="2" aria-label="Describe all nurturing actions"></textarea>
+  <label for="qnPlant" class="qnlabel">Writing about</label>
+  <select id="qnPlant" autocomplete="off"></select>
+  <div id="qnTarget" class="target" aria-live="polite"></div>
+  <textarea id="qnText" rows="2" autocomplete="off" aria-label="Describe all nurturing actions"></textarea>
   <div class="row"><button type="button" id="qnSave" disabled>Save</button><button type="button" id="qnPhoto" class="photo">📷 Photo</button></div>
   <div id="qnStatus" class="st" role="status"></div>
 </section>
@@ -20,7 +22,8 @@
 <div id="plants"></div>
 <section class="addplant" aria-label="Add a new plant">
   <h2>New plant?</h2>
-  <button type="button" id="addPlant" class="ghost">📷 Add a new plant</button>
+  <button type="button" id="addPlant" class="ghost">📷 Add Plant Photo</button>
+  <p class="fine">No name needed: the photo creates the plant.</p>
   <div id="apStatus" class="st" role="status"></div>
 </section>
 </main>

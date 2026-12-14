@@ -13,18 +13,23 @@
     { id: 'living', label: 'Living', rooms: ['Living Room'] },
     { id: 'kitchen', label: 'Kitchen', rooms: ['Kitchen'] },
     { id: 'master', label: 'Master', rooms: ['Master Pasture Suite', 'Master Bathroom'] },
-    { id: 'skyloft', label: 'Skyloft', rooms: ['Skyloft', 'Skyloft Balcony'] },
-    { id: 'other', label: 'Other' }
+    { id: 'skyloft', label: 'Skyloft', rooms: ['Skyloft', 'Skyloft Balcony'] }
   ];
+  // Rooms beyond the first five get a chip of their own ('room:<space id>'),
+  // and plants with no room yet get an honest 'No room yet' chip, last.
+  var NONE = { id: 'none', label: 'No room yet' };
+  var notice = null; // shown above the list when a plant leaves the current chip
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ctx() { return { by: Host.who() }; }
   function spaceName(id) { var s = st && st.spaces.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
   function chipOf(p) {
     var n = spaceName(p.space_id);
-    for (var i = 1; i < CHIPS.length - 1; i++) if (CHIPS[i].rooms.indexOf(n) >= 0) return CHIPS[i].id;
-    return 'other';
+    if (!n) return NONE.id;
+    for (var i = 1; i < CHIPS.length; i++) if (CHIPS[i].rooms.indexOf(n) >= 0) return CHIPS[i].id;
+    return 'room:' + p.space_id;
   }
+  function roomLabel(p) { return spaceName(p.space_id) || NONE.label; }
   function title(p) { return p.name || ('New plant · ' + fmtDay(p.created_at)); }
   function fmtDay(iso) {
     if (!iso) return '';
@@ -101,7 +106,8 @@
     busy[p.id] = false;
     cardMsg[p.id] = worst(res);
     render();
-    say(msgEl, worst(res));
+    var w = worst(res);
+    say(msgEl, { state: w.state, message: title(p) + ': ' + (w.message || '') });
   }
   async function addPlant() {
     var msg = $('apStatus'), url;
@@ -135,25 +141,46 @@
   function renderChips() {
     var counts = {};
     st.plants.forEach(function (p) { var c = chipOf(p); counts[c] = (counts[c] || 0) + 1; });
-    $('chips').innerHTML = CHIPS.filter(function (c) { return c.id === 'all' || counts[c.id]; }).map(function (c) {
+    var short = (SPACES && SPACES.short) || {};
+    var list = CHIPS.filter(function (c) { return c.id === 'all' || counts[c.id]; });
+    st.spaces.forEach(function (s) { var id = 'room:' + s.id; if (counts[id]) list.push({ id: id, label: short[s.name] || s.name }); });
+    if (counts[NONE.id]) list.push(NONE);
+    if (chip !== 'all' && !counts[chip]) chip = 'all';
+    $('chips').innerHTML = list.map(function (c) {
       var n = c.id === 'all' ? st.plants.length : counts[c.id];
       return '<button type="button" class="chip' + (chip === c.id ? ' on' : '') + '" data-chip="' + c.id + '">' + esc(c.label) + ' <i>' + n + '</i></button>';
     }).join('');
   }
   function renderQuick() {
     var sel = $('qnPlant'), keep = sel.value, groups = {}, order = [];
-    st.plants.forEach(function (p) { var g = spaceName(p.space_id) || 'No room yet'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
+    st.plants.forEach(function (p) { var g = spaceName(p.space_id) || 'Room: Unassigned'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
     sel.innerHTML = order.map(function (g) {
       return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { return '<option value="' + p.id + '">' + esc(title(p)) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
     if (keep && st.byId[keep]) sel.value = keep;
+    renderTarget();
+  }
+  // Which plant the top box writes to: photo, name and room, always visible,
+  // so a note or photo can't land on the default plant unnoticed.
+  function renderTarget() {
+    var p = selected(), box = $('qnTarget');
+    if (!p) { box.innerHTML = ''; return; }
+    var cur = p.photos[p.photos.length - 1], room = spaceName(p.space_id);
+    box.innerHTML = (cur ? '<img id="qnThumb" alt="">' : '<img alt="">') +
+      '<div><b>' + esc(title(p)) + '</b>' + (room ? '<span>' + esc(room) + '</span>' : '<span class="noroom">📍 No room yet</span>') + '</div>';
+    if (cur) setSrc($('qnThumb'), cur.photo_url);
+    var name = title(p);
     $('qnSave').disabled = !$('qnText').value.trim();
+    $('qnSave').setAttribute('aria-label', 'Save note for ' + name);
+    $('qnPhoto').setAttribute('aria-label', 'Add a photo of ' + name);
+    $('stateCta').setAttribute('aria-label', 'Add photo of the current state of ' + name);
   }
   function spaceOptions(p) {
-    return '<option value="">No room yet</option>' + st.spaces.map(function (s) {
+    return '<option value="">Room: Unassigned</option>' + st.spaces.map(function (s) {
       return '<option value="' + s.id + '"' + (s.id === p.space_id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
     }).join('');
   }
+  function roomSelect(p) { return '<select data-act="move" data-id="' + p.id + '" aria-label="Room for ' + esc(title(p)) + '">' + spaceOptions(p) + '</select>'; }
   function card(p) {
     var id = p.id, n = p.photos.length, cur = p.photos[n - 1];
     var health = p.health_status === 'problem' ? '<span class="pill problem">Problem</span>' : p.health_status === 'watch' ? '<span class="pill watch">Watch</span>' : '';
@@ -173,13 +200,14 @@
       '<button type="button" class="snap" data-act="photo" data-id="' + id + '" aria-label="Add photo of current plant state"' + (busy[id] ? ' disabled' : '') + '>📷</button></div>' +
       '<div class="body">' +
       '<div class="titlerow"><h3>' + esc(title(p)) + '</h3>' + health + '<button type="button" class="learn" data-act="learn" data-id="' + id + '">Learn More</button></div>' +
-      (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
+      (p.headline ? '<p class="headline' + (p.headline.length > 40 ? ' long' : '') + '">' + esc(p.headline) + '</p>' : '') +
+      (spaceName(p.space_id) ? '' : '<label class="roomask"><strong>📍 No room yet</strong><p>Which room is this plant in? Pick it so it shows up with its room.</p>' + roomSelect(p) + '</label>') +
       '<div class="rx"><strong>Prescription for Care</strong><div class="rxpending">' + (busy[id] ? 'Reassessing…' : p.rx_pending ? 'Reassessment requested' : '') + '</div><p>' + esc(rxOf(p)) + '</p></div>' +
       (m ? '<div class="st ' + (m.state === 'saved' ? 'ok' : 'warn') + '">' + esc(m.message) + '</div>' : '') +
       '<div class="notebox"><textarea id="nt-' + id + '" rows="2" placeholder="Describe all nurturing actions">' + esc(drafts['nt-' + id] || '') + '</textarea>' +
       '<div class="row"><button type="button" data-act="note" data-id="' + id + '"' + (drafts['nt-' + id] ? '' : ' disabled') + '>Save</button>' +
       '<button type="button" class="water" data-act="water" data-id="' + id + '">💧 Watered</button></div><div class="wmeta">' + esc(water) + '</div></div>' +
-      '<label>Room<select data-act="move" data-id="' + id + '">' + spaceOptions(p) + '</select></label>' + light +
+      (spaceName(p.space_id) ? '<label>Room' + roomSelect(p) + '</label>' : '') + light +
       '<div class="sym"><strong>Symptoms</strong>' + (syms ? '<ul>' + syms + '</ul>' : '') +
       '<div class="row"><input id="sy-' + id + '" placeholder="What looks wrong?" value="' + esc(drafts['sy-' + id] || '') + '">' +
       '<button type="button" class="symphoto" data-act="symphoto" data-id="' + id + '" aria-label="Symptom photo">📷</button>' +
@@ -193,13 +221,13 @@
     renderChips();
     renderQuick();
     var list = st.plants.filter(function (p) { return chip === 'all' || chipOf(p) === chip; });
-    var html = '', last = null;
+    var html = notice ? '<div class="notice st ' + (notice.state === 'saved' ? 'ok' : 'warn') + '" role="status">' + esc(notice.message) + '</div>' : '', last = null;
     list.forEach(function (p) {
-      var room = spaceName(p.space_id) || 'No room yet';
+      var room = roomLabel(p);
       if (room !== last) { html += '<h2 class="roomhead">' + esc(room) + '</h2>'; last = room; }
       html += card(p);
     });
-    $('plants').innerHTML = html || '<p class="empty">No plants in this room yet.</p>';
+    $('plants').innerHTML = (list.length ? html : html + '<p class="empty">No plants in this room yet.</p>');
     Array.prototype.forEach.call($('plants').querySelectorAll('img[data-src]'), function (img) { setSrc(img, img.getAttribute('data-src')); });
     status();
   }
@@ -207,7 +235,7 @@
   // ---- events --------------------------------------------------------------
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-chip]'); if (!b) return;
-    chip = b.getAttribute('data-chip'); render();
+    chip = b.getAttribute('data-chip'); notice = null; render();
   });
   $('plants').addEventListener('input', function (e) {
     var t = e.target; if (!t.id || !/^(nt|sy|ln)-/.test(t.id)) return;
@@ -223,7 +251,15 @@
     res.push(await save(Flora.make.move(p, to, ctx())));
     if (p.light_note) res.push(await save(Flora.make.log(p, 'light_note', 'cleared after move', { details: { light_note: '' } }, ctx())));
     res = res.concat(await reassess(st.byId[p.id], null, 'moved'));
-    cardMsg[p.id] = worst(res); render();
+    var w = worst(res), nowIn = roomLabel(st.byId[p.id]);
+    cardMsg[p.id] = { state: w.state, message: 'Moved to ' + nowIn + '. ' + (w.message || '') };
+    notice = null;
+    if (chip !== 'all' && chipOf(st.byId[p.id]) !== chip) notice = { state: w.state, message: title(p) + ' moved to ' + nowIn + '. ' + (w.message || '') };
+    render();
+    // The list is sorted by room, so the card may have moved: keep it, and its message, in view.
+    var moved = document.querySelector('[data-id="' + p.id + '"]');
+    if (moved && moved.scrollIntoView) moved.scrollIntoView({ block: 'start' });
+    else if (notice) $('plants').querySelector('.notice').scrollIntoView({ block: 'start' });
   });
   $('plants').addEventListener('click', async function (e) {
     var b = e.target.closest && e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
@@ -267,9 +303,10 @@
     $('qnSave').disabled = true;
     var r = await save(Flora.make.log(p, 'note', t, null, ctx()));
     if (r.state !== 'failed') $('qnText').value = '';
-    say($('qnStatus'), r); render();
+    say($('qnStatus'), { state: r.state, message: title(p) + ': ' + (r.message || '') }); render();
   });
   function selected() { return st.byId[$('qnPlant').value] || st.plants[0]; }
+  $('qnPlant').addEventListener('change', function () { $('qnStatus').textContent = ''; renderTarget(); });
   $('qnPhoto').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
   $('stateCta').addEventListener('click', function () { addPhoto(selected(), $('qnStatus')); });
   $('addPlant').addEventListener('click', addPlant);
@@ -282,7 +319,7 @@
       .map(function (k) { return '<tr><th>' + k.charAt(0).toUpperCase() + k.slice(1) + '</th><td>' + esc(c[k]) + '</td></tr>'; }).join('');
     var hist = p.rx_history.slice().reverse().map(function (h) { return '<li>' + esc(h.text) + (h.until ? ' <time>until ' + esc(fmtDay(h.until)) + '</time>' : '') + '</li>'; }).join('');
     $('lmBody').innerHTML = '<h2>' + esc(title(p)) + '</h2>' + (p.species ? '<div class="fine"><i>' + esc(p.species) + '</i></div>' : '') +
-      (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
+      (p.headline ? '<p class="headline' + (p.headline.length > 40 ? ' long' : '') + '">' + esc(p.headline) + '</p>' : '') +
       (cur ? '<img class="lmphoto" id="lmPhoto" alt="' + esc(title(p)) + '">' : '') +
       (rows2 ? '<h3>Scientific classification</h3><table class="cls">' + rows2 + '</table>' : '') +
       (s.diagram ? '<h3>Diagram</h3>' + Diagrams.plate(s.diagram, title(p)) : '') +
