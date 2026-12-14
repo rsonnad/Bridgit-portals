@@ -53,8 +53,9 @@ async function signIn(label) {
   return { email, token: body.session };
 }
 // the page's fetch: same paths the bridgit.cc proxy forwards, with this person's session
-function pageFetch(token) {
+function pageFetch(token, net = { online: true }) {
   return async (url, init = {}) => {
+    if (!net.online) throw new TypeError('Failed to fetch');
     const h = new Headers(init.headers || {});
     h.set('authorization', `Bearer ${token}`); h.set('origin', ORIGIN);
     let body = init.body;
@@ -64,10 +65,10 @@ function pageFetch(token) {
     return new Response(buf.length ? buf : null, { status: res.status, headers: res.headers });
   };
 }
-function host(token, cfg, storage = {}) {
+function host(token, cfg, storage = {}, net) {
   const pkg = JSON.parse(readFileSync(`${PORTAL}/applet.json`, 'utf8'));
   const ls = { getItem: (k) => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); } };
-  const ctx = { window: { FLORA_RECORDS: { base: 'https://fb.test', instance: 'real-' + cfg.instance, setup: !!cfg.setup } }, localStorage: ls, fetch: pageFetch(token),
+  const ctx = { window: { FLORA_RECORDS: { base: 'https://fb.test', instance: 'real-' + cfg.instance, setup: !!cfg.setup } }, localStorage: ls, fetch: pageFetch(token, net),
     crypto: { randomUUID }, Blob, atob, URL, Object, Error, Promise, JSON, encodeURIComponent, Uint8Array, Math, Response, Headers,
     FLORA_TABLES: pkg.processing.tables.map((t) => ({ id: t.id, columns: t.columns })) };
   vm.runInNewContext(readFileSync(`${PORTAL}/src/host-records.js`, 'utf8') + '\nthis.Host = Host;', ctx);
@@ -120,28 +121,29 @@ test('someone not invited gets no private journal and is told to ask the owner; 
   assert.equal(r2.state, 'saved', r2.message);
 });
 
-test('a note written before access changed is held, not sent; new notes still save', async () => {
+test('a note written offline before access changed is held, not sent; new notes still save', async () => {
   const owner = await signIn('own3'), ed = await signIn('ed');
   await host(owner.token, { instance: 'd', setup: true }).load();
   const scope = (await (await call(owner.token, 'GET', '/v1/records/scopes')).json()).scopes.find((s) => s.instance === 'real-d').scope_id;
-  await call(owner.token, 'PUT', `/v1/records/${scope}/members`, { email: ed.email, role: 'editor' });
-  const storage = {};
-  const E = host(ed.token, { instance: 'd' }, storage);
-  await E.load();
-  // simulate offline: queue a note without sending, by stamping the outbox directly the way insert() would
-  const key = 'flora.records.real-d';
-  const st = storage[key] ? JSON.parse(storage[key]) : { origin: randomUUID(), generation: 1, next_seq: 1, outbox: [] };
-  st.outbox.push({ op_id: randomUUID(), origin_seq: st.next_seq++, table: 'flora_care_log', row_id: randomUUID(), values: { flora_id: 'plant-4', action: 'note', note: 'offline', created_at: new Date().toISOString() }, grant_rev: 1 });
-  storage[key] = JSON.stringify(st);
+  assert.equal((await call(owner.token, 'PUT', `/v1/records/${scope}/members`, { email: ed.email, role: 'editor' })).status, 200);
+  const storage = {}, net = { online: true };
+  const E = host(ed.token, { instance: 'd' }, storage, net);
+  await E.load();                                     // online: learns the current grant
+  net.online = false;
+  const off = await E.insert(Flora.make.log({ id: 'plant-4' }, 'note', 'offline'));
+  assert.equal(off.state, 'device', off.message);     // kept on the phone, not claimed as saved
   assert.equal((await call(owner.token, 'DELETE', `/v1/records/${scope}/members?email=${encodeURIComponent(ed.email)}`)).status, 200);
-  await call(owner.token, 'PUT', `/v1/records/${scope}/members`, { email: ed.email, role: 'editor' });
-  const E2 = host(ed.token, { instance: 'd' }, storage);
+  assert.equal((await call(owner.token, 'PUT', `/v1/records/${scope}/members`, { email: ed.email, role: 'editor' })).status, 200);
+  net.online = true;
+  const E2 = host(ed.token, { instance: 'd' }, storage, net);   // a later page load, back online
   await E2.load();
-  const after = JSON.parse(storage[key]);
-  assert.equal(after.outbox.length, 0, 'old note left the outbox');
-  assert.equal((after.held || []).length, 1, 'old note held for the person');
+  assert.equal(E2.pending(), 0, 'old note left the outbox');
+  assert.equal(E2.held().length, 1, 'old note held for the person');
+  assert.match(E2.statusLine().text, /before your access to Plant Care changed/);
   const rows = (await host(owner.token, { instance: 'd' }).load()).rows.flora_care_log;
   assert.ok(!rows.some((x) => x.note === 'offline'), 'old note not stored');
   const r = await E2.insert(Flora.make.log({ id: 'plant-4' }, 'note', 'after reinvite'));
   assert.equal(r.state, 'saved', r.message);
+  E2.discardHeld();
+  assert.equal(E2.held().length, 0);
 });
