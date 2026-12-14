@@ -2,6 +2,7 @@
 //   package/card.html   — the Bridgit card (host-bridgit adapter), embedded in applet.json
 //   package/applet.json — the bridgit-template/1 package (tables, permissions, card asset + SHA-256)
 //   web/index.html      — the same UI with the web adapter (temporary public host)
+//   records/index.html  — the same UI on the Bridgit cloud record journal
 // Run: node portals/flora/package/build.mjs [--alpacapps ~/workspace/alpacapps]
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -120,4 +121,8 @@ const pkg = {
 };
 const out = JSON.stringify(pkg, null, 1) + '\n';
 writeFileSync(new URL('applet.json', dir), out);
-console.log(`applet.json: ${out.length} bytes; card.html: ${Buffer.byteLength(card)} bytes; web/index.html written`);
+// The same UI on the cloud record journal (bridgit-cloud architecture 54), tables as on the phone.
+const recordsPre = (photoBase) => `var FLORA_TABLES=${safe(tables.map(t => ({ id: t.id, columns: t.columns })))};var FLORA_PHOTO_BASE='${photoBase}';var FLORA_RECORDS=window.FLORA_RECORDS||{instance:'alpaca-playhouse'};`;
+mkdirSync(new URL('../records/', dir), { recursive: true });
+writeFileSync(new URL('../records/index.html', dir), page('host-records.js', recordsPre('../data/img/')));
+console.log(`applet.json: ${out.length} bytes; card.html: ${Buffer.byteLength(card)} bytes; web/index.html, records/index.html written`);

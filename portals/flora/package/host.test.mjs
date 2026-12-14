@@ -6,6 +6,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
+import { randomUUID } from 'node:crypto';
 
 const src = n => readFileSync(new URL('src/' + n, import.meta.url), 'utf8');
 const Flora = (await import('./src/store.js')).default;
@@ -149,4 +150,91 @@ test('bridgit: a move is stored as a care-log row and loads back as a move', asy
   assert.equal(rows.flora_location_history.length, 1);
   assert.equal(rows.flora_location_history[0].to_space_id, 'b');
   assert.equal(rows.flora_location_history[0].id, mv.row.id);
+});
+
+// A fake cloud record journal (bridgit-cloud architecture 54): scopes, insert-only push with
+// op_id idempotency and contiguous origin_seq, rows read-back, photos.
+function journal({ failPushes = 0 } = {}) {
+  const st = { scopes: [], changes: [], rows: {}, photos: {}, origins: {}, seq: 0, pushes: 0 };
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  async function fetch(url, init = {}) {
+    const u = new URL(url, 'https://bridgit.cc'), p = u.pathname.replace(/^\/v1\/records/, ''), m = init.method || 'GET';
+    if (p === '/scopes' && m === 'GET') return reply(200, { scopes: st.scopes.map(s => ({ ...s, role: 'owner' })) });
+    if (p === '/scopes' && m === 'POST') { const b = JSON.parse(init.body); const s = { scope_id: 'rs_test', applet: b.applet, instance: b.instance, tables: b.tables }; st.scopes.push(s); return reply(200, { scope: s }); }
+    let x;
+    if ((x = p.match(/^\/(rs_\w+)\/photos$/)) && m === 'POST') { st.photos[init.headers['X-Photo-Id']] = init.body; return reply(200, { ok: true }); }
+    if ((x = p.match(/^\/(rs_\w+)\/changes$/)) && m === 'POST') {
+      if (st.pushes++ < failPushes) return reply(503, { error: 'unavailable' });
+      const b = JSON.parse(init.body), key = b.origin + '/' + b.generation, accepted = [], duplicates = [];
+      for (const c of b.changes) {
+        const dup = st.changes.find(o => o.op_id === c.op_id);
+        if (dup) { duplicates.push({ op_id: c.op_id, seq: dup.seq }); continue; }
+        const expected = (st.origins[key] || 0) + 1;
+        if (c.origin_seq !== expected) return reply(409, { error: 'origin_gap', code: 'origin_gap', expected });
+        if (c.op !== 'insert') return reply(409, { code: 'insert_only' });
+        st.origins[key] = c.origin_seq;
+        const seq = ++st.seq; st.changes.push({ ...c, seq });
+        (st.rows[c.table] ||= []).push({ row_id: c.row_id, values: c.values, revision: c.op_id, seq, deleted: 0 });
+        accepted.push({ op_id: c.op_id, seq });
+      }
+      return reply(200, { accepted, duplicates, seq: st.seq });
+    }
+    if ((x = p.match(/^\/(rs_\w+)\/rows$/)) && m === 'GET') {
+      const t = u.searchParams.get('table'), after = +u.searchParams.get('after');
+      return reply(200, { rows: (st.rows[t] || []).filter(r => r.seq > after), next: null, seq: st.seq });
+    }
+    return reply(404, { error: 'not_found' });
+  }
+  return { st, fetch };
+}
+function recordsHost(j, storage = {}) {
+  const pkg = JSON.parse(readFileSync(new URL('applet.json', import.meta.url), 'utf8'));
+  const ls = { getItem: k => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); } };
+  const ctx = { window: { FLORA_RECORDS: { instance: 'test' } }, localStorage: ls, fetch: j.fetch, crypto: { randomUUID } , Blob, atob, URL, Object, Error, Promise, JSON, encodeURIComponent, Uint8Array, Math,
+    FLORA_TABLES: pkg.processing.tables.map(t => ({ id: t.id, columns: t.columns })) };
+  vm.runInNewContext(src('host-records.js') + '\nthis.Host = Host;', ctx);
+  return ctx.Host;
+}
+
+test('records: first load creates the scope (cloud-first), a save is "saved" only after read-back', async () => {
+  const j = journal(), Host = recordsHost(j);
+  await Host.load();
+  assert.equal(j.st.scopes.length, 1);
+  assert.deepEqual(j.st.scopes[0].tables.map(t => t.mode), ['insert_only', 'insert_only', 'insert_only']);
+  const rec = Flora.make.log({ id: 'p1' }, 'note', 'Misted');
+  const r = await Host.insert(rec);
+  assert.equal(r.state, 'saved');
+  assert.equal(j.st.changes[0].row_id, rec.row.id);
+  assert.equal(j.st.changes[0].origin_seq, 1);
+  const { rows } = await Host.load();
+  assert.equal(rows.flora_care_log[0].note, 'Misted');
+});
+
+test('records: an outage keeps the change on the phone; the retry reuses its op_id and nothing duplicates', async () => {
+  const j = journal({ failPushes: 1 }), storage = {}, Host = recordsHost(j, storage);
+  await Host.load();
+  const r = await Host.insert(Flora.make.log({ id: 'p1' }, 'watered', null));
+  assert.equal(r.state, 'device');
+  assert.match(r.message, /Kept on this phone only/);
+  assert.equal(Host.pending(), 1);
+  const again = recordsHost(j, storage);
+  await again.load();
+  assert.equal(again.pending(), 0);
+  assert.equal(j.st.changes.length, 1);
+});
+
+test('records: a move is a care-log row; a photo uploads first and the row refers to it', async () => {
+  const j = journal(), Host = recordsHost(j);
+  await Host.load();
+  await Host.insert(Flora.make.move({ id: 'p1', space_id: 'a' }, 'b'));
+  assert.equal(j.st.changes[0].table, 'flora_care_log');
+  assert.equal(j.st.changes[0].values.action, 'moved');
+  const ph = Flora.make.photo({ id: 'p1' }, 'data:image/jpeg;base64,AAAA');
+  assert.equal((await Host.insert(ph)).state, 'saved');
+  const c = j.st.changes[1];
+  assert.match(c.values.photo_url, /^photo:/);
+  assert.ok(j.st.photos[c.values.photo_url.slice(6)]);
+  const { rows } = await Host.load();
+  assert.equal(rows.flora_location_history[0].to_space_id, 'b');
+  assert.match(Host.src(rows.flora_photos[0].photo_url), /^\/v1\/records\/rs_test\/photos\//);
 });
