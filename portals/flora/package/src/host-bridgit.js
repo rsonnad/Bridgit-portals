@@ -25,11 +25,25 @@ var Host = (function () {
     if (o.id) { o.uid = o.id; delete o.id; } // the phone assigns its own row id; ours travels as uid
     return o;
   }
+  // Card replies are capped at 64 KB (see the kitchen-cleanliness card), so
+  // ask for a small image and step down if a busy photo does not fit.
+  var LADDER = [[640, 55], [480, 45], [320, 40]];
+  async function captureImage(id) {
+    var last = null;
+    for (var i = 0; i < LADDER.length; i++) {
+      try {
+        var r = await act({ method: 'GET', path: '/v1/captures/' + encodeURIComponent(id), query: { max_edge_px: LADDER[i][0], quality: LADDER[i][1] } });
+        if (r && r.data_base64) return r.data_base64;
+      } catch (e) { last = e; }
+    }
+    if (last) throw last;
+    return null;
+  }
   function fromDevice(r) { var o = {}; for (var k in r) if (k !== 'id') o[k] = r[k]; o.id = r.uid; return o; }
   async function listAll(table) {
     var out = [], since;
     do {
-      var b = await act({ method: 'GET', path: '/v1/applet/tables/' + table + '/rows', query: Object.assign({ limit: 200 }, since ? { since: since } : {}) });
+      var b = await act({ method: 'GET', path: '/v1/applet/tables/' + table + '/rows', query: Object.assign({ limit: 50 }, since ? { since: since } : {}) });
       (b.items || []).forEach(function (it) { out.push(fromDevice(it.row || it)); });
       since = b.next;
     } while (since);
@@ -71,8 +85,8 @@ var Host = (function () {
       if (/^img\//.test(u)) return PHOTO_BASE + u.slice(4);
       if (/^capture:/.test(u)) {
         if (cache[u]) return cache[u];
-        return (cache[u] = act({ method: 'GET', path: '/v1/captures/' + encodeURIComponent(u.slice(8)), query: { max_edge_px: 900 } })
-          .then(function (r) { return r && r.data_base64 ? 'data:image/jpeg;base64,' + r.data_base64 : null; }));
+        return (cache[u] = captureImage(u.slice(8))
+          .then(function (d) { return d ? 'data:image/jpeg;base64,' + d : null; }));
       }
       return u;
     },
@@ -80,8 +94,9 @@ var Host = (function () {
     // (health) or the plant's common name (identify). Requires owner approval of the package.
     assess: async function (u, plant, mode) {
       if (!/^capture:/.test(u)) return null;
-      var img = await act({ method: 'GET', path: '/v1/captures/' + encodeURIComponent(u.slice(8)), query: { max_edge_px: 800 } });
-      if (!img || !img.data_base64) return null;
+      var data = await captureImage(u.slice(8));
+      if (!data) return null;
+      var img = { data_base64: data };
       if (mode === 'identify') {
         var r1 = await act({ method: 'POST', path: '/v1/images/find', body: { data_base64: img.data_base64, mode: 'cloud', max_items: 1,
           query: 'the main houseplant in the photo, labeled with its common name only (for example: golden pothos, snake plant)' } });

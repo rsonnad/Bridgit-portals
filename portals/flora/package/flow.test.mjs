@@ -62,3 +62,8 @@ test('fold: cloud copies of the seed (old ids, seed photo, seed symptoms) do not
   assert.equal(st.byId[s.id].photos.length, 1);
   assert.equal(st.byId[s.id].symptoms.length, 1);
 });
+test('prescription: an identified new plant (no seed, no light note) still gets base care', () => {
+  const t = Rx.compose({ identified: true, light_note: '' }, '', []);
+  assert.ok(t.length > 20, t);
+  assert.match(t, /indirect light/);
+});

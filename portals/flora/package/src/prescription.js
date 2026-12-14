@@ -27,6 +27,8 @@ var Rx = (function () {
     });
     return out;
   }
+  // Base care for an identified plant that is not one of the seed plants.
+  var GENERAL = 'Bright indirect light. Water when the top inch of soil is dry, then let it drain; empty the saucer.';
   function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function lightLine(note) {
     if (!note) return '';
@@ -39,6 +41,7 @@ var Rx = (function () {
   function compose(plant, spaceName, findings) {
     var base = (plant.seed && plant.seed.prescription) || plant.base_prescription || '';
     if (!base && !plant.identified) return 'Waiting for identification from the photo.';
+    if (!base) base = GENERAL;
     var parts = [base];
     var ll = lightLine(plant.light_note);
     if (ll) parts.push(ll);

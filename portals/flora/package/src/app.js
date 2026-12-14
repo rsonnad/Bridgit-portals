@@ -85,7 +85,7 @@
     }
     var fresh = st.byId[p.id];
     var text = Rx.compose(fresh, spaceName(fresh.space_id), findings);
-    if (text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx())));
+    if (text && text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx())));
     return out;
   }
   async function addPhoto(p, msgEl) {

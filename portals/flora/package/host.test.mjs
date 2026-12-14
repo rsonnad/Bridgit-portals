@@ -118,3 +118,14 @@ test('package: card asset hash matches, four append-only tables, Plant Care card
   assert.ok(!/<script[^>]+src=/.test(card), 'no external scripts');
   assert.ok(card.includes('Describe all nurturing actions') && card.includes('Add Photo of Current Plant State'));
 });
+
+test('bridgit: capture images step down in size until one fits the reply limit', async () => {
+  const sizes = [];
+  const { Host } = bridgitHost(r => {
+    if (r.path.startsWith('/v1/captures/')) { sizes.push(r.query.max_edge_px); return { ok: true, body: r.query.max_edge_px <= 480 ? { data_base64: 'AAAA' } : {} }; }
+    return { ok: true, body: {} };
+  });
+  const src = await Host.src('capture:abc');
+  assert.equal(src, 'data:image/jpeg;base64,AAAA');
+  assert.deepEqual(sizes, [640, 480]);
+});

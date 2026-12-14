@@ -206,7 +206,8 @@ The prototype already implements all of this — port it as-is.
     approval is needed — do not leave the URL unreported.
 
 ## Addendum 7 (Rahul, 2026-12-14) — name and home
-19. The applet and its accompanying portal are named **"Plant Care"** and are
-    saved in the `rsonnad/Bridgit-portals` repo (id `flora`, folder
-    `portals/flora/`). The repo is the source of truth; BlackbookPro16 and
-    htch-runtime sync from it as needed.
+19. Rahul's words: "this should be saved as an applet and its accompanying
+    portal "Plant Care" in the "bridgit-portals" repo." and "we can then sync
+    back to this blackbookpro machine and to htch-runtime machiens as needed"
+    (Session note: built as portal id `flora`, folder `portals/flora/`, name
+    "Plant Care".)

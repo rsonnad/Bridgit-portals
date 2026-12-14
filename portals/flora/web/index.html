@@ -280,6 +280,8 @@ var Rx = (function () {
     });
     return out;
   }
+  // Base care for an identified plant that is not one of the seed plants.
+  var GENERAL = 'Bright indirect light. Water when the top inch of soil is dry, then let it drain; empty the saucer.';
   function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function lightLine(note) {
     if (!note) return '';
@@ -292,6 +294,7 @@ var Rx = (function () {
   function compose(plant, spaceName, findings) {
     var base = (plant.seed && plant.seed.prescription) || plant.base_prescription || '';
     if (!base && !plant.identified) return 'Waiting for identification from the photo.';
+    if (!base) base = GENERAL;
     var parts = [base];
     var ll = lightLine(plant.light_note);
     if (ll) parts.push(ll);
@@ -673,7 +676,7 @@ var Host = (function () {
     }
     var fresh = st.byId[p.id];
     var text = Rx.compose(fresh, spaceName(fresh.space_id), findings);
-    if (text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx())));
+    if (text && text !== fresh.prescription) out.push(await save(Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: rxOf(fresh), reason: reason } }, ctx())));
     return out;
   }
   async function addPhoto(p, msgEl) {
