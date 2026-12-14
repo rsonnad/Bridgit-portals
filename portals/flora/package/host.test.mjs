@@ -187,10 +187,10 @@ function journal({ failPushes = 0 } = {}) {
   }
   return { st, fetch };
 }
-function recordsHost(j, storage = {}) {
+function recordsHost(j, storage = {}, cfg = { instance: 'test', setup: true }) {
   const pkg = JSON.parse(readFileSync(new URL('applet.json', import.meta.url), 'utf8'));
   const ls = { getItem: k => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); } };
-  const ctx = { window: { FLORA_RECORDS: { instance: 'test' } }, localStorage: ls, fetch: j.fetch, crypto: { randomUUID } , Blob, atob, URL, Object, Error, Promise, JSON, encodeURIComponent, Uint8Array, Math,
+  const ctx = { window: { FLORA_RECORDS: cfg }, localStorage: ls, fetch: j.fetch, crypto: { randomUUID } , Blob, atob, URL, Object, Error, Promise, JSON, encodeURIComponent, Uint8Array, Math,
     FLORA_TABLES: pkg.processing.tables.map(t => ({ id: t.id, columns: t.columns })) };
   vm.runInNewContext(src('host-records.js') + '\nthis.Host = Host;', ctx);
   return ctx.Host;
@@ -250,4 +250,15 @@ test('records: origin_taken (shared phone, another account) moves to a fresh ori
   await Host.load();
   assert.equal((await Host.insert(Flora.make.log({ id: 'p1' }, 'note', 'x'))).state, 'saved');
   assert.equal(j.st.changes[0].origin_seq, 1);
+});
+
+test('records: someone not invited gets no private journal; told to ask the owner', async () => {
+  const j = journal(), Host = recordsHost(j, {}, { instance: 'test' });
+  const posts = []; const base = j.fetch;
+  j.fetch = async (url, init = {}) => { if (init.method === 'POST' && /\/scopes$/.test(url)) posts.push(url); return base(url, init); };
+  try { await Host.load(); } catch (e) { /* load may surface it */ }
+  const r = await Host.insert(Flora.make.log({ id: 'p1' }, 'note', 'x'));
+  assert.notEqual(r.state, 'saved');
+  assert.match(String(r.message || r.status || ''), /invite/);
+  assert.equal(posts.length, 0);
 });

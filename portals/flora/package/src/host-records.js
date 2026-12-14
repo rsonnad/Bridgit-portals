@@ -32,7 +32,7 @@ var Host = (function () {
     var r = await fetch(BASE + path, init);
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok) {
-      var e = new Error(r.status === 401 ? 'sign in at bridgit.cc' : (j.message || j.error || ('HTTP ' + r.status)));
+      var e = new Error(r.status === 401 ? 'sign in at bridgit.cc/login/?next=/p/plantcare' : (j.message || j.error || ('HTTP ' + r.status)));
       e.status = r.status; e.code = j.code || j.error; e.body = j; throw e;
     }
     return j;
@@ -48,7 +48,11 @@ var Host = (function () {
     var list = await api('GET', '/scopes');
     var mine = (list.scopes || list.items || []).filter(function (s) { return s.applet === 'flora' && (s.instance || 'default') === INSTANCE; });
     var pick = mine.find(function (s) { return s.role === 'owner'; }) || mine[0];
-    if (!pick) pick = await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() });
+    if (!pick) {
+      // only the owner starts the cloud copy (setup link); anyone else must be invited, never given a private empty journal
+      if (!CFG.setup) { var ni = new Error('ask the owner to invite you to Plant Care'); ni.code = 'not_invited'; throw ni; }
+      pick = await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() });
+    }
     pick = pick.scope || pick;
     cloud.scope = pick.scope_id; cloud.role = pick.role || 'owner';
     return cloud.scope;
