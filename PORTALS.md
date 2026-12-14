@@ -10,6 +10,7 @@
 | [Doorstep Greetings & Packages](portals/doorstep-greetings-packages/package/applet.json) | doorstep-greetings-packages | [0.1.0](portals/doorstep-greetings-packages/CHANGELOG.md) | 1.0.1 |
 | [Event Registry](portals/event-registry/definition.json) | event-registry | [0.1.0](portals/event-registry/CHANGELOG.md) | 1.0.0 |
 | [Exercise check](portals/exercise-check/package/applet.json) | exercise-check | [0.1.0](portals/exercise-check/CHANGELOG.md) | 1.2.2 |
+| [Flora — Plant Care](portals/flora/package/applet.json) | flora | [0.1.0](portals/flora/CHANGELOG.md) | 1.0.0 |
 | [Insurance inventory](portals/insurance-inventory/package/applet.json) | insurance-inventory | [0.1.0](portals/insurance-inventory/CHANGELOG.md) | 3.0.4 |
 | [Kitchen cleanliness monitor](portals/kitchen-cleanliness/package/applet.json) | kitchen-cleanliness | [0.1.0](portals/kitchen-cleanliness/CHANGELOG.md) | 1.3.3 |
 | [Night Watchman for Plants](portals/night-watchman-for-plants/package/applet.json) | night-watchman-for-plants | [0.1.0](portals/night-watchman-for-plants/CHANGELOG.md) | 1.0.0 |

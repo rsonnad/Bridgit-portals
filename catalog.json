@@ -56,6 +56,13 @@
     "definition": "package/applet.json"
   },
   {
+    "id": "flora",
+    "name": "Flora — Plant Care",
+    "version": "0.1.0",
+    "packageVersion": "1.0.0",
+    "definition": "package/applet.json"
+  },
+  {
     "id": "insurance-inventory",
     "name": "Insurance inventory",
     "version": "0.1.0",
