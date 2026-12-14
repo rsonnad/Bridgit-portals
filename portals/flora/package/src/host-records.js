@@ -27,7 +27,7 @@ var Host = (function () {
   }
   // what the person can do about a sync failure, in plain words
   function remedy(e) {
-    if (e && e.status === 401) return 'Sign in to open the shared journal: bridgit.cc/login/?next=/p/plantcare';
+    if (e && e.status === 401) return 'Sign in to open the shared journal: bridgit.cc/login/?next=' + (CFG.setup ? '%2Fp%2Fplantcare%3Fsetup' : '/p/plantcare');
     if (e && e.code === 'not_invited') return 'Ask the owner to invite you to Plant Care.';
     return 'Couldn\u2019t sync with the shared journal.';
   }
@@ -39,7 +39,7 @@ var Host = (function () {
     var r = await fetch(BASE + path, init);
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok) {
-      var e = new Error(r.status === 401 ? 'sign in at bridgit.cc/login/?next=/p/plantcare' : (j.message || j.error || ('HTTP ' + r.status)));
+      var e = new Error(r.status === 401 ? 'sign in at bridgit.cc/login/?next=' + (CFG.setup ? '%2Fp%2Fplantcare%3Fsetup' : '/p/plantcare') : (j.message || j.error || ('HTTP ' + r.status)));
       e.status = r.status; e.code = j.code || j.error; e.body = j; throw e;
     }
     return j;
