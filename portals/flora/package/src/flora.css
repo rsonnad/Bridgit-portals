@@ -45,8 +45,7 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .headline{margin:-6px 0 0;font-style:italic;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.headline.long{font-size:14px;letter-spacing:-.01em}
 .rx{background:var(--g2);border:1px solid #d3e0c2;border-radius:10px;padding:10px;font-size:15px}
 .rx p{margin:4px 0 0}.rxpending{color:var(--warn);font-weight:600}.rxpending:empty{display:none}
-.roomask{background:#fffbe8;border:2px solid #eadf9a;border-radius:10px;padding:10px;display:grid;gap:6px}
-.roomask strong{color:var(--warn)}.roomask p{margin:0;font-size:14px;color:var(--mut)}
+.roomask select{border:2px solid #d9b84a;background:#fffbe8;color:var(--warn);font-weight:600}
 .card,.notice{scroll-margin-top:68px}
 .notice{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .notebox{background:#fffbe8;border:1px solid #eadf9a;border-radius:10px;padding:8px;display:grid;gap:8px}

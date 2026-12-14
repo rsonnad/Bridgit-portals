@@ -16,8 +16,8 @@
     { id: 'skyloft', label: 'Skyloft', rooms: ['Skyloft', 'Skyloft Balcony'] }
   ];
   // Rooms beyond the first five get a chip of their own ('room:<space id>'),
-  // and plants with no room yet get an honest 'No room yet' chip, last.
-  var NONE = { id: 'none', label: 'No room yet' };
+  // and plants with no room get an 'Unassigned' chip, last.
+  var NONE = { id: 'none', label: 'Unassigned' };
   var notice = null; // shown above the list when a plant leaves the current chip
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -167,7 +167,7 @@
     if (!p) { box.innerHTML = ''; return; }
     var cur = p.photos[p.photos.length - 1], room = spaceName(p.space_id);
     box.innerHTML = (cur ? '<img id="qnThumb" alt="">' : '<img alt="">') +
-      '<div><b>' + esc(title(p)) + '</b>' + (room ? '<span>' + esc(room) + '</span>' : '<span class="noroom">📍 No room yet</span>') + '</div>';
+      '<div><b>' + esc(title(p)) + '</b>' + (room ? '<span>' + esc(room) + '</span>' : '<span class="noroom">Room: Unassigned</span>') + '</div>';
     if (cur) setSrc($('qnThumb'), cur.photo_url);
     var name = title(p);
     $('qnSave').disabled = !$('qnText').value.trim();
@@ -201,7 +201,7 @@
       '<div class="body">' +
       '<div class="titlerow"><h3>' + esc(title(p)) + '</h3>' + health + '<button type="button" class="learn" data-act="learn" data-id="' + id + '">Learn More</button></div>' +
       (p.headline ? '<p class="headline' + (p.headline.length > 40 ? ' long' : '') + '">' + esc(p.headline) + '</p>' : '') +
-      (spaceName(p.space_id) ? '' : '<label class="roomask"><strong>📍 No room yet</strong><p>Which room is this plant in? Pick it so it shows up with its room.</p>' + roomSelect(p) + '</label>') +
+      (spaceName(p.space_id) ? '' : '<div class="roomask">' + roomSelect(p) + '</div>') +
       '<div class="rx"><strong>Prescription for Care</strong><div class="rxpending">' + (busy[id] ? 'Reassessing…' : p.rx_pending ? 'Reassessment requested' : '') + '</div><p>' + esc(rxOf(p)) + '</p></div>' +
       (m ? '<div class="st ' + (m.state === 'saved' ? 'ok' : 'warn') + '">' + esc(m.message) + '</div>' : '') +
       '<div class="notebox"><textarea id="nt-' + id + '" rows="2" placeholder="Describe all nurturing actions">' + esc(drafts['nt-' + id] || '') + '</textarea>' +
@@ -252,9 +252,9 @@
     if (p.light_note) res.push(await save(Flora.make.log(p, 'light_note', 'cleared after move', { details: { light_note: '' } }, ctx())));
     res = res.concat(await reassess(st.byId[p.id], null, 'moved'));
     var w = worst(res), nowIn = roomLabel(st.byId[p.id]);
-    cardMsg[p.id] = { state: w.state, message: 'Moved to ' + nowIn + '. ' + (w.message || '') };
+    cardMsg[p.id] = { state: w.state, message: 'Room: ' + nowIn + '. ' + (w.message || '') };
     notice = null;
-    if (chip !== 'all' && chipOf(st.byId[p.id]) !== chip) notice = { state: w.state, message: title(p) + ' moved to ' + nowIn + '. ' + (w.message || '') };
+    if (chip !== 'all' && chipOf(st.byId[p.id]) !== chip) notice = { state: w.state, message: title(p) + ' → Room: ' + nowIn + '. ' + (w.message || '') };
     render();
     // The list is sorted by room, so the card may have moved: keep it, and its message, in view.
     var moved = document.querySelector('[data-id="' + p.id + '"]');
