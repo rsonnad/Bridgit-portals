@@ -153,7 +153,7 @@
   }
   function renderQuick() {
     var sel = $('qnPlant'), keep = sel.value, groups = {}, order = [];
-    st.plants.forEach(function (p) { var g = spaceName(p.space_id) || 'No room yet'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
+    st.plants.forEach(function (p) { var g = spaceName(p.space_id) || 'Room: Unassigned'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
     sel.innerHTML = order.map(function (g) {
       return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { return '<option value="' + p.id + '">' + esc(title(p)) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
@@ -176,7 +176,7 @@
     $('stateCta').setAttribute('aria-label', 'Add photo of the current state of ' + name);
   }
   function spaceOptions(p) {
-    return '<option value="">No room yet</option>' + st.spaces.map(function (s) {
+    return '<option value="">Room: Unassigned</option>' + st.spaces.map(function (s) {
       return '<option value="' + s.id + '"' + (s.id === p.space_id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
     }).join('');
   }
