@@ -137,7 +137,9 @@
     if (!loaded) { el.textContent = 'Loading records…'; el.className = 'statusline'; return; }
     var s = Host.statusLine();
     el.textContent = s.text; el.className = 'statusline ' + (s.ok ? 'ok' : 'warn');
-    $('discardHeld').hidden = !(Host.held && Host.held().length);
+    var held = Host.held ? Host.held().length : 0;
+    $('discardHeld').hidden = !held;
+    if (held) $('discardHeld').setAttribute('aria-label', 'Discard ' + held + ' unsent note' + (held > 1 ? 's' : ''));
   }
   function renderChips() {
     var counts = {};

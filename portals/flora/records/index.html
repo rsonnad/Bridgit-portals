@@ -106,7 +106,7 @@ details[open]{display:grid;gap:10px}
   <div id="qnStatus" class="st" role="status"></div>
 </section>
 <button type="button" id="stateCta" class="cta">📷 Add Photo of Current Plant State</button>
-<div class="statusrow"><div id="status" class="statusline" role="status">Loading…</div><button type="button" id="discardHeld" class="secondary" hidden aria-label="Discard notes that were not sent">Discard</button></div>
+<div class="statusrow"><div id="status" class="statusline" role="status">Loading…</div><button type="button" id="discardHeld" class="secondary" hidden aria-label="Discard unsent notes">Discard</button></div>
 <nav id="chips" aria-label="Rooms"></nav>
 <div id="plants"></div>
 <section class="addplant" aria-label="Add a new plant">
@@ -627,7 +627,7 @@ var Host = (function () {
         s.held = (s.held || []).concat(stale);
         s.outbox = s.outbox.filter(function (it) { return it.grant_rev !== rev; });
         var k2 = s.next_seq - s.outbox.length - stale.length; s.outbox.forEach(function (it) { it.origin_seq = k2++; }); s.next_seq = k2; save(s);
-        var held = new Error(stale.length + ' note(s) were written before your access to Plant Care changed and were not sent'); held.code = 'grant_changed'; throw held;
+        var n = stale.length, held = new Error(n + (n > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (n > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (n > 1 ? 'them.' : 'it.')); held.code = 'grant_changed'; throw held;
       }
       // our numbering is behind or ahead of the server's: renumber the unsent changes from what it expects, once
       if (e.code === 'origin_gap' && e.body && e.body.expected) {
@@ -692,7 +692,7 @@ var Host = (function () {
     },
     statusLine: function () {
       var n = store().outbox.length, h = (store().held || []).length;
-      if (h) return { ok: false, text: h + ' note' + (h > 1 ? 's were' : ' was') + ' written before your access to Plant Care changed and ' + (h > 1 ? 'were' : 'was') + ' not sent' };
+      if (h) return { ok: false, text: h + (h > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (h > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (h > 1 ? 'them.' : 'it.') };
       if (cloud.ok && !n) return { ok: true, text: 'Connected to the shared backend · everything saved' };
       if (cloud.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to reach the shared backend' };
       if (cloud.ok === null) return { ok: false, text: 'Connecting to the shared backend…' };
@@ -862,7 +862,9 @@ var Host = (function () {
     if (!loaded) { el.textContent = 'Loading records…'; el.className = 'statusline'; return; }
     var s = Host.statusLine();
     el.textContent = s.text; el.className = 'statusline ' + (s.ok ? 'ok' : 'warn');
-    $('discardHeld').hidden = !(Host.held && Host.held().length);
+    var held = Host.held ? Host.held().length : 0;
+    $('discardHeld').hidden = !held;
+    if (held) $('discardHeld').setAttribute('aria-label', 'Discard ' + held + ' unsent note' + (held > 1 ? 's' : ''));
   }
   function renderChips() {
     var counts = {};

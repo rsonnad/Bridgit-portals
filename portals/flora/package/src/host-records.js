@@ -124,7 +124,7 @@ var Host = (function () {
         s.held = (s.held || []).concat(stale);
         s.outbox = s.outbox.filter(function (it) { return it.grant_rev !== rev; });
         var k2 = s.next_seq - s.outbox.length - stale.length; s.outbox.forEach(function (it) { it.origin_seq = k2++; }); s.next_seq = k2; save(s);
-        var held = new Error(stale.length + ' note(s) were written before your access to Plant Care changed and were not sent'); held.code = 'grant_changed'; throw held;
+        var n = stale.length, held = new Error(n + (n > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (n > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (n > 1 ? 'them.' : 'it.')); held.code = 'grant_changed'; throw held;
       }
       // our numbering is behind or ahead of the server's: renumber the unsent changes from what it expects, once
       if (e.code === 'origin_gap' && e.body && e.body.expected) {
@@ -189,7 +189,7 @@ var Host = (function () {
     },
     statusLine: function () {
       var n = store().outbox.length, h = (store().held || []).length;
-      if (h) return { ok: false, text: h + ' note' + (h > 1 ? 's were' : ' was') + ' written before your access to Plant Care changed and ' + (h > 1 ? 'were' : 'was') + ' not sent' };
+      if (h) return { ok: false, text: h + (h > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (h > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (h > 1 ? 'them.' : 'it.') };
       if (cloud.ok && !n) return { ok: true, text: 'Connected to the shared backend · everything saved' };
       if (cloud.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to reach the shared backend' };
       if (cloud.ok === null) return { ok: false, text: 'Connecting to the shared backend…' };

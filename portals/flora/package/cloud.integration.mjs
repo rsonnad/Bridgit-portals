@@ -139,7 +139,7 @@ test('a note written offline before access changed is held, not sent; new notes 
   await E2.load();
   assert.equal(E2.pending(), 0, 'old note left the outbox');
   assert.equal(E2.held().length, 1, 'old note held for the person');
-  assert.match(E2.statusLine().text, /before your access to Plant Care changed/);
+  assert.match(E2.statusLine().text, /stayed on this phone because your access to Plant Care changed/);
   const rows = (await host(owner.token, { instance: 'd' }).load()).rows.flora_care_log;
   assert.ok(!rows.some((x) => x.note === 'offline'), 'old note not stored');
   const r = await E2.insert(Flora.make.log({ id: 'plant-4' }, 'note', 'after reinvite'));
