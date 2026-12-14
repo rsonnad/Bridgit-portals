@@ -110,6 +110,11 @@ var Host = (function () {
         var n = e.body.expected; s.outbox.forEach(function (it) { it.origin_seq = n++; }); s.next_seq = n; save(s);
         return flush();
       }
+      // another account already writes under this browser's origin (shared phone): start a fresh one
+      if (e.code === 'origin_taken') {
+        s.origin = uuid(); s.generation = 1; var k = 1; s.outbox.forEach(function (it) { it.origin_seq = k++; }); s.next_seq = k; save(s);
+        return flush();
+      }
       throw e;
     }
     var sent = {}; batch.forEach(function (c) { sent[c.op_id] = 1; });

@@ -238,3 +238,16 @@ test('records: a move is a care-log row; a photo uploads first and the row refer
   assert.equal(rows.flora_location_history[0].to_space_id, 'b');
   assert.match(Host.src(rows.flora_photos[0].photo_url), /^\/v1\/records\/rs_test\/photos\//);
 });
+
+test('records: origin_taken (shared phone, another account) moves to a fresh origin numbered from 1', async () => {
+  const j = journal(); let first = true;
+  const base = j.fetch;
+  j.fetch = async (url, init = {}) => {
+    if (first && /\/changes$/.test(url) && init.method === 'POST') { first = false; return { ok: false, status: 409, json: async () => ({ error: 'origin_taken' }) }; }
+    return base(url, init);
+  };
+  const Host = recordsHost(j);
+  await Host.load();
+  assert.equal((await Host.insert(Flora.make.log({ id: 'p1' }, 'note', 'x'))).state, 'saved');
+  assert.equal(j.st.changes[0].origin_seq, 1);
+});
