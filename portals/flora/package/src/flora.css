@@ -15,6 +15,11 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .quick{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
 .quick h2{margin:0;font-size:17px}
 .quick .row button{flex:1}
+.qnlabel{font-size:13px;color:var(--mut);margin-bottom:-4px}
+.target{display:flex;align-items:center;gap:10px;min-height:64px;padding:6px;border-radius:12px;background:var(--g2);border:1px solid var(--g3)}
+.target img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:#e7ece1}
+.target b{display:block;font-size:16px;line-height:1.25}
+.target span{font-size:14px;color:var(--mut)}.target span.noroom{color:var(--warn);font-weight:600}
 .ghost,.photo,.symphoto{background:var(--g2);color:var(--g);border:1px solid var(--g3)}
 .cta{width:100%;font-size:18px;font-weight:700;min-height:60px;border-radius:14px}
 .statusline{font-size:13px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line)}
@@ -34,12 +39,16 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .body{padding:12px;display:grid;gap:10px}
 .titlerow{display:flex;align-items:center;gap:8px}
 .titlerow h3{margin:0;font-size:20px;flex:1}
-.learn{background:none;color:var(--g);border:1px solid var(--g3);font-size:14px;min-height:44px;padding:6px 12px;white-space:nowrap}
+.learn{background:none;color:var(--g);border:1px solid var(--g3);font-size:14px;min-height:48px;padding:6px 12px;white-space:nowrap}
 .pill{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--g2);color:var(--g)}
 .pill.watch{background:#fff3cd;color:var(--warn)}.pill.problem{background:#fbe0dc;color:var(--bad)}
-.headline{margin:-6px 0 0;font-style:italic;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.headline{margin:-6px 0 0;font-style:italic;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.headline.long{font-size:14px;letter-spacing:-.01em}
 .rx{background:var(--g2);border:1px solid #d3e0c2;border-radius:10px;padding:10px;font-size:15px}
 .rx p{margin:4px 0 0}.rxpending{color:var(--warn);font-weight:600}.rxpending:empty{display:none}
+.roomask{background:#fffbe8;border:2px solid #eadf9a;border-radius:10px;padding:10px;display:grid;gap:6px}
+.roomask strong{color:var(--warn)}.roomask p{margin:0;font-size:14px;color:var(--mut)}
+.card,.notice{scroll-margin-top:68px}
+.notice{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .notebox{background:#fffbe8;border:1px solid #eadf9a;border-radius:10px;padding:8px;display:grid;gap:8px}
 .notebox .row button{flex:1}
 .water{background:#e6f1fa;color:#164a6e;border:1px solid #b9d5ea}
@@ -50,7 +59,7 @@ time{color:var(--mut);font-size:13px}
 .symimg,.sympreview{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:8px;margin-top:6px}
 .symphoto{width:52px;padding:0}
 details{border-top:1px solid #e3e8de;padding-top:8px}
-details summary{min-height:44px;display:flex;align-items:center;color:var(--g);font-weight:600;cursor:pointer}
+details summary{min-height:48px;display:flex;align-items:center;color:var(--g);font-weight:600;cursor:pointer}
 details[open]{display:grid;gap:10px}
 .addplant{border:2px dashed #9db38f;border-radius:14px;padding:14px;display:grid;gap:8px;background:#fafcf7;margin-top:12px}
 .addplant h2{margin:0;font-size:17px}
