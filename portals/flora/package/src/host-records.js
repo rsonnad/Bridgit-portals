@@ -54,7 +54,7 @@ var Host = (function () {
       pick = await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() });
     }
     pick = pick.scope || pick;
-    cloud.scope = pick.scope_id; cloud.role = pick.role || 'owner';
+    cloud.scope = pick.scope_id; cloud.role = pick.role || 'owner'; cloud.grant_rev = pick.grant_rev || 1;
     return cloud.scope;
   }
   // phone and cloud shape: a move is a care-log row
@@ -103,12 +103,25 @@ var Host = (function () {
     if (!s.outbox.length) return 0;
     await ensureScope();
     for (var i = 0; i < s.outbox.length; i++) { await sendPhoto(s.outbox[i]); save(s); }
-    var batch = s.outbox.slice(0, 200).map(function (it) {
+    // a change keeps the access grant it was written under; one batch carries one grant
+    s.outbox.forEach(function (it) { if (!it.grant_rev) it.grant_rev = cloud.grant_rev; });
+    var rev = s.outbox[0].grant_rev, group = [];
+    for (var g = 0; g < s.outbox.length && group.length < 200 && s.outbox[g].grant_rev === rev; g++) group.push(s.outbox[g]);
+    var batch = group.map(function (it) {
       return { op_id: it.op_id, origin_seq: it.origin_seq, table: it.table, row_id: it.row_id, op: 'insert', values: it.values };
     });
     try {
-      await api('POST', '/' + cloud.scope + '/changes', { origin: s.origin, generation: s.generation, changes: batch });
+      await api('POST', '/' + cloud.scope + '/changes', { origin: s.origin, generation: s.generation, grant_rev: rev, changes: batch });
     } catch (e) {
+      // access changed since these were written (removed, downgraded or re-invited): never resend them on our own
+      if (e.code === 'grant_changed') {
+        if (e.body && e.body.grant_rev) cloud.grant_rev = e.body.grant_rev;
+        var stale = s.outbox.filter(function (it) { return it.grant_rev === rev; });
+        s.held = (s.held || []).concat(stale);
+        s.outbox = s.outbox.filter(function (it) { return it.grant_rev !== rev; });
+        var k2 = s.next_seq - s.outbox.length - stale.length; s.outbox.forEach(function (it) { it.origin_seq = k2++; }); s.next_seq = k2; save(s);
+        var held = new Error(stale.length + ' note(s) were written before your access to Plant Care changed and were not sent'); held.code = 'grant_changed'; throw held;
+      }
       // our numbering is behind or ahead of the server's: renumber the unsent changes from what it expects, once
       if (e.code === 'origin_gap' && e.body && e.body.expected) {
         var n = e.body.expected; s.outbox.forEach(function (it) { it.origin_seq = n++; }); s.next_seq = n; save(s);

@@ -32,6 +32,8 @@ node --test portals/flora/package/*.test.mjs
 node catalog.mjs --write && node catalog.mjs
 ```
 
+To check the cloud records adapter against the real Feedback Worker (local D1 and R2 through Miniflare), run `portals/flora/package/cloud.integration.mjs` from a bridgit-cloud checkout that has the record journal; the file's first lines give the command.
+
 ## Records (append-only)
 
 Clients only **insert**; every id is a UUID made on the device.
