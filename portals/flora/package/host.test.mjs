@@ -329,7 +329,7 @@ test('records: shared by two people and owning none, the first is used and a rem
   void a; void b;
 });
 
-test('records: the owner re-sends the tables on every load (schema merge); a schema conflict is a sync error', async () => {
+test('records: the owner re-sends the tables on every load (schema merge)', async () => {
   const j = journal(), storage = {};
   await recordsHost(j, storage).load();
   assert.equal(j.st.scopePosts, 1, 'created');
@@ -337,12 +337,23 @@ test('records: the owner re-sends the tables on every load (schema merge); a sch
   await H2.load();
   assert.equal(j.st.scopePosts, 2, 'merged on the next load');
   assert.equal(H2.statusLine().text, 'Up to date.');
-  j.st.refuseScopePost = [409, { error: 'schema_conflict', message: 'A later call cannot remove a table.' }];
+});
+
+test('records: a newer stored schema (merge refused) never stops load or saves and shows no error', async () => {
+  const j = journal(), storage = {};
+  await recordsHost(j, storage).load();
+  // the cloud copy has a column this page does not know; sending the older tables is refused
+  j.st.scopes[0].tables[0].columns.added_later = 'text';
+  j.st.refuseScopePost = [409, { error: 'schema_conflict', message: 'A later call cannot remove or retype a column.' }];
+  const H = recordsHost(j, storage);
+  await H.load();
+  assert.equal(j.st.scopePosts, 2, 'tried');
+  assert.equal(H.statusLine().text, 'Up to date.');
+  assert.equal((await H.insert(note('p1', 'still saves'))).state, 'saved');
+  j.st.refuseScopePost = [500, { error: 'internal_error' }];
   const H3 = recordsHost(j, storage);
   await H3.load();
-  assert.equal(H3.statusLine().ok, false);
-  assert.match(H3.statusLine().text, /^Couldn.t reach Bridgit\. Your changes are kept on this device\./);
-  assert.ok(!/schema|conflict/i.test(H3.statusLine().text), 'no codes shown');
+  assert.equal(H3.statusLine().text, 'Up to date.');
 });
 
 test('records: a viewer can read but every write is refused without queuing', async () => {
@@ -525,4 +536,69 @@ test('records: switching copies waits until nothing is queued', async () => {
   await H.load();
   await offline(j, H, [note('p1', 'queued')]);
   assert.deepEqual({ ...H.chooseScope('rs_other') }, { ok: false, message: 'Wait until your changes have uploaded, then switch.' });
+});
+
+test('records: a change queued for one cloud copy is never sent to another', async () => {
+  const j = journal(), a = ownedBy(j, 'a@x', 'test', 'rs_a'), storage = {};
+  j.st.members.rs_a = { 'me@x': 'editor' };
+  const H = recordsHost(j, storage, { instance: 'test' });
+  await H.load();
+  assert.equal(H.scope(), 'rs_a');
+  await offline(j, H, [note('p1', 'for copy A')]);
+  assert.equal(JSON.parse(storage['flora.records.test']).outbox[0].scope_id, 'rs_a');
+  storage['flora.records.scope.test'] = 'rs_a';
+  // copy A disappears (access removed); another copy is shared, so the page now picks B
+  j.st.scopes.splice(j.st.scopes.indexOf(a), 1);
+  const b = ownedBy(j, 'b@x', 'test', 'rs_b'); j.st.members.rs_b = { 'me@x': 'editor' };
+  const H2 = recordsHost(j, storage, { instance: 'test' });
+  await H2.load();
+  assert.equal(H2.scope(), 'rs_b');
+  assert.equal(j.st.changes.length, 0, 'nothing pushed to B');
+  assert.equal(H2.pending(), 0);
+  assert.deepEqual(H2.held().map(h => h.reason), ['other_copy']);
+  assert.equal(H2.statusLine().text, '1 change was written for a different cloud copy and wasn\u2019t sent. You can discard it.');
+  // new notes go to B, numbered from the start
+  assert.equal((await H2.insert(note('p1', 'for copy B'))).state, 'saved');
+  assert.deepEqual(j.st.changes.map(c => [c.scope, c.values.note, c.origin_seq]), [['rs_b', 'for copy B', 1]]);
+  void b;
+});
+
+test('records: changes queued before a copy is known belong to the first copy opened', async () => {
+  const j = journal(), storage = {};
+  j.st.down = true;
+  const H = recordsHost(j, storage);
+  await H.load();
+  await H.insert(note('p1', 'before any copy'));
+  j.st.down = false;
+  assert.equal(JSON.parse(storage['flora.records.test']).outbox[0].scope_id, undefined);
+  const H2 = recordsHost(j, storage);
+  await H2.load();
+  assert.equal(H2.pending(), 0);
+  assert.deepEqual(j.st.changes.map(c => [c.scope, c.values.note]), [['rs_test', 'before any copy']]);
+});
+
+test('records: row_exists for a row the server already has counts as sent; otherwise it is held', async () => {
+  for (const code of ['row_exists', 'op_conflict']) {
+    // the server has the row (a lost reply): drop it and renumber the rest
+    const j = journal(), Host = recordsHost(j);
+    await Host.load();
+    const lost = note('p1', 'reply was lost'), after = note('p1', 'after');
+    await offline(j, Host, [lost, after]);
+    (j.st.rows.flora_care_log ||= []).push({ row_id: lost.row.id, values: { note: lost.row.note }, seq: ++j.st.seq, deleted: 0 });
+    j.st.refuse = c => (c.row_id === lost.row.id ? [409, { error: code }] : null);
+    await Host.retry();
+    assert.equal(Host.pending(), 0, code);
+    assert.equal(Host.held().length, 0, code);
+    assert.deepEqual(j.st.changes.map(c => [c.values.note, c.origin_seq]), [['after', 1]], code);
+    // the server does not have it: held
+    const j2 = journal(), H2 = recordsHost(j2);
+    await H2.load();
+    const odd = note('p1', 'refused');
+    await offline(j2, H2, [odd, note('p1', 'fine')]);
+    j2.st.refuse = c => (c.row_id === odd.row.id ? [409, { error: code }] : null);
+    await H2.retry();
+    assert.deepEqual(H2.held().map(h => [h.values.note, h.reason]), [['refused', code]], code);
+    assert.deepEqual(j2.st.changes.map(c => [c.values.note, c.origin_seq]), [['fine', 1]], code);
+    assert.equal(H2.statusLine().text, '1 change couldn\u2019t be uploaded. You can discard it.');
+  }
 });

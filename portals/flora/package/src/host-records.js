@@ -18,7 +18,7 @@ var Host = (function () {
   var KEY = 'flora.records.' + INSTANCE;
   var CHOICE_KEY = 'flora.records.scope.' + INSTANCE;
   var ROW_BYTES = 4096, BATCH = 200;
-  var cloud = { ok: null, err: null, error: null, scope: CFG.scope || null, role: null, scopes: [], seqs: {}, loaded: false, schemaErr: null };
+  var cloud = { ok: null, err: null, error: null, scope: CFG.scope || null, role: null, scopes: [], seqs: {}, loaded: false };
   var photoIds = {}; // group + data URL -> photo_id: one upload per picture within one save
   var VIEW_ONLY = 'You can view Plant Care but not add to it.';
   var NOT_INVITED = 'This account hasn’t been invited to this Plant Care. Ask the owner to add your email address.';
@@ -56,6 +56,7 @@ var Host = (function () {
     if (reason === 'quota_exceeded') return plural(n, 'photo', 'photos') + ' couldn’t upload because photo storage for this account is full.';
     if (reason === 'row_too_large') return plural(n, 'note is', 'notes are') + ' too long to upload.';
     if (reason === 'read_only') return plural(n, 'note', 'notes') + (v ? ' weren’t' : ' wasn’t') + ' sent because you can only view this Plant Care.';
+    if (reason === 'other_copy') return plural(n, 'change was', 'changes were') + ' written for a different cloud copy and ' + (v ? 'weren’t' : 'wasn’t') + ' sent.';
     if (reason === 'scope_deleting') return plural(n, 'note', 'notes') + (v ? ' weren’t' : ' wasn’t') + ' sent because the owner is deleting this cloud copy.';
     return plural(n, 'change', 'changes') + ' couldn’t be uploaded.';
   }
@@ -107,12 +108,14 @@ var Host = (function () {
     var role = pick.role || 'owner';
     // the owner re-sends the tables on each load: idempotent, and it adds new columns.
     // Never as a member: the server would answer with a new private copy for this account.
+    // Any failure is ignored (the stored schema may be newer than this page); rows it refuses are held like any refusal.
     if (role === 'owner' && !created) {
-      try { await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() }); cloud.schemaErr = null; }
-      catch (e) { if (e.code === 'schema_conflict') cloud.schemaErr = e; }
+      try { await api('POST', '/scopes', { applet: 'flora', instance: INSTANCE, tables: tableDefs() }); } catch (e) { /* ignored */ }
     }
     cloud.scope = pick.scope_id; cloud.role = role;
     var st = store(); cloud.grant_rev = pick.grant_rev || 1;
+    // changes queued before any copy was known belong to the first copy opened
+    st.outbox.forEach(function (it) { if (!it.scope_id) it.scope_id = cloud.scope; });
     // outbox notes written before this load keep the grant they were written under; only new notes get this one
     st.outbox.forEach(function (it) { if (!it.grant_rev) it.grant_rev = st.grant_rev || cloud.grant_rev; });
     st.grant_rev = cloud.grant_rev; save(st);
@@ -189,12 +192,24 @@ var Host = (function () {
     }
     var moved = out.filter(function (it) { return held[it.op_id]; }), keep = out.filter(function (it) { return !held[it.op_id]; });
     if (!moved.length) return 0;
-    var first = Math.min.apply(null, moved.map(function (it) { return it.origin_seq; })), k = first;
-    keep.forEach(function (it) { if (it.origin_seq >= first) it.origin_seq = k++; });
-    s.next_seq = k;
+    renumber(s, moved, keep);
     moved.forEach(function (it) { var h = held[it.op_id]; it.reason = h.reason; if (h.follower) it.follower = true; else delete it.follower; });
     s.held = (s.held || []).concat(moved); s.outbox = keep; save(s);
     return moved.length;
+  }
+  // the rest of the outbox numbered on from the first change taken out of it
+  function renumber(s, removed, keep) {
+    var first = Math.min.apply(null, removed.map(function (it) { return it.origin_seq; })), k = first;
+    keep.forEach(function (it) { if (it.origin_seq >= first) it.origin_seq = k++; });
+    s.next_seq = k;
+  }
+  // the server already has these rows (an earlier reply was lost): count them as sent
+  function drop(ids) {
+    var s = store(), gone = {}; ids.forEach(function (id) { gone[id] = 1; });
+    var removed = s.outbox.filter(function (it) { return gone[it.op_id]; }), keep = s.outbox.filter(function (it) { return !gone[it.op_id]; });
+    if (!removed.length) return 0;
+    renumber(s, removed, keep); s.outbox = keep; save(s);
+    return removed.length;
   }
   function holdAll(code) {
     if (code === 'read_only') cloud.role = 'viewer';
@@ -252,8 +267,16 @@ var Host = (function () {
       catch (e) {
         if (e.code && EVERYTHING[e.code]) { holdAll(e.code); return 'stop'; }
         if (e.code === 'photo_unavailable' && reupload(run)) return 'again';
+        if (e.code === 'row_exists' || e.code === 'op_conflict') {
+          // maybe stored already under an earlier number or origin: look before holding
+          var have = {}, tables = {}, there = [];
+          run.forEach(function (id) { var it = byOp(store().outbox, id); if (it) tables[it.table] = 1; });
+          for (var t in tables) (await listRows(t)).forEach(function (row) { have[t + '\n' + row.id] = 1; });
+          run.forEach(function (id) { var it = byOp(store().outbox, id); if (it && have[it.table + '\n' + it.row_id]) there.push(id); });
+          if (there.length) { drop(there); return 'again'; }
+        }
         if (e.code === 'photo_unavailable' || permanent(e)) {
-          var code = e.code || 'refused', inRun = {}; run.forEach(function (id) { inRun[id] = 1; });
+          var code = e.code || 'refused';
           // a note over the size limit is the culprit itself; the rest of its save follows it
           var big = code === 'row_too_large' ? run.filter(function (id) { var it = byOp(store().outbox, id); return it && bytes(it.values) > ROW_BYTES; }) : [];
           var culprits = {}; (big.length ? big : run).forEach(function (id) { culprits[id] = 1; });
@@ -271,6 +294,11 @@ var Host = (function () {
     await ensureScope();
     var gaps = 0, retakes = 0;
     for (var guard = 0; guard < 500; guard++) {
+      var s0 = store(), stamped = false;
+      s0.outbox.forEach(function (it) { if (!it.scope_id) { it.scope_id = cloud.scope; stamped = true; } });
+      if (stamped) save(s0);
+      // a change written for another cloud copy is never sent to this one
+      hold(function (it) { return it.scope_id !== cloud.scope; }, 'other_copy');
       hold(function () { return false; }, null);
       var s = store();
       if (!s.outbox.length) return 0;
@@ -334,7 +362,6 @@ var Host = (function () {
         await ensureScope();
         for (var i = 0; i < TABLES.length; i++) rows[TABLES[i].id] = await listRows(TABLES[i].id);
         cloud.loaded = true; cloud.ok = true; cloud.err = null; cloud.error = null;
-        if (cloud.schemaErr) { cloud.ok = false; cloud.err = cloud.schemaErr; cloud.error = cloud.schemaErr.message; }
       } catch (e) { cloud.ok = false; cloud.err = e; cloud.error = e.message; }
       var seen = {}; for (var t in rows) rows[t].forEach(function (r) { seen[r.id] = 1; });
       var outbox = store().outbox, pics = {};
@@ -356,6 +383,7 @@ var Host = (function () {
       if (rec.table === 'flora_location_history') rec = { table: 'flora_care_log', row: moveToLog(rec.row) };
       var s = store();
       var item = { op_id: uuid(), origin_seq: s.next_seq++, table: rec.table, row_id: rec.row.id, values: values(rec.table, rec.row), grant_rev: cloud.grant_rev || s.grant_rev || null };
+      if (cloud.scope) item.scope_id = cloud.scope;
       if (group) item.group = group;
       var url = item.values.photo_url;
       if (url && /^data:/.test(url)) {
@@ -364,13 +392,13 @@ var Host = (function () {
         else { item.photo_data = url; item.photo_id = uuid(); delete item.values.photo_url; if (pk) photoIds[pk] = item.photo_id; }
       }
       s.outbox.push(item);
-      try { save(s); } catch (e) { return { state: 'failed', message: 'Couldn’t save on this phone. Check that your browser allows storage and that your phone has free space.' }; }
+      try { save(s); } catch (e) { return { state: 'failed', message: 'Couldn’t save on this device. Check that your browser allows storage and that there is free space.' }; }
       try {
         await flush();
         var held = byOp(store().held || [], item.op_id);
         if (held) return { state: 'failed', message: heldSentence(held.reason, 1) + ' You can discard it.' };
         if (!(await readBack(item))) throw new Error('not found on read-back');
-        cloud.ok = !cloud.schemaErr; cloud.err = cloud.schemaErr; cloud.error = null;
+        cloud.ok = true; cloud.err = null; cloud.error = null;
         return { state: 'saved', message: 'Saved.' };
       } catch (e) {
         cloud.ok = false; cloud.error = e.message; cloud.err = e;
@@ -383,7 +411,7 @@ var Host = (function () {
     // send what is waiting (back online, page shown again); resolves when done, never rejects
     retry: function () {
       return flush().then(function () {
-        if (cloud.loaded) { cloud.ok = !cloud.schemaErr; cloud.err = cloud.schemaErr; cloud.error = null; }
+        if (cloud.loaded) { cloud.ok = true; cloud.err = null; cloud.error = null; }
       }, function (e) { cloud.ok = false; cloud.err = e; cloud.error = e.message; });
     },
     statusLine: function () {
