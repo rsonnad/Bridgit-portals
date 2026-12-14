@@ -78,7 +78,7 @@ var Host = (function () {
         var back = await listAll(rec.table); // read back from the phone's table
         if (!back.some(function (r) { return r.id === rec.row.id; })) throw new Error('not found on read-back');
         phone.ok = true;
-        return { state: 'saved', message: 'Saved on this phone ✓ · not synced to the shared backend' };
+        return { state: 'saved', message: 'Saved on this phone. Not synced to the shared journal.' };
       } catch (e) {
         phone.ok = false; phone.error = e.message;
         return { state: 'failed', message: 'Not saved: ' + e.message };
@@ -86,7 +86,7 @@ var Host = (function () {
     },
     statusLine: function () {
       if (phone.ok === false) return { ok: false, text: 'Phone storage unavailable (' + phone.error + ')' };
-      return { ok: false, text: 'Saved on this phone · cloud sync to the shared backend is not available in this Bridgit build yet' };
+      return { ok: false, text: 'Saved on this phone. Syncing to the shared journal isn\u2019t available in this version of Bridgit yet.' };
     },
     pending: function () { return 0; },
     capture: async function () {

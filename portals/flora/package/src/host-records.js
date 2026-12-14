@@ -25,6 +25,13 @@ var Host = (function () {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   }
+  // what the person can do about a sync failure, in plain words
+  function remedy(e) {
+    if (e && e.status === 401) return 'Sign in to open the shared journal: bridgit.cc/login/?next=/p/plantcare';
+    if (e && e.code === 'not_invited') return 'Ask the owner to invite you to Plant Care.';
+    return 'Couldn\u2019t sync with the shared journal.';
+  }
+  function waiting(n) { return n ? ' ' + n + (n > 1 ? ' changes are' : ' change is') + ' waiting on this phone.' : ''; }
   async function api(method, path, body, headers) {
     var init = { method: method, credentials: 'include', headers: headers || {} };
     if (body !== undefined && !(body instanceof Blob)) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
@@ -175,25 +182,26 @@ var Host = (function () {
       var item = { op_id: uuid(), origin_seq: s.next_seq++, table: rec.table, row_id: rec.row.id, values: values(rec.table, rec.row), grant_rev: cloud.grant_rev || s.grant_rev || null };
       if (item.values.photo_url && /^data:/.test(item.values.photo_url)) { item.photo_data = item.values.photo_url; item.photo_id = uuid(); delete item.values.photo_url; }
       s.outbox.push(item);
-      try { save(s); } catch (e) { return { state: 'failed', message: 'Not saved — this phone\'s storage is full (' + e.message + ').' }; }
+      try { save(s); } catch (e) { return { state: 'failed', message: 'Couldn\u2019t save on this phone. Check that your browser allows storage and that your phone has free space.' }; }
       try {
         await flush();
         if (!(await readBack(item))) throw new Error('not found on read-back');
         cloud.ok = true; cloud.error = null;
-        return { state: 'saved', message: 'Saved to the shared backend ✓' };
+        return { state: 'saved', message: 'Saved to the shared journal.' };
       } catch (e) {
-        cloud.ok = false; cloud.error = e.message;
-        var n = store().outbox.length;
-        return { state: 'device', message: 'Kept on this phone only — not saved to the shared backend (' + e.message + '). ' + n + ' waiting.' };
+        cloud.ok = false; cloud.error = e.message; cloud.err = e;
+        var queued = store().outbox.some(function (it) { return it.op_id === item.op_id; });
+        var tail = (e.status === 401 || e.code === 'not_invited') ? ' ' + remedy(e) : '';
+        return { state: 'device', message: (queued ? 'Saved on this phone. Waiting to sync to the shared journal.' : 'Couldn\u2019t confirm this change in the shared journal.') + tail };
       }
     },
     statusLine: function () {
       var n = store().outbox.length, h = (store().held || []).length;
       if (h) return { ok: false, text: h + (h > 1 ? ' notes' : ' note') + ' stayed on this phone because your access to Plant Care changed before ' + (h > 1 ? 'they' : 'it') + ' could be sent. You can discard ' + (h > 1 ? 'them.' : 'it.') };
-      if (cloud.ok && !n) return { ok: true, text: 'Connected to the shared backend · everything saved' };
-      if (cloud.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to reach the shared backend' };
-      if (cloud.ok === null) return { ok: false, text: 'Connecting to the shared backend…' };
-      return { ok: false, text: 'Shared backend unavailable (' + cloud.error + ') — changes stay on this phone' + (n ? ' · ' + n + ' waiting' : '') };
+      if (cloud.ok && !n) return { ok: true, text: 'Shared journal is up to date.' };
+      if (cloud.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to sync to the shared journal.' };
+      if (cloud.ok === null) return { ok: false, text: 'Connecting to the shared journal…' };
+      return { ok: false, text: remedy(cloud.err) + waiting(n) };
     },
     pending: function () { return store().outbox.length; },
     held: function () { return (store().held || []).slice(); },

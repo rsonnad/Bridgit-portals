@@ -32,7 +32,7 @@ test('bridgit: insert posts the row with our id as uid and reports saved only af
   const rec = Flora.make.log({ id: 'p1' }, 'note', 'Watered');
   const r = await Host.insert(rec);
   assert.equal(r.state, 'saved');
-  assert.match(r.message, /Saved on this phone ✓ · not synced to the shared backend/);
+  assert.match(r.message, /Saved on this phone\. Not synced to the shared journal/);
   const post = calls.find(c => c.method === 'POST');
   assert.equal(post.body.row.uid, rec.row.id);
   assert.equal(post.body.row.id, undefined);
@@ -76,9 +76,9 @@ test('web: with the gateway refusing flora, a save stays on the phone and says s
   const { Host, store } = webHost(async (u, o) => reply(400, { error: 'Unknown resource: ' + JSON.parse(o.body).resource }));
   const r = await Host.insert(Flora.make.log({ id: 'p1' }, 'note', 'x'));
   assert.equal(r.state, 'device');
-  assert.match(r.message, /Kept on this phone only — not saved to the shared backend \(Unknown resource: flora_care_log\)/);
+  assert.match(r.message, /Saved on this phone\. Waiting to sync to the shared journal\./);
   assert.equal(JSON.parse(store['flora.outbox.v1']).length, 1);
-  assert.match(Host.statusLine().text, /Shared backend unavailable/);
+  assert.match(Host.statusLine().text, /Couldn.t sync with the shared journal/);
 });
 
 test('web: with a working gateway, saved is shown only after create then get, and nothing is updated', async () => {
@@ -93,7 +93,7 @@ test('web: with a working gateway, saved is shown only after create then get, an
   const rec = Flora.make.log({ id: 'p1' }, 'watered');
   const r = await Host.insert(rec);
   assert.equal(r.state, 'saved');
-  assert.equal(r.message, 'Saved to the shared backend ✓');
+  assert.equal(r.message, 'Saved to the shared journal.');
   assert.deepEqual(actions, ['create', 'get']);
   assert.equal(JSON.parse(store['flora.outbox.v1']).length, 0);
   const loaded = await Host.load();
@@ -215,7 +215,7 @@ test('records: an outage keeps the change on the phone; the retry reuses its op_
   await Host.load();
   const r = await Host.insert(Flora.make.log({ id: 'p1' }, 'watered', null));
   assert.equal(r.state, 'device');
-  assert.match(r.message, /Kept on this phone only/);
+  assert.match(r.message, /Saved on this phone\. Waiting to sync/);
   assert.equal(Host.pending(), 1);
   const again = recordsHost(j, storage);
   await again.load();

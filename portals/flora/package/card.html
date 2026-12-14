@@ -581,7 +581,7 @@ var Host = (function () {
         var back = await listAll(rec.table); // read back from the phone's table
         if (!back.some(function (r) { return r.id === rec.row.id; })) throw new Error('not found on read-back');
         phone.ok = true;
-        return { state: 'saved', message: 'Saved on this phone ✓ · not synced to the shared backend' };
+        return { state: 'saved', message: 'Saved on this phone. Not synced to the shared journal.' };
       } catch (e) {
         phone.ok = false; phone.error = e.message;
         return { state: 'failed', message: 'Not saved: ' + e.message };
@@ -589,7 +589,7 @@ var Host = (function () {
     },
     statusLine: function () {
       if (phone.ok === false) return { ok: false, text: 'Phone storage unavailable (' + phone.error + ')' };
-      return { ok: false, text: 'Saved on this phone · cloud sync to the shared backend is not available in this Bridgit build yet' };
+      return { ok: false, text: 'Saved on this phone. Syncing to the shared journal isn\u2019t available in this version of Bridgit yet.' };
     },
     pending: function () { return 0; },
     capture: async function () {
@@ -724,7 +724,7 @@ var Host = (function () {
   }
   async function addPhoto(p, msgEl) {
     var url;
-    try { url = await pickPhoto(); } catch (e) { say(msgEl, { state: 'failed', message: 'No photo: ' + e.message }); return; }
+    try { url = await pickPhoto(); } catch (e) { say(msgEl, { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }); return; }
     if (!url) return;
     busy[p.id] = true; render();
     var res = [];
@@ -740,7 +740,7 @@ var Host = (function () {
   }
   async function addPlant() {
     var msg = $('apStatus'), url;
-    try { url = await pickPhoto(); } catch (e) { say(msg, { state: 'failed', message: 'No photo: ' + e.message }); return; }
+    try { url = await pickPhoto(); } catch (e) { say(msg, { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }); return; }
     if (!url) return;
     $('addPlant').disabled = true;
     var rec = Flora.make.plant({ photo_url: url }, ctx()), res = [];
@@ -820,7 +820,7 @@ var Host = (function () {
       return '<li>' + esc(s.note) + ' <time>' + esc(fmtDay(s.at)) + '</time>' + (s.photo_url ? '<img class="symimg" data-src="' + esc(s.photo_url) + '" alt="Symptom photo">' : '') + '</li>';
     }).join('');
     var notes = p.notes.slice(-5).reverse().map(function (x) { return '<li>' + esc(x.note) + ' <time>' + esc(fmtDay(x.at)) + '</time></li>'; }).join('');
-    var water = p.last_watered_on ? 'Last watered ' + fmtDay(p.last_watered_on) + (p.next_water_due_on ? ' · next ' + fmtDay(p.next_water_due_on) : '') : 'Not watered here yet';
+    var water = p.last_watered_on ? 'Last watered ' + fmtDay(p.last_watered_on) + (p.next_water_due_on ? ' · next ' + fmtDay(p.next_water_due_on) : '') : 'No watering logged yet';
     var light = p.light_note
       ? '<div class="wmeta">☀️ Light: ' + esc(p.light_note) + '</div>'
       : '<div class="row"><input id="ln-' + id + '" placeholder="Light: distance and direction from a window" value="' + esc(drafts['ln-' + id] || '') + '"><button type="button" data-act="light" data-id="' + id + '"' + (drafts['ln-' + id] ? '' : ' disabled') + '>Set</button></div>';
@@ -829,7 +829,7 @@ var Host = (function () {
       '<div class="hero">' + (cur ? '<img data-src="' + esc(cur.photo_url) + '" alt="' + esc(title(p)) + '">' : '<img alt="">') +
       (n >= 3 ? '<button type="button" class="play" data-act="play" data-id="' + id + '" aria-label="Play timelapse">▶</button>' : '') +
       (n > 1 ? '<span class="count">' + n + ' photos</span>' : '') +
-      '<button type="button" class="snap" data-act="photo" data-id="' + id + '" aria-label="Add photo of current plant state"' + (busy[id] ? ' disabled' : '') + '>📷</button></div>' +
+      '<button type="button" class="snap" data-act="photo" data-id="' + id + '" aria-label="Add photo of ' + esc(p.name || 'this plant') + '"' + (busy[id] ? ' disabled' : '') + '>📷</button></div>' +
       '<div class="body">' +
       '<div class="titlerow"><h3>' + esc(title(p)) + '</h3>' + health + '<button type="button" class="learn" data-act="learn" data-id="' + id + '">Learn More</button></div>' +
       (p.headline ? '<p class="headline' + (p.headline.length > 40 ? ' long' : '') + '">' + esc(p.headline) + '</p>' : '') +
@@ -859,7 +859,7 @@ var Host = (function () {
       if (room !== last) { html += '<h2 class="roomhead">' + esc(room) + '</h2>'; last = room; }
       html += card(p);
     });
-    $('plants').innerHTML = (list.length ? html : html + '<p class="empty">No plants in this room yet.</p>');
+    $('plants').innerHTML = (list.length ? html : html + '<p class="empty">' + (chip === 'all' ? 'No plants yet. Add your first plant below.' : 'No plants in this room yet.') + '</p>');
     Array.prototype.forEach.call($('plants').querySelectorAll('img[data-src]'), function (img) { setSrc(img, img.getAttribute('data-src')); });
     status();
   }
@@ -911,7 +911,7 @@ var Host = (function () {
       res = worst([await save(Flora.make.log(p, 'light_note', l, { details: { light_note: l } }, ctx()))].concat(await reassess(st.byId[id], null, 'light note')));
       if (res.state !== 'failed') delete drafts['ln-' + id];
     } else if (act === 'symphoto') {
-      try { var u = await pickPhoto(); if (u) drafts['sp-' + id] = u; } catch (err) { cardMsg[id] = { state: 'failed', message: 'No photo: ' + err.message }; }
+      try { var u = await pickPhoto(); if (u) drafts['sp-' + id] = u; } catch (err) { cardMsg[id] = { state: 'failed', message: 'Couldn\u2019t open the photo. Try again or choose another photo.' }; }
       return render();
     } else if (act === 'symptom') {
       var s = (drafts['sy-' + id] || '').trim(); if (!s) return;
@@ -1004,7 +1004,7 @@ var Host = (function () {
   refold(); render();
   Host.load().then(function (r) { rows = r.rows; loaded = true; render(); }).catch(function (e) {
     loaded = true;
-    $('status').textContent = 'Could not load records: ' + e.message; $('status').className = 'statusline warn';
+    $('status').textContent = 'Couldn\u2019t load the plant journal. Reload the page to try again.'; $('status').className = 'statusline warn';
   });
   window.FloraApp = { state: function () { return st; }, rows: function () { return rows; } };
 })();

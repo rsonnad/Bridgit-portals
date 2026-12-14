@@ -65,18 +65,18 @@ var Host = (function () {
       var list = outbox();
       list.push({ table: rec.table, row: rec.row });
       try { saveOutbox(list); }
-      catch (e) { return { state: 'failed', message: 'Not saved — this phone\'s storage is full (' + e.message + ').' }; }
+      catch (e) { return { state: 'failed', message: 'Couldn\u2019t save on this phone. Check that your browser allows storage and that your phone has free space.' }; }
       shared.ok = null; // retry the gateway on every write
       var left = await flush();
       var mine = outbox().some(function (it) { return it.row.id === rec.row.id; });
-      if (!mine) return { state: 'saved', message: 'Saved to the shared backend ✓' };
-      return { state: 'device', message: 'Kept on this phone only — not saved to the shared backend (' + (shared.error || 'offline') + '). ' + left + ' waiting.' };
+      if (!mine) return { state: 'saved', message: 'Saved to the shared journal.' };
+      return { state: 'device', message: 'Saved on this phone. Waiting to sync to the shared journal.' };
     },
     statusLine: function () {
       var n = outbox().length;
-      if (shared.ok && !n) return { ok: true, text: 'Connected to the shared backend · everything saved' };
-      if (shared.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to reach the shared backend' };
-      return { ok: false, text: 'Shared backend unavailable' + (shared.error ? ' (' + shared.error + ')' : '') + ' — changes stay on this phone' + (n ? ' · ' + n + ' waiting' : '') };
+      if (shared.ok && !n) return { ok: true, text: 'Shared journal is up to date.' };
+      if (shared.ok) return { ok: false, text: n + ' change' + (n > 1 ? 's' : '') + ' waiting to sync to the shared journal.' };
+      return { ok: false, text: 'Couldn\u2019t sync with the shared journal.' + (n ? ' ' + n + (n > 1 ? ' changes are' : ' change is') + ' waiting on this phone.' : '') };
     },
     pending: function () { return outbox().length; },
     fromFile: function (file) {
