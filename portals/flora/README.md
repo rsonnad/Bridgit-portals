@@ -10,7 +10,7 @@ Product rules: [PROMPT.md](PROMPT.md).
 | Path | What |
 |---|---|
 | `portal.json`, `CHANGELOG.md` | Catalog entry (portal 0.1.0, package 1.0.0) |
-| `package/applet.json` | `bridgit-template/1` package, **built**: four append-only tables, permissions, card asset + SHA-256 |
+| `package/applet.json` | `bridgit-template/1` package, **built**: three append-only tables (Bridgit's limit), permissions, card asset + SHA-256 |
 | `package/card.html` | The Bridgit card, **built** (Bridgit host adapter) |
 | `package/page.json` | The portal page (`bridgit-page/1`): care log, newest photos, moves |
 | `package/src/` | Source: `store.js` (records + fold), `prescription.js`, `diagrams.js`, `app.js` (UI), `host-bridgit.js`, `host-web.js`, `flora.css`, `template.html` |
@@ -42,6 +42,8 @@ Clients only **insert**; every id is a UUID made on the device.
   `reassess_requested`, `checked` (photo-look labels and findings), `prescription`
   (`details.text`, `details.previous`), `identified`, `light_note`, `settings`, `camera_check`.
 - `flora_location_history`: every room change. A move clears the light note (logged) and re-composes the prescription.
+  On a Bridgit phone (3 tables per applet) a move is stored as a `flora_care_log` row with action `moved` and
+  `details {from_space_id, to_space_id}`; `host-bridgit.js` translates both ways, so the data model is the same.
 
 On the device, current state is a fold over the seed and the ledger (`Flora.fold`), so rows
 from any device in any order give the same state.

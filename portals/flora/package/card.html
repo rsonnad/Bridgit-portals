@@ -501,9 +501,20 @@ var Host = (function () {
   var COLS = { // device table columns; json/details are stored as JSON
     flora: ['id', 'name', 'species', 'headline', 'photo_url', 'source_photo', 'space_id', 'light_note', 'water_frequency', 'remind_email', 'created_by', 'created_at'],
     flora_photos: ['id', 'flora_id', 'photo_url', 'source', 'added_by_name', 'taken_at', 'is_current', 'note', 'created_at'],
-    flora_care_log: ['id', 'flora_id', 'action', 'note', 'problem_flag', 'photo_url', 'details', 'created_by', 'created_at'],
-    flora_location_history: ['id', 'flora_id', 'from_space_id', 'to_space_id', 'moved_by', 'note', 'moved_at']
+    flora_care_log: ['id', 'flora_id', 'action', 'note', 'problem_flag', 'photo_url', 'details', 'created_by', 'created_at']
   };
+  // Bridgit allows 3 tables per applet, so on the phone a move is a care-log
+  // row (action "moved", details {from_space_id, to_space_id}). The shared
+  // data model and the cloud keep flora_location_history; these two functions
+  // translate at the edge.
+  function moveToLog(m) {
+    return { id: m.id, flora_id: m.flora_id, action: 'moved', note: m.note || null, problem_flag: false, photo_url: null,
+      details: { from_space_id: m.from_space_id || null, to_space_id: m.to_space_id || null }, created_by: m.moved_by || null, created_at: m.moved_at };
+  }
+  function logToMove(r) {
+    var d = r.details; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } } d = d || {};
+    return { id: r.id, flora_id: r.flora_id, from_space_id: d.from_space_id || null, to_space_id: d.to_space_id || null, moved_by: r.created_by || null, note: r.note || null, moved_at: r.created_at };
+  }
   async function act(req) {
     if (!bridge || typeof bridge.act !== 'function') throw new Error('Open this card in Bridgit.');
     var r = await bridge.act(req);
@@ -546,9 +557,12 @@ var Host = (function () {
       var rows = {};
       try { for (var t in COLS) rows[t] = await listAll(t); phone.ok = true; }
       catch (e) { phone.ok = false; phone.error = e.message; for (var t2 in COLS) rows[t2] = rows[t2] || []; }
+      rows.flora_location_history = rows.flora_care_log.filter(function (r) { return r.action === 'moved'; }).map(logToMove);
+      rows.flora_care_log = rows.flora_care_log.filter(function (r) { return r.action !== 'moved'; });
       return { rows: rows };
     },
     async insert(rec) {
+      if (rec.table === 'flora_location_history') rec = { table: 'flora_care_log', row: moveToLog(rec.row) };
       try {
         await act({ method: 'POST', path: '/v1/applet/tables/' + rec.table + '/rows', body: { row: toDevice(rec.table, rec.row) } });
         var back = await listAll(rec.table); // read back from the phone's table

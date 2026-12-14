@@ -56,10 +56,8 @@ const tables = [
     uid, flora_id: plantRef,
     action: { type: 'choice', label: 'Action', options: ['note', 'problem', 'photo', 'watered', 'moved', 'checked', 'treated', 'camera_check', 'reassess_requested', 'prescription', 'identified', 'light_note', 'settings'] },
     note: text('Note'), problem_flag: { type: 'boolean', label: 'Problem' }, photo_url: { type: 'photo', label: 'Photo' },
-    details: { type: 'json', label: 'Details', description: 'Prescription text and the previous one, photo-check findings, identification, settings. No images.' },
-    created_by: text('By'), created_at: time('When') } },
-  { id: 'flora_location_history', label: 'Moves', keep_days: 3650, max_rows: 2000, columns: {
-    uid, flora_id: plantRef, from_space_id: text('From'), to_space_id: text('To'), moved_by: text('By'), note: text('Note'), moved_at: time('When') } }
+    details: { type: 'json', label: 'Details', description: 'Prescription text and the previous one, photo-check findings, identification, settings, and for a move {from_space_id, to_space_id}. No images.' },
+    created_by: text('By'), created_at: time('When') } }
 ];
 
 const pkg = {
@@ -82,7 +80,7 @@ const pkg = {
   },
   lifecycle: {
     states: ['awaiting_owner', 'active', 'paused', 'removed'],
-    start: 'The owner approves the package once on the phone; the phone creates the card and its four tables.',
+    start: 'The owner approves the package once on the phone; the phone creates the card and its three tables.',
     stop: 'Nothing runs in the background: the camera opens only when a photo button is tapped.',
     delete: 'Remove deletes the card, its tables and its permissions.'
   },
@@ -91,16 +89,16 @@ const pkg = {
     backend_default: 'device_only',
     device_only: { server_registration: false, uploads: false, remote_models: true, derived_telemetry: false, queue: false },
     scope: ['device_id', 'applet_instance_id'],
-    enable: 'Owner approval on the phone.',
+    enable: 'Owner approval on the phone. Publishing the applet\u2019s page to the web is a separate owner approval.',
     disable: 'Pause or Remove on the phone. Records stay on the phone until Remove.',
     sharing: { role: 'none', people: 'Records stay on this phone. Insert-only sync to the shared Flora store (Supabase) is designed but needs a Bridgit sync channel and a separate owner approval.' },
-    retention: { local: 'Plants, photos, care log and moves are kept on the phone for 10 years; nothing is overwritten.' },
+    retention: { local: 'Plants, photos and the care log (moves included) are kept on the phone for 10 years; nothing is overwritten.' },
     execution: 'Runs on the phone. A photo look uses the phone’s cloud image finder once per new photo; prescriptions are composed on the phone from the plant’s care, its space, its light note and that look.'
   },
   ui: {
     inputs: {},
     card: { title: 'Plant Care', asset: 'card.html', data: {} },
-    portal: { include: 'always', tables: ['flora', 'flora_photos', 'flora_care_log', 'flora_location_history'], actions: [] },
+    portal: { include: 'always', tables: ['flora', 'flora_photos', 'flora_care_log'], actions: [] },
     practices: {
       contract: 'bridgit-practices/1',
       catalog: '1.0.0',

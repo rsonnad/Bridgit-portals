@@ -108,12 +108,13 @@ test('web: photos travel as photo_data, never as a data URL in photo_url', async
   assert.equal(sent.photo_data, 'data:image/jpeg;base64,AAAA');
 });
 
-test('package: card asset hash matches, four append-only tables, Plant Care card', () => {
+test('package: card asset hash matches, three append-only tables (Bridgit limit), Plant Care card', () => {
   const pkg = JSON.parse(readFileSync(new URL('applet.json', import.meta.url), 'utf8'));
   const card = readFileSync(new URL('card.html', import.meta.url), 'utf8');
   assert.equal(pkg.assets['card.html'].text, card);
   assert.equal(pkg.assets['card.html'].sha256, createHash('sha256').update(card).digest('hex'));
-  assert.deepEqual(pkg.processing.tables.map(t => t.id), Flora.TABLES);
+  assert.deepEqual(pkg.processing.tables.map(t => t.id), ['flora', 'flora_photos', 'flora_care_log']);
+  assert.ok(pkg.processing.tables.every(t => Object.keys(t.columns).length <= 16));
   assert.equal(pkg.ui.card.title, 'Plant Care');
   assert.ok(!/<script[^>]+src=/.test(card), 'no external scripts');
   assert.ok(card.includes('Describe all nurturing actions') && card.includes('Add Photo of Current Plant State'));
@@ -128,4 +129,24 @@ test('bridgit: capture images step down in size until one fits the reply limit',
   const src = await Host.src('capture:abc');
   assert.equal(src, 'data:image/jpeg;base64,AAAA');
   assert.deepEqual(sizes, [640, 480]);
+});
+
+test('bridgit: a move is stored as a care-log row and loads back as a move', async () => {
+  const store = {}; let n = 0;
+  const { Host } = bridgitHost(r => {
+    const m = r.path.match(/^\/v1\/applet\/tables\/(\w+)\/rows$/);
+    if (m && r.method === 'POST') { (store[m[1]] = store[m[1]] || []).push({ id: ++n, ...r.body.row }); return { ok: true, body: {} }; }
+    if (m) return { ok: true, body: { items: (store[m[1]] || []).map(row => ({ row })), next: null } };
+    return { ok: true, body: {} };
+  });
+  const mv = Flora.make.move({ id: 'p1', space_id: 'a' }, 'b');
+  const res = await Host.insert(mv);
+  assert.equal(res.state, 'saved');
+  assert.deepEqual(Object.keys(store), ['flora_care_log']);
+  assert.equal(store.flora_care_log[0].action, 'moved');
+  const { rows } = await Host.load();
+  assert.equal(rows.flora_care_log.length, 0);
+  assert.equal(rows.flora_location_history.length, 1);
+  assert.equal(rows.flora_location_history[0].to_space_id, 'b');
+  assert.equal(rows.flora_location_history[0].id, mv.row.id);
 });
