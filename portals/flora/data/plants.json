@@ -1,0 +1,465 @@
+{
+ "format": "flora-seed/1",
+ "note": "12 plants photographed by Amber Coleman at Alpaca Playhouse, 2026-12-13. Identifications are tentative, from the photos.",
+ "plants": [
+  {
+   "id": "8c2166b5-be1a-55f5-8f8f-a05d370b203a",
+   "source_photo": "2665.jpg",
+   "photo_url": "img/2665.jpg",
+   "name": "Golden pothos",
+   "species": "Epipremnum aureum",
+   "headline": "Money Grows on This Vine",
+   "space_id": null,
+   "light_note": "",
+   "water_frequency": "weekly",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright indirect light. Water when the top inch of soil is dry, about weekly. Feed monthly in spring/summer. Trim long vines to keep it full; cuttings root in water.",
+   "diagram": "vine",
+   "symptoms": [
+    {
+     "note": "A few yellowing leaves — check watering (photo, Dec 2026)",
+     "at": "2026-12-13T12:00:00-06:00"
+    }
+   ],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Alismatales",
+    "family": "Araceae",
+    "genus": "Epipremnum",
+    "species": "Epipremnum aureum"
+   },
+   "origin": "Mo'orea, French Polynesia; now naturalized across the tropics",
+   "facts": [
+    "In the wild it climbs tree trunks and its leaves can pass 2 feet long; indoor vines stay juvenile and small-leaved.",
+    "Across South Asia it is called the money plant and kept for luck.",
+    "Cuttings root in plain water in a week or two, which is why it is shared hand to hand."
+   ],
+   "threats": [
+    "Root rot from soggy soil, the number one killer.",
+    "Mealybugs hiding where leaf meets stem.",
+    "Gold variegation fades to plain green in low light."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "ff1366f5-f2f4-5205-9515-94714d7a2473",
+   "source_photo": "2666.jpg",
+   "photo_url": "img/2666.jpg",
+   "name": "Money tree",
+   "species": "Pachira aquatica",
+   "headline": "Five leaflets, five elements, one lucky braid",
+   "space_id": null,
+   "light_note": "",
+   "water_frequency": "every_2_weeks",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright indirect light, rotate weekly. Water every 1–2 weeks, let the top half of the soil dry. Well-draining pot, empty the saucer. Mist or group with other plants for humidity.",
+   "diagram": "money_tree",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Malvales",
+    "family": "Malvaceae",
+    "genus": "Pachira",
+    "species": "Pachira aquatica (most sold plants are the near-identical P. glabra)"
+   },
+   "origin": "Freshwater swamps and riverbanks of southern Mexico, Central and northern South America",
+   "facts": [
+    "The braided trunk is not natural: growers weave young stems together and the braid keeps growing as one.",
+    "In East Asian feng shui it is the classic money tree; a leaf with five leaflets is said to balance the five elements.",
+    "In the wild it reaches about 60 feet and bears large pods with edible, chestnut-like seeds."
+   ],
+   "threats": [
+    "Overwatering rots the trunk from the inside; it can look fine while it is already failing.",
+    "Leaf drop after a move or a cold draft.",
+    "Spider mites in dry indoor air."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "35c391f5-b80c-5bb4-83d0-99b5fc628512",
+   "source_photo": "2667.jpg",
+   "photo_url": "img/2667.jpg",
+   "name": "Curly spider plant",
+   "species": "Chlorophytum comosum 'Bonnie'",
+   "headline": "Corkscrew leaves, free babies, fresher air",
+   "space_id": null,
+   "light_note": "",
+   "water_frequency": "weekly",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright indirect light. Keep lightly moist, water about weekly. Brown tips usually mean dry air or tap-water salts — use filtered/rain water and mist. Hang or elevate so the curls can trail.",
+   "diagram": "spider",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Asparagales",
+    "family": "Asparagaceae",
+    "genus": "Chlorophytum",
+    "species": "Chlorophytum comosum 'Bonnie'"
+   },
+   "origin": "Tropical and southern Africa",
+   "facts": [
+    "The plantlets dangling on long runners are complete baby plants; root one and it is a new spider plant.",
+    "NASA's 1989 clean-air study featured it for pulling formaldehyde from sealed chambers (a real room needs far more plants).",
+    "The 'Bonnie' form was selected for its corkscrew leaves; the babies curl too."
+   ],
+   "threats": [
+    "Brown leaf tips from fluoride and salts in tap water; rain or filtered water helps.",
+    "Root rot if the thick, fleshy roots sit wet.",
+    "Cats love chewing the leaves (non-toxic, but the plant loses)."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "6d070d92-bb60-5113-a082-702b03ca621f",
+   "source_photo": "2668.jpg",
+   "photo_url": "img/2668.jpg",
+   "name": "Bromeliad",
+   "species": "Guzmania",
+   "headline": "A Crown of Color With a Frog-Sized Cup",
+   "space_id": null,
+   "light_note": "",
+   "water_frequency": "weekly",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright indirect light. Keep the central cup filled with fresh water, change it weekly. Water the soil sparingly, never soggy. The flower lasts months; after it fades, keep the plant for its pups.",
+   "diagram": "bromeliad",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Poales",
+    "family": "Bromeliaceae",
+    "genus": "Guzmania",
+    "species": "Guzmania lingulata (tentative)"
+   },
+   "origin": "Rainforests of Central America, the Caribbean and northern South America",
+   "facts": [
+    "The bright 'flower' is a crown of colored leaves called bracts; the true flowers are small and tucked inside.",
+    "In the wild it perches on tree branches and drinks from a central cup that can shelter tiny frogs.",
+    "After blooming the mother plant slowly declines, but first makes pups around her base."
+   ],
+   "threats": [
+    "Crown rot if water in the cup goes stale; refresh it weekly.",
+    "Fertilizer and hard-water salts burning the cup.",
+    "Scale insects on the undersides of leaves."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "78973e7c-ff13-5a7c-8169-f90fecdb2efe",
+   "source_photo": "2669.jpg",
+   "photo_url": "img/2669.jpg",
+   "name": "Christmas cactus",
+   "species": "Schlumbergera",
+   "headline": "Stems in disguise, blooming on night shifts",
+   "space_id": null,
+   "light_note": "",
+   "water_frequency": "when_dry",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright indirect light. Water when the top inch is dry. A pink bud is forming — do not move the plant while it is budding, buds drop with changes. Cool nights and long, uninterrupted dark in fall trigger blooms.",
+   "diagram": "cactus_segments",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Caryophyllales",
+    "family": "Cactaceae",
+    "genus": "Schlumbergera",
+    "species": "Schlumbergera (likely S. truncata, sold as Christmas cactus)"
+   },
+   "origin": "Coastal mountain forests of southeastern Brazil, growing on trees and rocks",
+   "facts": [
+    "It has no true leaves: the flat green segments are stem pieces, called cladodes.",
+    "Flowering is triggered by long nights, 12+ hours of unbroken darkness for several weeks in fall.",
+    "Wild plants are pollinated by hummingbirds, which is why the flowers hang and flare."
+   ],
+   "threats": [
+    "Bud drop if the plant is moved, turned or warmed while buds are set.",
+    "Overwatering rots the segments at the base.",
+    "Too much light or warmth in fall gives new segments instead of flowers."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "e8802b8d-04f4-587e-b56d-6bd4470f96db",
+   "source_photo": "2670.jpg",
+   "photo_url": "img/2670.jpg",
+   "name": "Calathea",
+   "species": "Calathea / prayer plant",
+   "headline": "Folds Its Hands for a Purple Goodnight",
+   "space_id": null,
+   "light_note": "",
+   "water_frequency": "every_2_3_days",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Medium to bright indirect light, never direct sun. Keep evenly moist with filtered or rain water, never let it dry out. High humidity — mist or stand on a pebble tray. Leaves fold up at night, that is normal.",
+   "diagram": "calathea",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Zingiberales",
+    "family": "Marantaceae",
+    "genus": "Goeppertia (formerly Calathea)",
+    "species": "Goeppertia sp. (tentative)"
+   },
+   "origin": "Forest floors of tropical Central and South America",
+   "facts": [
+    "Its leaves rise and fold at night and lower again at dawn, moved by a hinge (pulvinus) at the leaf base.",
+    "Leaf undersides are often purple, flashing color each evening as the leaves lift.",
+    "In 2012 most calatheas were moved to the genus Goeppertia; shops still sell them as calathea."
+   ],
+   "threats": [
+    "Crispy leaf edges from low humidity and tap-water salts.",
+    "Spider mites in the dry air of heated rooms.",
+    "Direct sun bleaches the pattern."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "3d279e77-21d0-51ce-9d76-4d65c44f97c9",
+   "source_photo": "2671.jpg",
+   "photo_url": "img/2671.jpg",
+   "name": "Palm",
+   "species": "Areca / parlor palm",
+   "headline": "One tip per stem, no second chances",
+   "space_id": "aa89bb7d-9f1a-474a-be66-a293b6296db8",
+   "light_note": "Floor plant near living-room windows",
+   "water_frequency": "weekly",
+   "health_status": "watch",
+   "problem_notes": "One frond yellowing",
+   "prescription": "Bright indirect light. Water about weekly, keep lightly moist, drain well. Mist fronds and check the undersides for spider mites. Remove only fully yellow fronds.",
+   "diagram": "palm",
+   "symptoms": [
+    {
+     "note": "One frond yellowing (photo, Dec 2026)",
+     "at": "2026-12-13T12:00:00-06:00"
+    }
+   ],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Arecales",
+    "family": "Arecaceae",
+    "genus": "Dypsis or Chamaedorea (tentative)",
+    "species": "Areca palm (D. lutescens) or parlor palm (C. elegans)"
+   },
+   "origin": "Madagascar (areca) or the rainforests of southern Mexico and Guatemala (parlor)",
+   "facts": [
+    "Each palm stem grows from one tip at the top and cannot branch; if that tip dies, the stem dies.",
+    "Old fronds yellow one at a time as the palm feeds new growth; a single yellow frond is normal housekeeping.",
+    "Palm stems have no growth rings; they thicken little once grown."
+   ],
+   "threats": [
+    "Spider mites under the fronds, the most common indoor palm pest.",
+    "Brown tips from dry air and uneven watering.",
+    "A pot too large keeps the soil wet and rots the roots."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "9dcb9408-9915-51bd-999a-6b850487b0e4",
+   "source_photo": "2672.jpg",
+   "photo_url": "img/2672.jpg",
+   "name": "Norfolk Island pine",
+   "species": "Araucaria heterophylla",
+   "headline": "Count the tiers, count the years",
+   "space_id": "e25ea2ef-9f31-44e6-8453-b17476dc2a29",
+   "light_note": "On the dining table, near windows",
+   "water_frequency": "weekly",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright light, a few hours of gentle sun. Water when the top inch is dry, never let it go fully dry. High humidity — dry indoor air drops needles. Take the ornaments off after the holidays and rotate weekly.",
+   "diagram": "araucaria",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Pinales (Araucariales)",
+    "family": "Araucariaceae",
+    "genus": "Araucaria",
+    "species": "Araucaria heterophylla"
+   },
+   "origin": "Norfolk Island, a speck in the South Pacific between New Zealand and New Caledonia",
+   "facts": [
+    "It is not a true pine; its family is an ancient conifer line that flourished with the dinosaurs.",
+    "Captain Cook hoped its tall, straight trunks would make ship masts; the wood proved too weak.",
+    "Branches grow in tidy tiers, roughly one whorl a year, so you can estimate its age."
+   ],
+   "threats": [
+    "Branch and needle drop from dry indoor air; lost lower branches do not regrow.",
+    "Root rot from wet feet.",
+    "Losing the top shoot spoils the symmetrical shape for good."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "38e28fc3-0a21-53f9-b7e3-444a89a7eca8",
+   "source_photo": "2673.jpg",
+   "photo_url": "img/2673.jpg",
+   "name": "Monstera",
+   "species": "Monstera deliciosa",
+   "headline": "It grows on you, holes and all",
+   "space_id": "aa89bb7d-9f1a-474a-be66-a293b6296db8",
+   "light_note": "On the floor right by the living-room window",
+   "water_frequency": "every_2_weeks",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright indirect light. Water every 1–2 weeks, let the top 2 inches dry. Give it a pole or support to climb. Wipe the leaves monthly so they can take in light.",
+   "diagram": "monstera",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Alismatales",
+    "family": "Araceae",
+    "genus": "Monstera",
+    "species": "Monstera deliciosa"
+   },
+   "origin": "Rainforests of southern Mexico to Panama",
+   "facts": [
+    "The holes (fenestrations) may let light reach lower leaves and let wind pass through.",
+    "Young leaves are solid hearts; splits and holes appear as the plant matures and climbs.",
+    "'Deliciosa' is its fruit, which tastes of pineapple and banana but is irritating until fully ripe."
+   ],
+   "threats": [
+    "Root rot from big pots and wet soil.",
+    "Thrips, which leave silvery scars on the big leaves.",
+    "Small, hole-less leaves when light is too low."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "ed40509c-5740-54a2-bff9-af429c052dc6",
+   "source_photo": "2674.jpg",
+   "photo_url": "img/2674.jpg",
+   "name": "Rubber plant",
+   "species": "Ficus elastica",
+   "headline": "Red Carpet Arrival for Every New Leaf",
+   "space_id": "aa89bb7d-9f1a-474a-be66-a293b6296db8",
+   "light_note": "On the living-room windowsill, direct sun",
+   "water_frequency": "every_2_weeks",
+   "health_status": "problem",
+   "problem_notes": "Leaves drooping, soil looks dry, fallen leaves in the pot",
+   "prescription": "Bright indirect light. Water every 1–2 weeks, let the soil mostly dry between waterings. Wipe leaves clean. Drooping leaves usually mean thirst — check the soil before anything else.",
+   "diagram": "ficus",
+   "symptoms": [
+    {
+     "note": "Leaves drooping, soil looks dry, fallen leaves in the pot (photo, Dec 2026)",
+     "at": "2026-12-13T12:00:00-06:00"
+    }
+   ],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Rosales",
+    "family": "Moraceae",
+    "genus": "Ficus",
+    "species": "Ficus elastica"
+   },
+   "origin": "Northeast India, Nepal, Myanmar and Indonesia",
+   "facts": [
+    "Its milky latex was once tapped for rubber, before the Pará rubber tree took over.",
+    "Each new leaf unfurls from a red sheath (a stipule) that falls away.",
+    "In the wild it can start life high on another tree and send aerial roots down to the ground."
+   ],
+   "threats": [
+    "Leaf drop after moves or cold drafts.",
+    "Overwatering yellows lower leaves; underwatering droops the whole plant.",
+    "Dust on the broad leaves cuts the light they get."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "f92174b2-9e0d-5815-b4e3-13e9f4fb6318",
+   "source_photo": "2675.jpg",
+   "photo_url": "img/2675.jpg",
+   "name": "Succulents — tray",
+   "species": "Mixed succulents",
+   "headline": "Sunscreen, spirals, and babies from a single leaf",
+   "space_id": "e25ea2ef-9f31-44e6-8453-b17476dc2a29",
+   "light_note": "On the dining table, bright room",
+   "water_frequency": "when_dry",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Brightest light available, direct sun is fine. Water sparingly, every 2–3 weeks, and only when fully dry. Drainage is essential — never leave them sitting in water.",
+   "diagram": "rosette",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Saxifragales",
+    "family": "Crassulaceae",
+    "genus": "Echeveria and relatives",
+    "species": "Mixed succulents"
+   },
+   "origin": "Semi-desert highlands of Mexico, Central America and the northern Andes",
+   "facts": [
+    "The powdery coating on the leaves (farina) shields them from sun and water; rubbed off, it does not grow back.",
+    "A single fallen leaf can root and grow a new rosette.",
+    "Rosette leaves are arranged in Fibonacci spirals, like pinecones and sunflower heads."
+   ],
+   "threats": [
+    "Overwatering: rot spreads from the stem and a rosette can collapse in days.",
+    "Mealybugs wedged deep between the leaves.",
+    "Stretching into pale stalks (etiolation) when light is too weak."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "id": "b35e1d82-ac7b-5393-bbfc-144e26f81d2a",
+   "source_photo": "2676.jpg",
+   "photo_url": "img/2676.jpg",
+   "name": "Succulents — pencil cactus mix",
+   "species": "Mixed succulents / Euphorbia tirucalli",
+   "headline": "Not your average stick in the mud",
+   "space_id": "aa89bb7d-9f1a-474a-be66-a293b6296db8",
+   "light_note": "On the living-room glass coffee table, bright",
+   "water_frequency": "when_dry",
+   "health_status": "unknown",
+   "problem_notes": null,
+   "prescription": "Bright direct light. Water sparingly, every 2–3 weeks, less in winter. Handle the pencil cactus with gloves — its milky sap irritates skin. Keep in a free-draining pot.",
+   "diagram": "pencil",
+   "symptoms": [],
+   "photographed_by": "Amber Coleman",
+   "photographed_at": "2026-12-13T12:00:00-06:00",
+   "classification": {
+    "kingdom": "Plantae",
+    "order": "Malpighiales",
+    "family": "Euphorbiaceae",
+    "genus": "Euphorbia",
+    "species": "Euphorbia tirucalli, with mixed succulents"
+   },
+   "origin": "Eastern and southern Africa; long naturalized in India",
+   "facts": [
+    "It is not a cactus but a euphorbia, full of milky latex that irritates skin and eyes.",
+    "In Africa it is planted as a living fence; cuttings pushed into dry ground take root.",
+    "In the ground it can grow into a 30-foot tree; in a pot it stays a green sculpture."
+   ],
+   "threats": [
+    "The caustic sap; handle with gloves and keep it away from eyes.",
+    "Rot from winter watering; it wants to be nearly dry in cool months.",
+    "Cold damage below about 50°F (10°C)."
+   ],
+   "headline_model": "z-ai/glm-5.3-flash"
+  }
+ ]
+}
