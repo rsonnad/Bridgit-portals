@@ -1,0 +1,7 @@
+{
+  "id": "doggy-portrait-maker",
+  "name": "Doggy Portrait Maker",
+  "version": "0.1.0",
+  "packageVersion": "1.0.1",
+  "definition": "package/applet.json"
+}

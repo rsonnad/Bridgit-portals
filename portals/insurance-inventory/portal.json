@@ -1,0 +1,7 @@
+{
+  "id": "insurance-inventory",
+  "name": "Insurance inventory",
+  "version": "0.1.0",
+  "packageVersion": "3.0.4",
+  "definition": "package/applet.json"
+}

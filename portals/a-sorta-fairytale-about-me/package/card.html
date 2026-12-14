@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A Sorta Fairytale About Me</title>
+<style>
+:root{color-scheme:light dark;--paper:#faf5e9;--ink:#30281f;--muted:#655b50;--accent:#773447;--surface:#fffcf3;--line:#d7cbbb}*{box-sizing:border-box}[hidden]{display:none!important}body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:36rem;margin:auto;padding:clamp(16px,5vw,32px) clamp(16px,5vw,32px) 56px}header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;font:italic 18px Georgia,serif}header svg{width:36px;height:36px;color:var(--accent);flex:none}section{margin-top:26px}h1,h2{font:normal clamp(30px,7vw,44px)/1.1 Georgia,serif;margin:10px 0 14px;text-wrap:balance}p{margin:0 0 20px;color:var(--muted)}.step{color:var(--accent);font-size:14px;font-weight:650}.choices{display:grid;gap:10px}.choice{display:block;position:relative;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px 36px 17px 18px}.choice:after{content:"›";position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--accent);font:26px Georgia}.choice:active{border-color:var(--accent)}.choice strong{display:block;font:23px Georgia,serif}.choice span{display:block;color:var(--muted);margin-top:5px;font-size:15px}button,summary{font:inherit;color:inherit;cursor:pointer;min-height:44px}button{border:0}.primary{width:100%;padding:15px;background:var(--accent);color:white;border-radius:10px;font-weight:650}.quiet,summary{background:transparent;color:var(--muted);padding:10px 0;text-align:left}.quiet{text-decoration:underline;text-underline-offset:3px;margin-right:16px}button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.65}.progress{display:flex;align-items:center;gap:12px;margin:18px 0}.copy{flex:1}.copy strong,.copy small{display:block}.copy small{color:var(--muted)}.spinner{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}.idle{display:none}@keyframes spin{to{transform:rotate(360deg)}}details{border-top:1px solid var(--line);margin-top:22px}summary{padding:12px 0}.preview{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:8px 0}#story{font:21px/1.65 Georgia,serif;white-space:pre-wrap}#history button{display:block;background:transparent;text-align:left}.error{color:var(--accent)}@media(prefers-color-scheme:dark){:root{--paper:#211d1c;--surface:#302928;--ink:#fff4df;--muted:#d0beb1;--accent:#efabbc;--line:#514641}.primary{color:#321a22}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+</style><main><header><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 13q9-3 16 3 7-6 16-3v18q-9-3-16 3-7-6-16-3zM20 16v18M8 18q5-1 9 2m-9 3q5-1 9 2m6-5q4-3 9-2m-9 7q4-3 9-2M25 3l1.2 3.4L30 8l-3.8 1.2L25 13l-1.2-3.8L20 8l3.8-1.6z"/></svg>A Sorta Fairytale About Me</header>
+<section id="styleStep"><span class="step">1 of 4</span><h1>Which tale shall we tell?</h1><p>Turn your surroundings and a portrait into a one-minute fairy tale.</p><input type="hidden" id="flavor" value=""><div class="choices"><button class="choice" id="kind"><strong>Fireside fairy tale</strong><span>A little kindness, a little magic, and a warm laugh.</span></button><button class="choice" id="wild"><strong>Mischievous fairy tale</strong><span>A magical bargain with a very funny catch.</span></button></div></section>
+<section id="videoStep" hidden><span class="step">2 of 4</span><h2>Set the scene</h2><p>Turn slowly in a circle. Your video and portrait go to the storyteller when you accept your portrait.</p><button id="panorama" class="primary">Film my surroundings</button><button id="changeStyle" class="quiet">Change story style</button></section>
+<section id="photoStep" hidden><span class="step">3 of 4</span><h2>Meet the hero</h2><p>Take a portrait. When you accept it, we’ll start writing your tale.</p><button id="portrait" class="primary">Take my portrait</button></section>
+<section id="makeStep" hidden><span class="step">4 of 4</span><h2>Your very own tale</h2><p id="makeHint">Your portrait and setting are ready. Tap when you’re ready to listen.</p><button id="create" class="primary">Make my Story</button></section>
+<div id="progress" class="progress" hidden><span id="activity" class="spinner idle" aria-hidden="true"></span><div class="copy"><strong id="status" role="status" aria-live="polite"></strong><small id="elapsed" aria-hidden="true"></small></div><button id="stop" class="quiet" hidden>Stop</button></div>
+<section id="result" hidden><h2 id="storyTitle"></h2><div id="story"></div><p id="saveError" role="status" hidden></p><button id="listen" class="quiet">Listen again</button><button id="another" class="quiet">Start a new tale</button><small id="voiceStatus" hidden></small><small id="imageStatus" hidden></small></section>
+<details id="captures" hidden><summary>Review captures</summary><div id="videoReview" hidden><img id="scenePreview" class="preview" alt="Your surroundings"><button id="playVideo" class="quiet">Play video</button><button id="deleteVideo" class="quiet">Delete video</button></div><div id="photoReview" hidden><img id="portraitPreview" class="preview" alt="Your portrait"><button id="deletePhoto" class="quiet">Delete photo</button></div></details>
+<details id="shelf"><summary>My stories</summary><div id="history"></div></details><span id="sceneState" hidden></span><span id="portraitState" hidden></span></main>
+<script>
+const RECIPE=/*RECIPE*/{}/*END RECIPE*/;
+(()=>{'use strict';const $=id=>document.getElementById(id),bridge=window.Bridgit||window.Bridget;let frames=[],video=null,portrait=null,videoCamera='rear',portraitCamera='front',busy=false,generation=0,current=null,speechRun=0,phase='ready',phaseAt=Date.now(),activeButton=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function call(path,body,method,query){const r=await bridge.act({path,method:method||(body?'POST':'GET'),...(body?{body}:{}),...(query?{query}:{})});if(!r.ok){const e=Error(r.body?.message||r.error||'That step could not be completed.');e.code=r.body?.error||r.error;e.status=r.status;throw e;}return r.body;}
+function publish(){try{bridge.portal?.setState({phase,phase_started_at:phaseAt,busy,video_ready:frames.length>=2,photo_ready:!!portrait,title:current?.title||null,narration:$('voiceStatus').textContent,illustration:$('imageStatus').textContent});}catch(e){}}
+function status(text,error=false){$('progress').hidden=false;$('status').textContent=text;$('status').className=error?'error':'';phase=text;phaseAt=Date.now();publish();}
+function layout(){
+ const step=completed?'result':!$('flavor').value?'styleStep':frames.length<2?'videoStep':!portrait?'photoStep':'makeStep';
+ for(const id of ['styleStep','videoStep','photoStep','makeStep'])$(id).hidden=id!==step;
+ $('captures').hidden=busy||!frames.length||completed;
+ $('shelf').hidden=busy;
+ $('create').hidden=completed||(busy&&!waiting);
+ $('makeHint').hidden=busy&&!waiting;
+}
+function lock(on,button){
+ busy=on;
+ for(const id of ['panorama','portrait','kind','wild','changeStyle','another','playVideo','deleteVideo','deletePhoto','listen'])$(id).disabled=on;
+ $('create').disabled=!portrait||frames.length<2||(on&&!waiting);
+ $('stop').hidden=!on;
+ $('activity').className='spinner'+(on?'':' idle');
+ if(activeButton)activeButton.setAttribute?.('aria-busy','false');
+ activeButton=on&&button&&button!=='create'?$(button):null;
+ if(activeButton)activeButton.setAttribute?.('aria-busy','true');
+ layout();publish();
+}
+setInterval(()=>{$('elapsed').textContent=busy?'Working · '+Math.floor((Date.now()-phaseAt)/1000)+'s':'Ready';},1000);
+function alive(run){if(run!==generation)throw Error('Stopped');}
+function failed(e,run){if(run===generation)status(/stopped|cancelled|deleted/i.test(e.message)?e.message:e.message+' Try again.',!/stopped|cancelled|deleted/i.test(e.message));}
+async function thumbnail(id,target){try{const r=await call('/v1/captures/'+id,null,'GET',{max_edge_px:240});if(r.data_base64&&(target==='scenePreview'?frames[0]===id:portrait===id))$(target).src='data:image/jpeg;base64,'+r.data_base64;}catch(e){}}
+$('panorama').onclick=async()=>{if(busy||!$('flavor').value)return;const run=++generation;lock(true,'panorama');status('Opening the video camera…');const previous=[...frames,...(video?[video]:[])];try{const r=await call('/v1/camera/video',{camera:videoCamera,duration_seconds:20,countdown_seconds:0,instructions:"Hold the phone steady and turn slowly to show your surroundings.",audio:false,resolution:'720p',extract_frames:6,viewfinder:true});alive(run);completed=false;frames=r.frames.map(f=>f.capture_id);video=r.video_capture_id||null;videoCamera=r.camera||videoCamera;$('sceneState').textContent='✓ Video ready';$('panorama').textContent='Record a new video';$('videoReview').hidden=false;$('playVideo').hidden=!video;$('scenePreview').src='';const preview=thumbnail(frames[0],'scenePreview');for(const id of previous)await call('/v1/captures/'+id,null,'DELETE').catch(()=>{});await preview;alive(run);status(portrait?'Your captures are ready. Create your fairytale.':'Video ready. Take your photo next.');}catch(e){failed(e,run);}finally{if(run===generation){lock(false);if(frames.length&&!$('status').className){$('progress').hidden=true;$('portrait').focus?.();}}}};
+$('portrait').onclick=async()=>{if(busy||frames.length<2)return;const run=++generation;lock(true,'portrait');status('Opening the photo camera…');const previous=portrait;try{const r=await call('/v1/camera/snapshot',{camera:portraitCamera,countdown_seconds:0,instructions:"Frame yourself in good light. Tap Take photo when ready.",viewfinder:true,store:['memory'],return_image:false,max_edge_px:960,quality:80});alive(run);completed=false;portrait=r.capture.capture_id;portraitCamera=r.camera||portraitCamera;$('portraitState').textContent='✓ Photo ready';$('portrait').textContent='Take a new photo';$('photoReview').hidden=false;$('portraitPreview').src='';const preview=thumbnail(portrait,'portraitPreview');if(previous)await call('/v1/captures/'+previous,null,'DELETE').catch(()=>{});await preview;alive(run);prepare();}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};
+async function clearVideo(){for(const id of [...frames,...(video?[video]:[])])await call('/v1/captures/'+id,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});frames=[];video=null;$('videoReview').hidden=true;$('sceneState').textContent='';$('scenePreview').src='';$('panorama').textContent='Open video camera';}
+$('deleteVideo').onclick=async()=>{if(busy)return;lock(true,'deleteVideo');status('Deleting video…');try{await clearVideo();status('Video deleted. Record a new one when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};
+$('deletePhoto').onclick=async()=>{if(busy||!portrait)return;lock(true,'deletePhoto');status('Deleting photo…');try{await call('/v1/captures/'+portrait,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});portrait=null;$('photoReview').hidden=true;$('portraitPreview').src='';$('portraitState').textContent='';$('portrait').textContent='Open photo camera';status('Photo deleted. Take another when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};
+$('playVideo').onclick=async()=>{if(busy||!video)return;const run=++generation;lock(true,'playVideo');status('Opening your video…');try{const r=await call('/v1/camera/video/review',{capture_id:video});alive(run);if(r.deleted){await clearVideo();status('Video deleted.');}else status('Video ready.');}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};
+for(const mode of ['kind','wild'])$(mode).onclick=()=>{if(busy)return;$('flavor').value=mode;$('result').hidden=true;$('progress').hidden=true;layout();$('panorama').focus?.();};
+$('changeStyle').onclick=()=>{if(busy)return;$('flavor').value='';$('progress').hidden=true;layout();$('kind').focus?.();};
+$('another').onclick=async()=>{
+ if(busy)return;
+ lock(true);try{
+  await clearVideo();
+  if(portrait)await call('/v1/captures/'+portrait,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});
+  portrait=null;completed=false;current=null;$('flavor').value='';$('photoReview').hidden=true;$('result').hidden=true;$('progress').hidden=true;
+ }catch(e){status(e.message,true);}finally{lock(false);}
+};
+function chunks(text){const sentences=text.match(/[^.!?]+[.!?]+(?:[”’"']*)|[^.!?]+$/g)||[text];const out=[];let chunk='';for(let sentence of sentences){sentence=sentence.trim();while(sentence.length>550){if(chunk){out.push(chunk);chunk='';}let split=sentence.lastIndexOf(' ',550);if(split<1)split=550;out.push(sentence.slice(0,split));sentence=sentence.slice(split).trim();}if(chunk.length+sentence.length+1>550){out.push(chunk);chunk='';}chunk+=(chunk?' ':'')+sentence;}if(chunk)out.push(chunk);return out;}
+async function narrate(text,run,token,hold=false){token=token||(await call('/v1/story/presentation',{})).presentation_token;alive(run);const speaking=++speechRun;$('voiceStatus').textContent='Preparing narration…';publish();let first=true;for(const part of chunks(text)){alive(run);if(speaking!==speechRun)return;while(true){alive(run);if(speaking!==speechRun)return;const q=await call('/v1/speaker');if((q.queued||[]).length<3)break;await sleep(500);}const r=await call('/v1/speech/speak',{text:part,presentation_token:token,task_key:'fairytale_narration',allow_cloud:true,language:'en',wait_for_reveal:hold,replace:first&&hold?'now':'queue'});first=false;alive(run);$('voiceStatus').textContent=r.status==='silenced'?'Sound is muted on this device.':'Reading your story…';publish();}while(true){alive(run);if(speaking!==speechRun)return;const q=await call('/v1/speaker');if(!q.playing&&!(q.queued||[]).length)break;await sleep(500);}$('voiceStatus').textContent='Finished';publish();}
+function show(r){current=r;$('result').hidden=false;$('storyTitle').textContent=r.title;$('story').textContent=r.narration;publish();}
+let waiting=false, reveal=null, task=null, completed=false;
+$('create').onclick=()=>{
+ if(waiting){waiting=false;$('create').disabled=true;layout();status('Making your story…');reveal();return task;}
+ if(!busy&&!completed&&portrait&&frames.length>=2){prepare();return $('create').onclick();}
+};
+function prepare(){
+ const run=++generation;
+ completed=false;waiting=true;
+ const tap=new Promise(resolve=>{reveal=resolve});
+ lock(true,'create');$('create').focus?.();$('result').hidden=true;
+ task=make(run,tap);
+}
+async function make(run,tap){try{
+const phone=await call('/v1/health');alive(run);
+if(Number(phone.api_revision||0)<124)throw Error('Update Bridgit to use this story edition.');
+const music=call('/v1/speaker/play',{url:'https://bridgit.cc/assets/audio/fairytale-quiet-intro.mp3',loop:false}).catch(()=>{});
+status('Finding your location…');const loc=await call('/v1/location');alive(run);const context={};for(const service of ['places','airquality']){status(service==='places'?'Finding nearby places…':'Checking the air quality…');context[service]=await call('/v1/services/context',{service,latitude:loc.latitude,longitude:loc.longitude,radius_m:500,limit:5});alive(run);}status('Creating your fairytale…');const r=await call('/v1/story/generate',{mode:$('flavor').value,frame_capture_ids:frames,portrait_capture_id:portrait,context});alive(run);
+
+const saveError=$('saveError');saveError.hidden=true;
+try { await call('/v1/applet/tables/stories/rows',{row:{result:{title:r.title,narration:r.narration,mode:r.mode},status:'done'}}); }
+catch(e) { alive(run);saveError.textContent='Could not confirm that history was saved. '+e.message;saveError.hidden=false; }
+alive(run);$('imageStatus').textContent='Creating your illustration…';$('voiceStatus').textContent='Preparing narration…';status('Your story is ready. Preparing narration and artwork…');const illustration=call('/v1/story/image',{wait_for_reveal:true,title:r.title,narration:r.narration,presentation_token:r.presentation_token,request_id:'fairytale-'+Date.now()+'-'+Math.random().toString(36).slice(2)}).then(image=>{alive(run);$('imageStatus').textContent=image.display?.missing?.length?image.display.fix:'Illustration ready';publish();return image;}).catch(e=>{if(run===generation){$('imageStatus').textContent=e.message;publish();}return {error:e.message};});await music;alive(run);const voice=narrate(r.narration,run,r.presentation_token,true).then(()=>null,e=>e);
+status(waiting?'Ready when you are.':'Preparing your narration and illustration…');
+await tap;alive(run);
+await call('/v1/story/reveal',{presentation_token:r.presentation_token});alive(run);
+completed=true;layout();show(r);status('Playing your story…');
+const voiceError=await voice;if(voiceError)throw voiceError;alive(run);if($('imageStatus').textContent==='Creating your illustration…')status('Narration finished. Finishing your illustration…');const image=await illustration;alive(run);status(image.error?'Story finished. Illustration: '+image.error:'The end.');await history();}catch(e){if(run===generation){await call('/v1/story/stop',{}).catch(()=>{});failed(e,run);}}finally{if(run===generation){waiting=false;lock(false);}}};
+$('stop').onclick=async()=>{const run=++generation;++speechRun;waiting=false;reveal?.();lock(true);$('stop').disabled=true;status('Stopping…');await call('/v1/story/stop',{}).catch(()=>{});if(run===generation){$('voiceStatus').textContent='Stopped';$('imageStatus').textContent='Stopped';$('stop').disabled=false;status('Stopped.');lock(false);}};
+$('listen').onclick=async()=>{if(!current||busy)return;const run=++generation;lock(true,'listen');try{status('Preparing narration…');await narrate(current.narration,run);alive(run);status('The end.');}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};
+async function history(){const list=$('history');list.replaceChildren();list.textContent='Loading stories…';try{let since;const rows=[];do{const r=await bridge.act({path:'/v1/applet/tables/stories/rows',query:{limit:50,...(since?{since}:{})}});if(!r.ok)throw Error(r.body?.message||'Stories unavailable');rows.push(...(r.body.items||[]));since=r.body.next;}while(since);list.textContent='';for(const row of rows.reverse()){if(!row.result)continue;const b=document.createElement('button');b.textContent=row.result.title;b.onclick=()=>{if(busy)return;completed=true;layout();show(row.result);$('progress').hidden=true;};list.append(b);}if(!rows.length)list.textContent='Your stories will appear here.';}catch(e){list.textContent=e.message;}}
+history();lock(false);publish();
+})();
+</script></html>

@@ -1,0 +1,7 @@
+{
+  "id": "exercise-check",
+  "name": "Exercise check",
+  "version": "0.1.0",
+  "packageVersion": "1.2.2",
+  "definition": "package/applet.json"
+}

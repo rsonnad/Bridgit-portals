@@ -1,0 +1,7 @@
+{
+  "id": "dog-monitor",
+  "name": "Dog Monitor",
+  "version": "0.1.0",
+  "packageVersion": "2.0.1",
+  "definition": "package/applet.json"
+}

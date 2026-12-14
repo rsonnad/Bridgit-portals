@@ -1,0 +1,379 @@
+{
+ "format": "bridgit-template/1",
+ "id": "doggy-portrait-maker",
+ "version": "1.0.1",
+ "kind": "applet",
+ "name": "Doggy Portrait Maker",
+ "summary": "Makes stylized portraits of the dog from the dog monitor's photos. Tap a style: the applet takes a fresh photo from the monitor camera, checks that the dog is in it and looks good, and queues it as a portrait to paint. Only a tap starts it, never the continuous stream, and it stops at its daily cap.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "doggy-portrait-maker",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "camera"
+  ],
+  "properties": {
+   "camera": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64
+   }
+  }
+ },
+ "defaults": {
+  "camera": "rear"
+ },
+ "processing": {
+  "tables": [
+   {
+    "id": "portraits",
+    "label": "Portraits",
+    "keep_days": 365,
+    "max_rows": 200,
+    "columns": {
+     "title": {
+      "type": "text",
+      "label": "Title"
+     },
+     "style": {
+      "type": "choice",
+      "label": "Style",
+      "options": [
+       "oil",
+       "watercolour",
+       "pop-art",
+       "pencil"
+      ]
+     },
+     "status": {
+      "type": "choice",
+      "label": "Status",
+      "options": [
+       "to_paint",
+       "painted",
+       "skipped"
+      ]
+     },
+     "source": {
+      "type": "photo",
+      "label": "Monitor photo"
+     },
+     "photo": {
+      "type": "photo",
+      "label": "Portrait"
+     },
+     "taken_at": {
+      "type": "time",
+      "label": "Photographed"
+     }
+    }
+   }
+  ],
+  "flows": [
+   {
+    "id": "snap",
+    "name": "Photograph the dog for a portrait",
+    "max_paid_per_day": 5,
+    "trigger": {
+     "type": "called",
+     "with": {
+      "style": "text",
+      "title": "text"
+     }
+    },
+    "steps": [
+     {
+      "id": "shot",
+      "type": "photo",
+      "camera": {
+       "$input": "camera"
+      },
+      "keep": true
+     },
+     {
+      "id": "look",
+      "type": "ask_model",
+      "model": "clef",
+      "photo": {
+       "$step": "shot.photo"
+      },
+      "questions": {
+       "dog": {
+        "type": "noul",
+        "instructions": "Is a dog clearly visible in the attached photo, large enough in the frame, and in focus enough for a portrait? A painting, toy or picture of a dog does not count."
+       }
+      }
+     },
+     {
+      "type": "stop",
+      "only_if": {
+       "step": "look.answers.dog",
+       "below": 0.6
+      }
+     },
+     {
+      "id": "rec",
+      "type": "record",
+      "table": "portraits",
+      "row": {
+       "title": {
+        "$trigger": "with.title"
+       },
+       "style": {
+        "$trigger": "with.style"
+       },
+       "status": "to_paint",
+       "source": {
+        "$step": "shot.photo"
+       },
+       "taken_at": {
+        "$step": "shot.taken_at"
+       }
+      }
+     },
+     {
+      "type": "event",
+      "text": "A new portrait photo is waiting to be painted in the portraits table."
+     },
+     {
+      "type": "notice",
+      "title": "A portrait photo is ready",
+      "text": "The dog photo is saved. Its portrait appears in the page once it is painted."
+     }
+    ]
+   }
+  ]
+ },
+ "budget": {
+  "day_usd": 0.5,
+  "month_usd": 5
+ },
+ "permissions": {
+  "required": [
+   "camera",
+   "camera.snapshot",
+   "interactions",
+   "workflows",
+   "decisions"
+  ],
+  "optional": [
+   "lan_camera"
+  ],
+  "remote": [
+   "Each tap sends one fresh monitor photo to Clef to check that the dog is visible. Nothing is sent continuously. Painting the portrait, if it uses a hosted image model, is done by your own controlling agent under its own caps and is not part of this applet's budget."
+  ],
+  "automatic_grants": false
+ },
+ "lifecycle": {
+  "states": [
+   "awaiting_owner",
+   "active",
+   "paused",
+   "removed"
+  ],
+  "start": "The owner approves the package once on the phone; the phone creates every part.",
+  "stop": "Pause stops every part and keeps the records; Remove deletes every part and its permissions.",
+  "delete": "Remove deletes everything the applet created on the phone."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": "1.0.0",
+  "rules": [
+   "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
+  ],
+  "rollback": "Install the earlier revision as an update."
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": true,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "enable": "Owner approval on the phone enables camera checks and model questions. Publishing the applet's page to the web or a Muse Space is a separate owner approval.",
+  "disable": "Pause or Remove on the phone. Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.",
+  "sharing": {
+   "role": "none"
+  },
+  "retention": {
+   "local": "Portrait rows and photos stay on the phone for a year or 200 rows, then the oldest go."
+  },
+  "execution": "Runs on the phone and only when the owner taps a style. One photo and one model check per tap, capped at five a day; the monitor stream is never processed automatically. Painted portraits are attached by the owner's controlling agent through the portraits table API."
+ },
+ "ui": {
+  "inputs": {
+   "camera": {
+    "label": "Dog monitor camera",
+    "help": "The camera the dog monitor uses: rear, front, or its LAN camera name."
+   }
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "Built from the standard portal pieces, bounded tables and named flows; the pilot applet requests (A0178) add no new reusable practice.",
+    "practice_ids": [
+     "GOV-001",
+     "GOV-002",
+     "TABLE-001",
+     "STATE-001",
+     "DATA-001",
+     "DATA-003",
+     "API-001",
+     "API-002",
+     "UPGRADE-001",
+     "UI-001"
+    ]
+   }
+  },
+  "portal": {
+   "include": "always",
+   "tables": [
+    "portraits"
+   ],
+   "actions": [
+    "oil",
+    "watercolour",
+    "pop",
+    "pencil"
+   ]
+  },
+  "card": {
+   "title": "Doggy Portrait Maker",
+   "sources": {
+    "portraits": {
+     "table": "portraits",
+     "limit": 100
+    }
+   },
+   "states": {
+    "empty": "No portraits yet. Tap a style to photograph the dog for one."
+   },
+   "pieces": [
+    {
+     "type": "header",
+     "eyebrow": "Bridgit applet",
+     "title": "Doggy Portrait Maker",
+     "text": "Pick a style. The dog monitor takes the photo."
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "oil",
+       "label": "Oil painting",
+       "style": "primary",
+       "do": {
+        "flow": {
+         "$flow": "snap"
+        },
+        "with": {
+         "style": "oil",
+         "title": "Oil portrait"
+        }
+       }
+      },
+      {
+       "id": "watercolour",
+       "label": "Watercolour",
+       "do": {
+        "flow": {
+         "$flow": "snap"
+        },
+        "with": {
+         "style": "watercolour",
+         "title": "Watercolour portrait"
+        }
+       }
+      },
+      {
+       "id": "pop",
+       "label": "Pop art",
+       "do": {
+        "flow": {
+         "$flow": "snap"
+        },
+        "with": {
+         "style": "pop-art",
+         "title": "Pop art portrait"
+        }
+       }
+      },
+      {
+       "id": "pencil",
+       "label": "Pencil sketch",
+       "do": {
+        "flow": {
+         "$flow": "snap"
+        },
+        "with": {
+         "style": "pencil",
+         "title": "Pencil portrait"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "gallery",
+     "photos": {
+      "$source": "portraits"
+     },
+     "photo": "photo",
+     "caption": "title",
+     "limit": 24,
+     "empty": "Painted portraits appear here."
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "portraits"
+     },
+     "limit": 50,
+     "columns": [
+      {
+       "key": "title",
+       "label": "Portrait"
+      },
+      {
+       "key": "style",
+       "label": "Style"
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "format": "words",
+       "words": {
+        "to_paint": "Waiting to be painted",
+        "painted": "Painted",
+        "skipped": "Skipped"
+       }
+      }
+     ],
+     "photo": {
+      "column": "source"
+     },
+     "owner_edit": true,
+     "owner_delete": true,
+     "empty": "Photographs wait here to be painted."
+    },
+    {
+     "type": "note",
+     "text": "A tap takes one photo and asks a cloud vision model once whether the dog is in it. The applet never processes the monitor's stream by itself. Painting uses your agent's image model with its cost caps on."
+    }
+   ]
+  }
+ },
+ "assets": {}
+}

@@ -1,0 +1,7 @@
+{
+  "id": "night-watchman-for-plants",
+  "name": "Night Watchman for Plants",
+  "version": "0.1.0",
+  "packageVersion": "1.0.0",
+  "definition": "package/applet.json"
+}

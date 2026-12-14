@@ -1,0 +1,155 @@
+{
+  "id": "dog",
+  "applet": "dog",
+  "builtin": true,
+  "name": "Pet monitor",
+  "title": "Pet monitor",
+  "summary": "A little window into their day.",
+  "labels": [
+    "resting",
+    "eating",
+    "drinking"
+  ],
+  "photos": true,
+  "services": [
+    {
+      "id": "clef",
+      "task": "Rate each photo",
+      "service": "Clef",
+      "vendor": "Cloudflare Workers AI",
+      "model": "@cf/cloudflare/clef-omni",
+      "cost": "About $0.0001 / photo",
+      "about": "Reads each photo for resting, eating and drinking."
+    },
+    {
+      "id": "clef",
+      "task": "Listen for barking",
+      "service": "Clef",
+      "vendor": "Cloudflare Workers AI",
+      "model": "@cf/cloudflare/clef-omni",
+      "cost": "$0.15 / 1M tokens",
+      "about": "Checks short sound clips when the microphone is on."
+    },
+    {
+      "id": "jev",
+      "task": "Rate each photo",
+      "service": "Jev",
+      "vendor": "TypeSafe",
+      "model": "jev-1.14.0",
+      "cost": "About $0.0001 / photo",
+      "about": "Used instead of Clef, or alongside it, when chosen on the phone."
+    },
+    {
+      "id": "glm",
+      "task": "Write the summary",
+      "service": "GLM 5.3 Flash",
+      "vendor": "Z.ai via OpenRouter",
+      "model": "z-ai/glm-5.3-flash",
+      "cost": "$0.075 input / 1M tokens\n$0.25 output / 1M tokens",
+      "about": "Writes the 24-hour recap from the readings and a few photos, when you ask."
+    }
+  ],
+  "portal": {
+    "views": [
+      {
+        "id": "main",
+        "title": "Overview",
+        "sections": [
+          {
+            "slot": "identity",
+            "title": "Name and photo",
+            "empty": "",
+            "sources": [],
+            "owner": true
+          },
+          {
+            "slot": "sharing",
+            "title": "Sharing",
+            "empty": "",
+            "sources": [],
+            "owner": true
+          },
+          {
+            "slot": "monitoring",
+            "title": "Monitoring",
+            "empty": "Waiting for the phone to check in.",
+            "sources": [
+              "device",
+              "camera",
+              "lan_camera"
+            ]
+          },
+          {
+            "slot": "controls",
+            "title": "Check now",
+            "empty": "Update Bridgit on the linked device to enable fresh camera checks.",
+            "sources": [
+              "camera",
+              "lan_camera",
+              "microphone",
+              "jev"
+            ],
+            "owner": true
+          },
+          {
+            "slot": "status",
+            "title": "Current status",
+            "empty": "Waiting for an observation.",
+            "sources": [
+              "camera",
+              "lan_camera",
+              "jev",
+              "clef",
+              "local"
+            ]
+          },
+          {
+            "slot": "summary",
+            "title": "Summary",
+            "empty": "A little perspective on their day, when you want it.",
+            "sources": [
+              "portal"
+            ],
+            "owner": true
+          },
+          {
+            "slot": "counts",
+            "title": "Last 24 hours",
+            "empty": "No observations available in the last 24 hours.",
+            "sources": [
+              "camera",
+              "lan_camera",
+              "microphone",
+              "jev",
+              "clef",
+              "local"
+            ],
+            "labels": [
+              "resting",
+              "eating",
+              "drinking"
+            ]
+          },
+          {
+            "slot": "gallery",
+            "title": "Last 24 hours, in moments",
+            "empty": "No qualifying photos in the last 24 hours.",
+            "sources": [
+              "camera",
+              "lan_camera"
+            ]
+          },
+          {
+            "slot": "episodes",
+            "title": "Photo history, organized",
+            "empty": "",
+            "sources": [
+              "portal"
+            ],
+            "owner": true
+          }
+        ]
+      }
+    ]
+  }
+}

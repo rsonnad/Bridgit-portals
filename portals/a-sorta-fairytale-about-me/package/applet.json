@@ -1,0 +1,149 @@
+{
+ "format": "bridgit-template/1",
+ "id": "a-sorta-fairytale-about-me",
+ "version": "1.3.1",
+ "kind": "applet",
+ "name": "A Sorta Fairytale About Me",
+ "summary": "Record and review a video of your surroundings and a portrait. Choose a fireside or mischievous fairy tale. Hear your own one-minute adventure narrated by Aura 2.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "a-sorta-fairytale-about-me",
+  "supports_dynamic_execution": false
+ },
+ "budget": {
+  "limits": [
+   {
+    "id": "day",
+    "usd": 2,
+    "per": "day"
+   },
+   {
+    "id": "month",
+    "usd": 10,
+    "per": "month"
+   }
+  ]
+ },
+ "config_schema": {
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+ },
+ "defaults": {},
+ "processing": {
+  "tables": [
+   {
+    "id": "stories",
+    "label": "My stories",
+    "keep_days": 365,
+    "max_rows": 200,
+    "columns": {
+     "result": {
+      "type": "json",
+      "label": "Story",
+      "description": "One completed story object: title, narration (spoken story text), and mode kind or wild. No coordinates, provider place data, photos or video."
+     },
+     "status": {
+      "type": "choice",
+      "label": "Status",
+      "options": [
+       "done",
+       "failed"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "permissions": {
+  "required": [
+   "camera",
+   "video",
+   "location",
+   "judgment",
+   "speaker",
+   "interactions",
+   "applet_data",
+   "captures"
+  ],
+  "optional": [],
+  "remote": [
+   "Owner-authorized story generation shares captures with the configured story model, coordinates with selected context services, and text with narration and image providers."
+  ],
+  "automatic_grants": false
+ },
+ "ui": {
+  "inputs": {},
+  "card": {
+   "title": "A Sorta Fairytale About Me",
+   "asset": "card.html",
+   "data": {}
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "The story flow preserves completed narration after an image or history failure and discards late results after Stop. Existing recovery and cancellation practices cover these cases.",
+    "practice_ids": [
+     "GOV-001",
+     "recover-save-failures",
+     "stop-on-close",
+     "choose-before-work",
+     "UI-001"
+    ]
+   },
+   "exceptions": [
+    {
+     "id": "a-sorta-fairytale-about-me-custom-card-1-3-1",
+     "practice": "UI-001",
+     "target": "/assets/card.html",
+     "reason": "The custom card coordinates native capture with narration and illustration.",
+     "alternative": "Move these controls to managed components when they support this interaction.",
+     "acceptance": [
+      "Verify capture, explicit stop and discard of late story results."
+     ],
+     "review_on": "next change to the custom card"
+    }
+   ]
+  }
+ },
+ "assets": {
+  "card.html": {
+   "media_type": "text/html",
+   "text": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>A Sorta Fairytale About Me</title>\n<style>\n:root{color-scheme:light dark;--paper:#faf5e9;--ink:#30281f;--muted:#655b50;--accent:#773447;--surface:#fffcf3;--line:#d7cbbb}*{box-sizing:border-box}[hidden]{display:none!important}body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:36rem;margin:auto;padding:clamp(16px,5vw,32px) clamp(16px,5vw,32px) 56px}header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;font:italic 18px Georgia,serif}header svg{width:36px;height:36px;color:var(--accent);flex:none}section{margin-top:26px}h1,h2{font:normal clamp(30px,7vw,44px)/1.1 Georgia,serif;margin:10px 0 14px;text-wrap:balance}p{margin:0 0 20px;color:var(--muted)}.step{color:var(--accent);font-size:14px;font-weight:650}.choices{display:grid;gap:10px}.choice{display:block;position:relative;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px 36px 17px 18px}.choice:after{content:\"›\";position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--accent);font:26px Georgia}.choice:active{border-color:var(--accent)}.choice strong{display:block;font:23px Georgia,serif}.choice span{display:block;color:var(--muted);margin-top:5px;font-size:15px}button,summary{font:inherit;color:inherit;cursor:pointer;min-height:44px}button{border:0}.primary{width:100%;padding:15px;background:var(--accent);color:white;border-radius:10px;font-weight:650}.quiet,summary{background:transparent;color:var(--muted);padding:10px 0;text-align:left}.quiet{text-decoration:underline;text-underline-offset:3px;margin-right:16px}button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.65}.progress{display:flex;align-items:center;gap:12px;margin:18px 0}.copy{flex:1}.copy strong,.copy small{display:block}.copy small{color:var(--muted)}.spinner{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}.idle{display:none}@keyframes spin{to{transform:rotate(360deg)}}details{border-top:1px solid var(--line);margin-top:22px}summary{padding:12px 0}.preview{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:8px 0}#story{font:21px/1.65 Georgia,serif;white-space:pre-wrap}#history button{display:block;background:transparent;text-align:left}.error{color:var(--accent)}@media(prefers-color-scheme:dark){:root{--paper:#211d1c;--surface:#302928;--ink:#fff4df;--muted:#d0beb1;--accent:#efabbc;--line:#514641}.primary{color:#321a22}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}\n</style><main><header><svg viewBox=\"0 0 40 40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 13q9-3 16 3 7-6 16-3v18q-9-3-16 3-7-6-16-3zM20 16v18M8 18q5-1 9 2m-9 3q5-1 9 2m6-5q4-3 9-2m-9 7q4-3 9-2M25 3l1.2 3.4L30 8l-3.8 1.2L25 13l-1.2-3.8L20 8l3.8-1.6z\"/></svg>A Sorta Fairytale About Me</header>\n<section id=\"styleStep\"><span class=\"step\">1 of 4</span><h1>Which tale shall we tell?</h1><p>Turn your surroundings and a portrait into a one-minute fairy tale.</p><input type=\"hidden\" id=\"flavor\" value=\"\"><div class=\"choices\"><button class=\"choice\" id=\"kind\"><strong>Fireside fairy tale</strong><span>A little kindness, a little magic, and a warm laugh.</span></button><button class=\"choice\" id=\"wild\"><strong>Mischievous fairy tale</strong><span>A magical bargain with a very funny catch.</span></button></div></section>\n<section id=\"videoStep\" hidden><span class=\"step\">2 of 4</span><h2>Set the scene</h2><p>Turn slowly in a circle. Your video and portrait go to the storyteller when you accept your portrait.</p><button id=\"panorama\" class=\"primary\">Film my surroundings</button><button id=\"changeStyle\" class=\"quiet\">Change story style</button></section>\n<section id=\"photoStep\" hidden><span class=\"step\">3 of 4</span><h2>Meet the hero</h2><p>Take a portrait. When you accept it, we’ll start writing your tale.</p><button id=\"portrait\" class=\"primary\">Take my portrait</button></section>\n<section id=\"makeStep\" hidden><span class=\"step\">4 of 4</span><h2>Your very own tale</h2><p id=\"makeHint\">Your portrait and setting are ready. Tap when you’re ready to listen.</p><button id=\"create\" class=\"primary\">Make my Story</button></section>\n<div id=\"progress\" class=\"progress\" hidden><span id=\"activity\" class=\"spinner idle\" aria-hidden=\"true\"></span><div class=\"copy\"><strong id=\"status\" role=\"status\" aria-live=\"polite\"></strong><small id=\"elapsed\" aria-hidden=\"true\"></small></div><button id=\"stop\" class=\"quiet\" hidden>Stop</button></div>\n<section id=\"result\" hidden><h2 id=\"storyTitle\"></h2><div id=\"story\"></div><p id=\"saveError\" role=\"status\" hidden></p><button id=\"listen\" class=\"quiet\">Listen again</button><button id=\"another\" class=\"quiet\">Start a new tale</button><small id=\"voiceStatus\" hidden></small><small id=\"imageStatus\" hidden></small></section>\n<details id=\"captures\" hidden><summary>Review captures</summary><div id=\"videoReview\" hidden><img id=\"scenePreview\" class=\"preview\" alt=\"Your surroundings\"><button id=\"playVideo\" class=\"quiet\">Play video</button><button id=\"deleteVideo\" class=\"quiet\">Delete video</button></div><div id=\"photoReview\" hidden><img id=\"portraitPreview\" class=\"preview\" alt=\"Your portrait\"><button id=\"deletePhoto\" class=\"quiet\">Delete photo</button></div></details>\n<details id=\"shelf\"><summary>My stories</summary><div id=\"history\"></div></details><span id=\"sceneState\" hidden></span><span id=\"portraitState\" hidden></span></main>\n<script>\nconst RECIPE=/*RECIPE*/{}/*END RECIPE*/;\n(()=>{'use strict';const $=id=>document.getElementById(id),bridge=window.Bridgit||window.Bridget;let frames=[],video=null,portrait=null,videoCamera='rear',portraitCamera='front',busy=false,generation=0,current=null,speechRun=0,phase='ready',phaseAt=Date.now(),activeButton=null;\nconst sleep=ms=>new Promise(r=>setTimeout(r,ms));\nasync function call(path,body,method,query){const r=await bridge.act({path,method:method||(body?'POST':'GET'),...(body?{body}:{}),...(query?{query}:{})});if(!r.ok){const e=Error(r.body?.message||r.error||'That step could not be completed.');e.code=r.body?.error||r.error;e.status=r.status;throw e;}return r.body;}\nfunction publish(){try{bridge.portal?.setState({phase,phase_started_at:phaseAt,busy,video_ready:frames.length>=2,photo_ready:!!portrait,title:current?.title||null,narration:$('voiceStatus').textContent,illustration:$('imageStatus').textContent});}catch(e){}}\nfunction status(text,error=false){$('progress').hidden=false;$('status').textContent=text;$('status').className=error?'error':'';phase=text;phaseAt=Date.now();publish();}\nfunction layout(){\n const step=completed?'result':!$('flavor').value?'styleStep':frames.length<2?'videoStep':!portrait?'photoStep':'makeStep';\n for(const id of ['styleStep','videoStep','photoStep','makeStep'])$(id).hidden=id!==step;\n $('captures').hidden=busy||!frames.length||completed;\n $('shelf').hidden=busy;\n $('create').hidden=completed||(busy&&!waiting);\n $('makeHint').hidden=busy&&!waiting;\n}\nfunction lock(on,button){\n busy=on;\n for(const id of ['panorama','portrait','kind','wild','changeStyle','another','playVideo','deleteVideo','deletePhoto','listen'])$(id).disabled=on;\n $('create').disabled=!portrait||frames.length<2||(on&&!waiting);\n $('stop').hidden=!on;\n $('activity').className='spinner'+(on?'':' idle');\n if(activeButton)activeButton.setAttribute?.('aria-busy','false');\n activeButton=on&&button&&button!=='create'?$(button):null;\n if(activeButton)activeButton.setAttribute?.('aria-busy','true');\n layout();publish();\n}\nsetInterval(()=>{$('elapsed').textContent=busy?'Working · '+Math.floor((Date.now()-phaseAt)/1000)+'s':'Ready';},1000);\nfunction alive(run){if(run!==generation)throw Error('Stopped');}\nfunction failed(e,run){if(run===generation)status(/stopped|cancelled|deleted/i.test(e.message)?e.message:e.message+' Try again.',!/stopped|cancelled|deleted/i.test(e.message));}\nasync function thumbnail(id,target){try{const r=await call('/v1/captures/'+id,null,'GET',{max_edge_px:240});if(r.data_base64&&(target==='scenePreview'?frames[0]===id:portrait===id))$(target).src='data:image/jpeg;base64,'+r.data_base64;}catch(e){}}\n$('panorama').onclick=async()=>{if(busy||!$('flavor').value)return;const run=++generation;lock(true,'panorama');status('Opening the video camera…');const previous=[...frames,...(video?[video]:[])];try{const r=await call('/v1/camera/video',{camera:videoCamera,duration_seconds:20,countdown_seconds:0,instructions:\"Hold the phone steady and turn slowly to show your surroundings.\",audio:false,resolution:'720p',extract_frames:6,viewfinder:true});alive(run);completed=false;frames=r.frames.map(f=>f.capture_id);video=r.video_capture_id||null;videoCamera=r.camera||videoCamera;$('sceneState').textContent='✓ Video ready';$('panorama').textContent='Record a new video';$('videoReview').hidden=false;$('playVideo').hidden=!video;$('scenePreview').src='';const preview=thumbnail(frames[0],'scenePreview');for(const id of previous)await call('/v1/captures/'+id,null,'DELETE').catch(()=>{});await preview;alive(run);status(portrait?'Your captures are ready. Create your fairytale.':'Video ready. Take your photo next.');}catch(e){failed(e,run);}finally{if(run===generation){lock(false);if(frames.length&&!$('status').className){$('progress').hidden=true;$('portrait').focus?.();}}}};\n$('portrait').onclick=async()=>{if(busy||frames.length<2)return;const run=++generation;lock(true,'portrait');status('Opening the photo camera…');const previous=portrait;try{const r=await call('/v1/camera/snapshot',{camera:portraitCamera,countdown_seconds:0,instructions:\"Frame yourself in good light. Tap Take photo when ready.\",viewfinder:true,store:['memory'],return_image:false,max_edge_px:960,quality:80});alive(run);completed=false;portrait=r.capture.capture_id;portraitCamera=r.camera||portraitCamera;$('portraitState').textContent='✓ Photo ready';$('portrait').textContent='Take a new photo';$('photoReview').hidden=false;$('portraitPreview').src='';const preview=thumbnail(portrait,'portraitPreview');if(previous)await call('/v1/captures/'+previous,null,'DELETE').catch(()=>{});await preview;alive(run);prepare();}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};\nasync function clearVideo(){for(const id of [...frames,...(video?[video]:[])])await call('/v1/captures/'+id,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});frames=[];video=null;$('videoReview').hidden=true;$('sceneState').textContent='';$('scenePreview').src='';$('panorama').textContent='Open video camera';}\n$('deleteVideo').onclick=async()=>{if(busy)return;lock(true,'deleteVideo');status('Deleting video…');try{await clearVideo();status('Video deleted. Record a new one when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};\n$('deletePhoto').onclick=async()=>{if(busy||!portrait)return;lock(true,'deletePhoto');status('Deleting photo…');try{await call('/v1/captures/'+portrait,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});portrait=null;$('photoReview').hidden=true;$('portraitPreview').src='';$('portraitState').textContent='';$('portrait').textContent='Open photo camera';status('Photo deleted. Take another when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};\n$('playVideo').onclick=async()=>{if(busy||!video)return;const run=++generation;lock(true,'playVideo');status('Opening your video…');try{const r=await call('/v1/camera/video/review',{capture_id:video});alive(run);if(r.deleted){await clearVideo();status('Video deleted.');}else status('Video ready.');}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};\nfor(const mode of ['kind','wild'])$(mode).onclick=()=>{if(busy)return;$('flavor').value=mode;$('result').hidden=true;$('progress').hidden=true;layout();$('panorama').focus?.();};\n$('changeStyle').onclick=()=>{if(busy)return;$('flavor').value='';$('progress').hidden=true;layout();$('kind').focus?.();};\n$('another').onclick=async()=>{\n if(busy)return;\n lock(true);try{\n  await clearVideo();\n  if(portrait)await call('/v1/captures/'+portrait,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});\n  portrait=null;completed=false;current=null;$('flavor').value='';$('photoReview').hidden=true;$('result').hidden=true;$('progress').hidden=true;\n }catch(e){status(e.message,true);}finally{lock(false);}\n};\nfunction chunks(text){const sentences=text.match(/[^.!?]+[.!?]+(?:[”’\"']*)|[^.!?]+$/g)||[text];const out=[];let chunk='';for(let sentence of sentences){sentence=sentence.trim();while(sentence.length>550){if(chunk){out.push(chunk);chunk='';}let split=sentence.lastIndexOf(' ',550);if(split<1)split=550;out.push(sentence.slice(0,split));sentence=sentence.slice(split).trim();}if(chunk.length+sentence.length+1>550){out.push(chunk);chunk='';}chunk+=(chunk?' ':'')+sentence;}if(chunk)out.push(chunk);return out;}\nasync function narrate(text,run,token,hold=false){token=token||(await call('/v1/story/presentation',{})).presentation_token;alive(run);const speaking=++speechRun;$('voiceStatus').textContent='Preparing narration…';publish();let first=true;for(const part of chunks(text)){alive(run);if(speaking!==speechRun)return;while(true){alive(run);if(speaking!==speechRun)return;const q=await call('/v1/speaker');if((q.queued||[]).length<3)break;await sleep(500);}const r=await call('/v1/speech/speak',{text:part,presentation_token:token,task_key:'fairytale_narration',allow_cloud:true,language:'en',wait_for_reveal:hold,replace:first&&hold?'now':'queue'});first=false;alive(run);$('voiceStatus').textContent=r.status==='silenced'?'Sound is muted on this device.':'Reading your story…';publish();}while(true){alive(run);if(speaking!==speechRun)return;const q=await call('/v1/speaker');if(!q.playing&&!(q.queued||[]).length)break;await sleep(500);}$('voiceStatus').textContent='Finished';publish();}\nfunction show(r){current=r;$('result').hidden=false;$('storyTitle').textContent=r.title;$('story').textContent=r.narration;publish();}\nlet waiting=false, reveal=null, task=null, completed=false;\n$('create').onclick=()=>{\n if(waiting){waiting=false;$('create').disabled=true;layout();status('Making your story…');reveal();return task;}\n if(!busy&&!completed&&portrait&&frames.length>=2){prepare();return $('create').onclick();}\n};\nfunction prepare(){\n const run=++generation;\n completed=false;waiting=true;\n const tap=new Promise(resolve=>{reveal=resolve});\n lock(true,'create');$('create').focus?.();$('result').hidden=true;\n task=make(run,tap);\n}\nasync function make(run,tap){try{\nconst phone=await call('/v1/health');alive(run);\nif(Number(phone.api_revision||0)<124)throw Error('Update Bridgit to use this story edition.');\nconst music=call('/v1/speaker/play',{url:'https://bridgit.cc/assets/audio/fairytale-quiet-intro.mp3',loop:false}).catch(()=>{});\nstatus('Finding your location…');const loc=await call('/v1/location');alive(run);const context={};for(const service of ['places','airquality']){status(service==='places'?'Finding nearby places…':'Checking the air quality…');context[service]=await call('/v1/services/context',{service,latitude:loc.latitude,longitude:loc.longitude,radius_m:500,limit:5});alive(run);}status('Creating your fairytale…');const r=await call('/v1/story/generate',{mode:$('flavor').value,frame_capture_ids:frames,portrait_capture_id:portrait,context});alive(run);\n\nconst saveError=$('saveError');saveError.hidden=true;\ntry { await call('/v1/applet/tables/stories/rows',{row:{result:{title:r.title,narration:r.narration,mode:r.mode},status:'done'}}); }\ncatch(e) { alive(run);saveError.textContent='Could not confirm that history was saved. '+e.message;saveError.hidden=false; }\nalive(run);$('imageStatus').textContent='Creating your illustration…';$('voiceStatus').textContent='Preparing narration…';status('Your story is ready. Preparing narration and artwork…');const illustration=call('/v1/story/image',{wait_for_reveal:true,title:r.title,narration:r.narration,presentation_token:r.presentation_token,request_id:'fairytale-'+Date.now()+'-'+Math.random().toString(36).slice(2)}).then(image=>{alive(run);$('imageStatus').textContent=image.display?.missing?.length?image.display.fix:'Illustration ready';publish();return image;}).catch(e=>{if(run===generation){$('imageStatus').textContent=e.message;publish();}return {error:e.message};});await music;alive(run);const voice=narrate(r.narration,run,r.presentation_token,true).then(()=>null,e=>e);\nstatus(waiting?'Ready when you are.':'Preparing your narration and illustration…');\nawait tap;alive(run);\nawait call('/v1/story/reveal',{presentation_token:r.presentation_token});alive(run);\ncompleted=true;layout();show(r);status('Playing your story…');\nconst voiceError=await voice;if(voiceError)throw voiceError;alive(run);if($('imageStatus').textContent==='Creating your illustration…')status('Narration finished. Finishing your illustration…');const image=await illustration;alive(run);status(image.error?'Story finished. Illustration: '+image.error:'The end.');await history();}catch(e){if(run===generation){await call('/v1/story/stop',{}).catch(()=>{});failed(e,run);}}finally{if(run===generation){waiting=false;lock(false);}}};\n$('stop').onclick=async()=>{const run=++generation;++speechRun;waiting=false;reveal?.();lock(true);$('stop').disabled=true;status('Stopping…');await call('/v1/story/stop',{}).catch(()=>{});if(run===generation){$('voiceStatus').textContent='Stopped';$('imageStatus').textContent='Stopped';$('stop').disabled=false;status('Stopped.');lock(false);}};\n$('listen').onclick=async()=>{if(!current||busy)return;const run=++generation;lock(true,'listen');try{status('Preparing narration…');await narrate(current.narration,run);alive(run);status('The end.');}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};\nasync function history(){const list=$('history');list.replaceChildren();list.textContent='Loading stories…';try{let since;const rows=[];do{const r=await bridge.act({path:'/v1/applet/tables/stories/rows',query:{limit:50,...(since?{since}:{})}});if(!r.ok)throw Error(r.body?.message||'Stories unavailable');rows.push(...(r.body.items||[]));since=r.body.next;}while(since);list.textContent='';for(const row of rows.reverse()){if(!row.result)continue;const b=document.createElement('button');b.textContent=row.result.title;b.onclick=()=>{if(busy)return;completed=true;layout();show(row.result);$('progress').hidden=true;};list.append(b);}if(!rows.length)list.textContent='Your stories will appear here.';}catch(e){list.textContent=e.message;}}\nhistory();lock(false);publish();\n})();\n</script></html>\n",
+   "sha256": "bddac16ae6912a7268f44bc32a126fda8d6d631e9e90833f91907084eefc5273"
+  }
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": true,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "enable": "Owner-approved installation permits deliberate video/photo captures, location context and hosted generation when the portrait is accepted.",
+  "disable": "Stop cancels presentation and discards late story results. Pause or remove revokes applet execution.",
+  "sharing": {
+   "role": "none"
+  },
+  "retention": {
+   "local": "Your accepted video, pictures selected from it, and your portrait stay in owner-configured capture memory until deleted or expired; completed story text stays in the declared stories table for 365 days.",
+   "server": "Frames and portrait are sent to GLM 5.3 Flash through OpenRouter. Nearby Places and Air Quality receive coordinates. Story text is sent to Cloudflare Aura 2 and to Azure GPT Image 2.5 Sunburst for an illustration. Image results are retained privately by the backend for up to 24 hours and shown in a device interaction card. Content is not stored in backend call logs."
+  },
+  "execution": "Native capture and frame extraction; signed and budgeted GLM, Google Maps Platform and Aura 2 requests. No microphone capture."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": "1.3.0",
+  "rules": [],
+  "rollback": "Reinstall an earlier approved version."
+ }
+}

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kitchen</title>
+<style>
+:root{--ink:#1f2a24;--paper:#f6f3ec;--card:#fff;--line:#e4ded2;--muted:#6b7068;--clean:#2f8f5b;--clean-bg:#e3f3e9;--messy:#c98a12;--messy-bg:#fbf0d6;--dirty:#c2412d;--dirty-bg:#fbe3de;--none:#8a8f88;--none-bg:#ecebe6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:440px;margin:auto;padding:14px 14px 22px}
+.photo{position:relative;border-radius:18px;overflow:hidden;background:#d9d5cb;aspect-ratio:4/5;box-shadow:0 6px 20px #1f2a2418}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}
+.photo .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:24px}
+.photo .shot{position:absolute;left:10px;bottom:10px;background:#000a;color:#fff;font-size:12px;padding:4px 9px;border-radius:99px}
+.photo .snap{position:absolute;right:10px;bottom:10px;border:0;border-radius:99px;background:#fffe;color:var(--ink);font:600 13px system-ui;padding:8px 13px;min-height:0;box-shadow:0 2px 8px #0003}
+.boxes{position:absolute;inset:0;pointer-events:none}
+.boxes b{position:absolute;border:2.5px solid #ffcf3f;border-radius:7px;box-shadow:0 0 0 1px #0006}
+.boxes b span{position:absolute;left:-2px;top:-21px;background:#ffcf3f;color:#1f2a24;font:700 11px system-ui;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.out{display:flex;flex-wrap:wrap;gap:7px}.out span{background:var(--messy-bg);color:#7a5208;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600}
+.out.none span{background:var(--clean-bg);color:var(--clean)}
+.status{display:flex;align-items:center;gap:14px;margin:16px 2px 4px}
+.badge{flex:none;width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--none-bg)}
+.status h1{margin:0;font:700 26px/1.1 system-ui}
+.status p{margin:3px 0 0;color:var(--muted);font-size:13px}
+body[data-tone=clean] .badge{background:var(--clean-bg)}body[data-tone=clean] h1{color:var(--clean)}
+body[data-tone=messy] .badge{background:var(--messy-bg)}body[data-tone=messy] h1{color:var(--messy)}
+body[data-tone=dirty] .badge{background:var(--dirty-bg)}body[data-tone=dirty] h1{color:var(--dirty)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-top:14px}
+.panel h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.odds{display:grid;gap:7px}
+.odd{display:grid;grid-template-columns:58px 1fr 40px;align-items:center;gap:8px;font-size:13px}
+.odd .bar{height:10px;border-radius:99px;background:var(--none-bg);overflow:hidden}.odd .bar i{display:block;height:100%;border-radius:99px}
+.odd b{text-align:right;font-weight:600}
+.split{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--none-bg)}
+.split i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:13px;color:var(--muted)}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--c)}
+.legend b{color:var(--ink)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-items:end;height:92px}
+.day{display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}
+.col{flex:1;width:100%;max-width:26px;border-radius:7px;overflow:hidden;display:flex;flex-direction:column-reverse;background:var(--none-bg)}
+.col i{display:block}
+.day small{font-size:11px;color:var(--muted)}
+.day.today small{color:var(--ink);font-weight:700}
+.c-clean{background:var(--clean)}.c-messy{background:var(--messy)}.c-dirty{background:var(--dirty)}
+.row{display:flex;gap:9px;margin-top:14px}
+button{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 14px system-ui;padding:12px 8px;min-height:46px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--messy);outline-offset:2px}
+.msg{margin:10px 2px 0;font-size:13px;color:var(--dirty)}
+p.people{margin:12px 2px 0;font-size:13px;color:var(--muted)}
+footer{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+</style></head>
+<body data-tone="none">
+<main>
+  <div class="photo">
+    <img id="img" alt="Latest photo of the kitchen" hidden>
+    <div class="empty" id="empty">Getting a fresh photo…</div>
+    <div class="boxes" id="boxes"></div>
+    <span class="shot" id="shot" hidden></span>
+    <button class="snap" id="snap" type="button">↻ New photo</button>
+  </div>
+
+  <div class="status">
+    <div class="badge" id="badge" aria-hidden="true">…</div>
+    <div><h1 id="label">Checking…</h1><p id="sub">Reading the latest check</p></div>
+  </div>
+
+  <section class="panel" id="outPanel" hidden>
+    <h2 id="outTitle">Left out</h2>
+    <div class="out" id="out"></div>
+  </section>
+
+  <section class="panel" id="oddsPanel" hidden>
+    <h2>Last check</h2>
+    <div class="odds" id="odds"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Today</h2>
+    <div class="split" id="split"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Last 7 days</h2>
+    <div class="week" id="week"></div>
+  </section>
+
+  <p class="people" id="people" hidden></p>
+  <div class="row">
+    <button id="refresh" type="button">Refresh</button>
+    <button id="pause" type="button">Pause checks</button>
+  </div>
+  <p class="msg" id="msg" hidden></p>
+  <footer id="foot">Checks the counter and sink every 10 minutes. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.</footer>
+</main>
+<script>
+var RECIPE = /*RECIPE*/{}/*END RECIPE*/;
+var bridge = window.Bridgit || window.Bridget;
+var LABELS = ['clean','messy','dirty'];
+var WORDS = {clean:'Clean',messy:'A bit messy',dirty:'Needs a clean',unclear:'Can’t see clearly'};
+var ICONS = {clean:'✨',messy:'🍽️',dirty:'🧽',unclear:'🌙'};
+var paused = false, busy = false;
+function $(id){return document.getElementById(id)}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function clock(v){var n=typeof v==='number'?v:Date.parse(v);return isFinite(n)?new Date(n).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}
+function ago(v){var n=typeof v==='number'?v:Date.parse(v);if(!isFinite(n))return '';var m=Math.round((Date.now()-n)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
+async function act(req){
+  if(!bridge||typeof bridge.act!=='function')throw Error('Open this card in Bridgit.');
+  var r=await bridge.act(req);
+  if(!r||!r.ok)throw Error((r&&r.body&&r.body.message)||(r&&r.error)||'The phone didn’t answer.');
+  return r.body;
+}
+function note(text){$('msg').hidden=!text;$('msg').textContent=text||''}
+function watchPath(s){if(!RECIPE.resource_id)throw Error('The kitchen watch isn’t running yet.');return '/v1/watches/'+encodeURIComponent(RECIPE.resource_id)+(s||'')}
+
+function showStatus(w){
+  var c=w&&w.last_check, a=c&&c.answers, st=a&&a.state, vis=a&&a.visible;
+  paused=!!(w&&w.user_paused); $('pause').textContent=paused?'Resume checks':'Pause checks';
+  if(!st){document.body.dataset.tone='none';$('badge').textContent='⏳';$('label').textContent=paused?'Paused':'No check yet';$('sub').textContent=paused?'Checks are paused':'The first check runs within 10 minutes';$('oddsPanel').hidden=true;return}
+  var hidden=vis&&typeof vis.noul==='number'&&vis.noul<0.6;
+  var key=hidden?'unclear':st.choice;
+  document.body.dataset.tone=LABELS.indexOf(key)>=0?key:'none';
+  $('badge').textContent=ICONS[key]||'•';
+  $('label').textContent=WORDS[key]||key;
+  $('sub').textContent=(paused?'Paused · ':'')+'Checked '+ago(c.at)+(c.at?' ('+clock(c.at)+')':'');
+  var p=st.probabilities||{};
+  $('odds').innerHTML=LABELS.map(function(l){var v=Math.round((p[l]||0)*100);return '<div class="odd"><span>'+esc(WORDS[l].replace('Needs a clean','Dirty').replace('A bit messy','Messy'))+'</span><span class="bar"><i class="c-'+l+'" style="width:'+v+'%"></i></span><b>'+v+'%</b></div>'}).join('');
+  $('oddsPanel').hidden=false;
+}
+function counts(day){var out={},labels=(day&&day.labels)||{};LABELS.forEach(function(l){out[l]=(labels[l]&&labels[l].readings)||0});return out}
+function showTally(t){
+  var today=counts(t&&t.today), total=LABELS.reduce(function(s,l){return s+today[l]},0);
+  $('split').innerHTML=total?LABELS.map(function(l){return today[l]?'<i class="c-'+l+'" style="width:'+(today[l]/total*100)+'%"></i>':''}).join(''):'';
+  $('legend').innerHTML=LABELS.map(function(l){return '<span style="--c:var(--'+l+')">'+esc(l.charAt(0).toUpperCase()+l.slice(1))+' <b>'+today[l]+'</b></span>'}).join('')+(total?'':'<span style="--c:var(--none)">No counted checks yet</span>');
+  var days=(t&&t.days)||[], byDate={};days.forEach(function(d){byDate[d.date]=d});
+  var cols=[],max=1,now=new Date();
+  for(var i=6;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var c=counts(byDate[iso]);var s=c.clean+c.messy+c.dirty;max=Math.max(max,s);cols.push({d:d,c:c,s:s,today:i===0})}
+  $('week').innerHTML=cols.map(function(x){var h=x.s/max*100;return '<div class="day'+(x.today?' today':'')+'"><div class="col" title="'+x.s+' checks">'+(x.s?LABELS.map(function(l){return x.c[l]?'<i class="c-'+l+'" style="height:'+(x.c[l]/max*100)+'%"></i>':''}).join(''):'')+'</div><small>'+esc(x.d.toLocaleDateString([], {weekday:'narrow'}))+'</small></div>'}).join('');
+}
+function showPeople(w){
+  var p=w&&w.people,el=$('people');if(!p){el.hidden=true;return}
+  var t;
+  if(p.state==='battery_low')t='People spotting: paused, battery below '+(p.battery_floor||50)+'% and not charging. Plug the phone in to turn it back on.';
+  else if(p.state==='cap_reached')t='People spotting: resting until next hour (hourly limit reached).';
+  else if(p.state==='off')t='People spotting: off.';
+  else t='People spotting: on'+(p.faces_today?' · '+p.faces_today+' face photo'+(p.faces_today===1?'':'s')+' today':'')+(p.last_burst_at?' · last '+ago(p.last_burst_at):'')+'. Name people on your web portal.';
+  el.textContent=t;el.hidden=false;
+}
+async function load(){
+  if(busy)return;busy=true;$('refresh').disabled=true;note('');
+  try{var w=await act({method:'GET',path:watchPath()});showStatus(w)}catch(e){note(e.message)}
+  try{showTally(await act({method:'GET',path:watchPath('/tally')}))}catch(e){showTally(null)}
+  if(RECIPE.people_watch)try{showPeople(await act({method:'GET',path:'/v1/watches/'+encodeURIComponent(RECIPE.people_watch)}))}catch(e){showPeople(null)}
+  busy=false;$('refresh').disabled=false;
+}
+async function snap(){
+  var b=$('snap');b.disabled=true;b.textContent='Taking…';
+  try{
+    // Cards get replies up to 64 KB, so ask for a small photo; retry smaller if a busy scene doesn't fit.
+    var r=null,tries=[[800,60],[640,50],[480,45]];
+    for(var i=0;i<tries.length&&!(r&&r.data_base64);i++)r=await act({method:'POST',path:'/v1/camera/snapshot',body:{camera:RECIPE.camera||'rear',max_edge_px:tries[i][0],quality:tries[i][1]}});
+    if(!r||!r.data_base64)throw Error('the photo was too large to show.');
+    var img=$('img');img.style.opacity=.3;img.onload=function(){img.style.opacity=1};
+    $('boxes').innerHTML='';lastPhoto=r.data_base64;img.onload=function(){img.style.opacity=1;findOut()};
+    img.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.data_base64;img.hidden=false;$('empty').hidden=true;
+    $('shot').textContent='Photo '+clock(r.captured_at||Date.now());$('shot').hidden=false;
+  }catch(e){$('empty').textContent='Couldn’t get a photo: '+e.message;$('empty').hidden=false}
+  b.disabled=false;b.textContent='↻ New photo';
+}
+var lastPhoto=null;
+async function findOut(){
+  if(!lastPhoto)return;
+  $('outPanel').hidden=false;$('outTitle').textContent='Looking for things left out…';$('out').innerHTML='';
+  try{
+    var r=await act({method:'POST',path:'/v1/images/find',body:{data_base64:lastPhoto,mode:'cloud',max_items:20,
+      query:'each item left out to wash or put away: dishes, cups, cutlery in the sink or on the counter; pans or pots on the stove; food, packaging or trash. Not mugs on the wall rail, appliances, sponge, soap, sink or dish rack.'}});
+    var items=(r&&r.items)||[];drawBoxes(items);
+    var n=items.length;$('outTitle').textContent=n?('Left out · '+n):'Left out';
+    $('out').className='out'+(n?'':' none');
+    $('out').innerHTML=n?items.map(function(i){return '<span>'+esc(i.label)+'</span>'}).join(''):'<span>Nothing left out ✓</span>';
+  }catch(e){$('outTitle').textContent='Left out';$('out').innerHTML='<span>Couldn’t check: '+esc(e.message)+'</span>'}
+}
+function drawBoxes(items){
+  var img=$('img'),box=$('boxes'),W=img.naturalWidth,H=img.naturalHeight,cw=box.clientWidth,ch=box.clientHeight;
+  if(!W||!H||!cw){box.innerHTML='';return}
+  var k=Math.max(cw/W,ch/H),dx=(cw-W*k)/2,dy=(ch-H*k)/2;
+  box.innerHTML=items.map(function(i){var b=i.box||{};var l=dx+b.x0*W*k,t=dy+b.y0*H*k,w=(b.x1-b.x0)*W*k,h=(b.y1-b.y0)*H*k;
+    return '<b style="left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px"><span>'+esc(i.label)+'</span></b>'}).join('');
+}
+async function togglePause(){
+  var b=$('pause');b.disabled=true;
+  try{var w=await act({method:'POST',path:watchPath('/pause'),body:{paused:!paused}});paused=!paused;$('pause').textContent=paused?'Resume checks':'Pause checks';await load()}catch(e){note(e.message)}
+  b.disabled=false;
+}
+$('refresh').addEventListener('click',function(){load();snap()});
+$('snap').addEventListener('click',snap);
+$('pause').addEventListener('click',togglePause);
+if(RECIPE.interval_s)$('foot').textContent='Checks the counter and sink every '+Math.round(RECIPE.interval_s/60)+' minutes. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.';
+load();snap();
+// Keep the rating current while the card is open (reads only; no photo, no AI call).
+setInterval(function(){if(!document.hidden)load()},60000);
+</script>
+</body>
+</html>

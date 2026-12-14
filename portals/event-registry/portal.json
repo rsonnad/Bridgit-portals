@@ -1,0 +1,7 @@
+{
+  "id": "event-registry",
+  "name": "Event Registry",
+  "version": "0.1.0",
+  "packageVersion": "1.0.0",
+  "definition": "definition.json"
+}

@@ -1,0 +1,440 @@
+{
+ "format": "bridgit-template/1",
+ "id": "doorstep-greetings-packages",
+ "version": "1.0.1",
+ "kind": "applet",
+ "name": "Doorstep Greetings & Packages",
+ "summary": "Watches a doorstep with a camera. When the picture changes it looks once: a package is logged and you get a quiet notice; a person is greeted aloud and logged. Its portal page lists every arrival and which packages are still waiting.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "doorstep-greetings-packages",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "camera",
+   "interval_s",
+   "max_paid_per_hour",
+   "greeting"
+  ],
+  "properties": {
+   "camera": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64
+   },
+   "interval_s": {
+    "type": "integer",
+    "minimum": 30,
+    "maximum": 600
+   },
+   "max_paid_per_hour": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 30
+   },
+   "greeting": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 200
+   }
+  }
+ },
+ "defaults": {
+  "camera": "rear",
+  "interval_s": 30,
+  "max_paid_per_hour": 6,
+  "greeting": "Hello, and welcome. The owner has been told you are here."
+ },
+ "processing": {
+  "watches": [
+   {
+    "id": "door",
+    "request": {
+     "label": "Doorstep arrivals",
+     "data": [
+      "camera"
+     ],
+     "camera": {
+      "$input": "camera"
+     },
+     "questions": {
+      "arrival": {
+       "type": "choice",
+       "instructions": "Look only at the doorstep in the photo. Is a delivered package or parcel sitting there, is a person standing at or approaching the door, or is there neither?",
+       "criteria": {
+        "package": "A parcel, box or delivery bag has been left at the door, with or without a courier in view.",
+        "person": "A person is standing at or approaching the door and is not just a delivery left behind.",
+        "nothing": "Nobody and no parcel: light, shadows, weather, an animal or a passing car.",
+        "unclear": "Too dark, blurry or blocked to tell."
+       }
+      }
+     },
+     "model": "clef",
+     "interval_s": {
+      "$input": "interval_s"
+     },
+     "window": 1,
+     "min_readings": 1,
+     "expires_in_s": 604800,
+     "repeat": true,
+     "local": {
+      "change_check": true,
+      "sensitivity": "normal",
+      "learn_noise": true,
+      "max_reuse_s": 900
+     },
+     "max_paid_per_hour": {
+      "$input": "max_paid_per_hour"
+     },
+     "tally": {
+      "track": "arrival",
+      "labels": [
+       "package",
+       "person"
+      ],
+      "min_confidence": 0.5,
+      "gap_s": 900,
+      "keep_days": 30
+     },
+     "rules": [
+      {
+       "id": "package-arrived",
+       "when": {
+        "at_least": 1,
+        "of": "package",
+        "within_s": 120
+       },
+       "cooldown_s": 3600,
+       "do": {
+        "flow": {
+         "$flow": "package"
+        }
+       }
+      },
+      {
+       "id": "person-arrived",
+       "when": {
+        "at_least": 1,
+        "of": "person",
+        "within_s": 120
+       },
+       "cooldown_s": 300,
+       "do": {
+        "flow": {
+         "$flow": "person"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "tables": [
+   {
+    "id": "visits",
+    "label": "Doorstep arrivals",
+    "keep_days": 90,
+    "max_rows": 500,
+    "columns": {
+     "kind": {
+      "type": "choice",
+      "label": "Arrival",
+      "options": [
+       "package",
+       "person",
+       "other"
+      ]
+     },
+     "waiting": {
+      "type": "boolean",
+      "label": "Package still waiting"
+     },
+     "greeted": {
+      "type": "boolean",
+      "label": "Greeted aloud"
+     },
+     "photo": {
+      "type": "photo",
+      "label": "Photo"
+     },
+     "seen_at": {
+      "type": "time",
+      "label": "Seen"
+     }
+    }
+   }
+  ],
+  "flows": [
+   {
+    "id": "package",
+    "name": "Log a package",
+    "trigger": {
+     "type": "called"
+    },
+    "steps": [
+     {
+      "id": "shot",
+      "type": "photo",
+      "camera": {
+       "$input": "camera"
+      },
+      "keep": true
+     },
+     {
+      "type": "record",
+      "table": "visits",
+      "row": {
+       "kind": "package",
+       "waiting": true,
+       "greeted": false,
+       "photo": {
+        "$step": "shot.photo"
+       },
+       "seen_at": {
+        "$step": "shot.taken_at"
+       }
+      }
+     },
+     {
+      "type": "notice",
+      "title": "A package is at the door",
+      "text": "Logged with a photo. Clear Package still waiting in the portal once you bring it in."
+     }
+    ]
+   },
+   {
+    "id": "person",
+    "name": "Greet a visitor",
+    "trigger": {
+     "type": "called"
+    },
+    "steps": [
+     {
+      "id": "shot",
+      "type": "photo",
+      "camera": {
+       "$input": "camera"
+      },
+      "keep": true
+     },
+     {
+      "type": "record",
+      "table": "visits",
+      "row": {
+       "kind": "person",
+       "waiting": false,
+       "greeted": true,
+       "photo": {
+        "$step": "shot.photo"
+       },
+       "seen_at": {
+        "$step": "shot.taken_at"
+       }
+      }
+     },
+     {
+      "type": "speak",
+      "text": {
+       "$input": "greeting"
+      }
+     },
+     {
+      "type": "notice",
+      "title": "Someone is at the door",
+      "text": "They were greeted aloud and logged with a photo."
+     }
+    ]
+   }
+  ]
+ },
+ "budget": {
+  "day_usd": 1,
+  "month_usd": 10
+ },
+ "permissions": {
+  "required": [
+   "camera",
+   "camera.snapshot",
+   "interactions",
+   "watches",
+   "workflows",
+   "decisions",
+   "audio.speak"
+  ],
+  "optional": [],
+  "remote": [
+   "A doorstep photo is sent to Clef when the picture changes, at most the hourly cap, to tell a package or a person from light and weather. Paid calls count against the applet budget."
+  ],
+  "automatic_grants": false
+ },
+ "lifecycle": {
+  "states": [
+   "awaiting_owner",
+   "active",
+   "paused",
+   "removed"
+  ],
+  "start": "The owner approves the package once on the phone; the phone creates every part.",
+  "stop": "Pause stops every part and keeps the records; Remove deletes every part and its permissions.",
+  "delete": "Remove deletes everything the applet created on the phone."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": "1.0.0",
+  "rules": [
+   "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
+  ],
+  "rollback": "Install the earlier revision as an update."
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": true,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "enable": "Owner approval on the phone enables camera checks and model questions. Publishing the applet's page to the web or a Muse Space is a separate owner approval.",
+  "disable": "Pause or Remove on the phone. Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.",
+  "sharing": {
+   "role": "none"
+  },
+  "retention": {
+   "local": "Arrival rows and their photos stay on the phone for 90 days or 500 rows, then the oldest go."
+  },
+  "execution": "Runs on the phone. A change-only check costs nothing; only a changed picture is sent to Clef, capped per day. Photos of arrivals are kept on the phone in the arrivals table. The greeting is spoken only when a person is seen."
+ },
+ "ui": {
+  "inputs": {
+   "camera": {
+    "label": "Doorstep camera",
+    "help": "The camera that faces the doorstep: rear, front, or a LAN camera name."
+   },
+   "interval_s": {
+    "label": "Seconds between picture checks",
+    "help": "30 to 600. Unchanged pictures cost nothing."
+   },
+   "max_paid_per_hour": {
+    "label": "Paid looks an hour, at most",
+    "help": "Unchanged pictures reuse the last answer for free."
+   },
+   "greeting": {
+    "label": "What the doorstep says to a visitor",
+    "help": "Spoken aloud once per arrival, only when a person is seen."
+   }
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "Built from the standard portal pieces, bounded tables and named flows; the pilot applet requests (A0178) add no new reusable practice.",
+    "practice_ids": [
+     "GOV-001",
+     "GOV-002",
+     "TABLE-001",
+     "STATE-001",
+     "DATA-001",
+     "DATA-003",
+     "API-001",
+     "API-002",
+     "UPGRADE-001",
+     "UI-001"
+    ]
+   }
+  },
+  "portal": {
+   "include": "always",
+   "tables": [
+    "visits"
+   ],
+   "actions": []
+  },
+  "card": {
+   "title": "Doorstep",
+   "sources": {
+    "visits": {
+     "table": "visits",
+     "limit": 200
+    },
+    "status": {
+     "watch": {
+      "$watch": "door"
+     },
+     "read": "status"
+    }
+   },
+   "states": {
+    "empty": "No arrivals yet. The doorstep is being watched."
+   },
+   "pieces": [
+    {
+     "type": "header",
+     "eyebrow": "Bridgit applet",
+     "title": "Doorstep Greetings & Packages",
+     "text": "Guests greeted. Packages noticed."
+    },
+    {
+     "type": "metrics",
+     "items": [
+      {
+       "label": "Checks",
+       "value": {
+        "$source": "status.checks"
+       }
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "visits"
+     },
+     "limit": 50,
+     "columns": [
+      {
+       "key": "seen_at",
+       "label": "Seen",
+       "format": "ago"
+      },
+      {
+       "key": "kind",
+       "label": "Arrival",
+       "format": "words",
+       "words": {
+        "package": "Package",
+        "person": "Visitor",
+        "other": "Other"
+       }
+      }
+     ],
+     "marks": {
+      "waiting": {
+       "true": "Waiting",
+       "false": "Done"
+      }
+     },
+     "photo": {
+      "column": "photo"
+     },
+     "owner_edit": true,
+     "owner_delete": true,
+     "empty": "Arrivals appear here."
+    },
+    {
+     "type": "note",
+     "text": "Tap a package row, then Edit, to clear Package still waiting once you have brought it in. A changed picture is looked at once by a cloud vision model (Clef). Greetings are spoken only when a person is seen."
+    }
+   ]
+  }
+ },
+ "assets": {}
+}

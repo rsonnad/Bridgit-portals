@@ -1,0 +1,7 @@
+{
+  "id": "doorstep-greetings-packages",
+  "name": "Doorstep Greetings & Packages",
+  "version": "0.1.0",
+  "packageVersion": "1.0.1",
+  "definition": "package/applet.json"
+}
