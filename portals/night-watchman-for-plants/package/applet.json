@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "night-watchman-for-plants",
- "version": "1.1.1",
+ "version": "1.1.2",
  "kind": "applet",
  "name": "Night Watchman for Plants",
  "summary": "A night watchman for plants that can't shout. Every half hour it checks the plants and sends a notice when they look dry or wilting, at most once every 6 hours. It makes a sound only when a rabbit or another animal comes to eat them.",
@@ -18,7 +18,8 @@
    "interval_s",
    "max_paid_per_hour",
    "scare_seconds",
-   "plant_notices"
+   "plant_notices",
+   "animal_notices"
   ],
   "properties": {
    "camera": {
@@ -43,6 +44,9 @@
    },
    "plant_notices": {
     "type": "boolean"
+   },
+   "animal_notices": {
+    "type": "boolean"
    }
   }
  },
@@ -51,7 +55,8 @@
   "interval_s": 30,
   "max_paid_per_hour": 6,
   "scare_seconds": 10,
-  "plant_notices": true
+  "plant_notices": true,
+  "animal_notices": true
  },
  "processing": {
   "watches": [
@@ -361,6 +366,12 @@
      },
      {
       "type": "notice",
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "animal_notices"
+       }
+      },
       "title": "Scared an animal off the plants",
       "text": "A loud sound was played because something came to eat them. It is logged."
      }
@@ -403,7 +414,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.1.0",
+  "from": "1.1.1",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -452,6 +463,9 @@
    },
    "plant_notices": {
     "label": "Plant notices"
+   },
+   "animal_notices": {
+    "label": "Animal notices"
    }
   },
   "practices": {

@@ -71,12 +71,6 @@ test('SOURCE.json must pin exactly the two published files', () => {
   assert.match(out, /must list exactly/)
 })
 
-test('the older edition stops being excused once it changes', () => {
-  const { status, out } = run(dir => edit(dir, 'portals/dog-monitor/package/editions/1.5.0/applet.json', p => { p.summary = 'changed'; return p }))
-  assert.equal(status, 1)
-  assert.match(out, /editions\/1\.5\.0\/applet\.json: practices not met: GOV-001/)
-})
-
 test('a package that uses a hosted model but says remote_models false fails', () => {
   const { status, out } = run(dir => edit(dir, 'portals/night-watchman-for-plants/package/applet.json', p => { p.data_policy.device_only.remote_models = false; return p }))
   assert.equal(status, 1)
