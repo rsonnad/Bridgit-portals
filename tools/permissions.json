@@ -1,0 +1,87 @@
+{
+  "about": "Every name a package may list in permissions.required or permissions.optional, with its kind and the public page that defines it. node catalog.mjs fails on a name that is not here. Device permissions are the switches the owner sees; workflow and watch scopes are what a step or watch option needs.",
+  "names": {
+    "applet_data": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.applet_data.json"
+    },
+    "audio.speak": {
+      "kind": "workflow scope",
+      "doc": "https://bridgit.cc/learn/control.md",
+      "note": "The speak step and the speak device action."
+    },
+    "camera": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.camera.json"
+    },
+    "camera.snapshot": {
+      "kind": "workflow scope",
+      "doc": "https://bridgit.cc/learn/control.md",
+      "note": "The photo step and the camera.snapshot device action."
+    },
+    "captures": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.captures.json"
+    },
+    "decisions": {
+      "kind": "workflow scope",
+      "doc": "https://bridgit.cc/learn/control.md",
+      "note": "The ask_model step: a paid hosted question to Jev, Clef or GLM, off until the owner switches it on."
+    },
+    "find_crop": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.find_crop.json"
+    },
+    "interactions": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.interactions.json"
+    },
+    "judgment": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.judgment.json"
+    },
+    "lan_camera": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.lan_camera.json"
+    },
+    "lan_camera_audio": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.lan_camera_audio.json"
+    },
+    "location": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.location.json"
+    },
+    "people_seen": {
+      "kind": "watch scope",
+      "doc": "https://bridgit.cc/learn/guide.md",
+      "note": "A camera watch's people option (face crops handed to the applet's private web portal). Not in the device permission vocabulary."
+    },
+    "phone.control": {
+      "kind": "workflow scope",
+      "doc": "https://bridgit.cc/learn/control.md",
+      "note": "The ring step. Not in the device permission vocabulary, which has a separate ring permission."
+    },
+    "sounds": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.sounds.json"
+    },
+    "speaker": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.speaker.json"
+    },
+    "video": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.video.json"
+    },
+    "watches": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.watches.json"
+    },
+    "workflows": {
+      "kind": "workflow scope",
+      "doc": "https://bridgit.cc/learn/capabilities/v2.workflows.json",
+      "note": "Local workflows: running the package's own workflows on the device."
+    }
+  }
+}

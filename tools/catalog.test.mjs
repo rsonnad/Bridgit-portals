@@ -1,0 +1,78 @@
+// Runs catalog.mjs on a temporary copy of this repo with one thing broken at a time.
+//   node --test tools/catalog.test.mjs
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const repo = fileURLToPath(new URL('..', import.meta.url))
+function run(change) {
+  const dir = mkdtempSync(join(tmpdir(), 'portals-catalog-'))
+  for (const entry of ['catalog.mjs', 'catalog.json', 'PORTALS.md', 'portals', 'tools']) cpSync(join(repo, entry), join(dir, entry), { recursive: true })
+  change?.(dir)
+  const result = spawnSync(process.execPath, ['catalog.mjs'], { cwd: dir, encoding: 'utf8' })
+  return { status: result.status, out: result.stdout + result.stderr }
+}
+const edit = (dir, path, fn) => {
+  const file = join(dir, path)
+  writeFileSync(file, JSON.stringify(fn(JSON.parse(readFileSync(file, 'utf8'))), null, 1) + '\n')
+}
+const PKG = 'portals/chef-helper/package/applet.json'
+
+test('the repo as it is passes', () => {
+  const { status, out } = run()
+  assert.equal(status, 0, out)
+  assert.match(out, /portals checked/)
+})
+
+test('an undefined permission name fails', () => {
+  const { status, out } = run(dir => edit(dir, PKG, p => { p.permissions.required.push('made_up'); return p }))
+  assert.equal(status, 1)
+  assert.match(out, /permission "made_up" is not defined/)
+})
+
+test('a package without its practice record fails', () => {
+  const { status, out } = run(dir => edit(dir, PKG, p => { delete p.ui.practices; return p }))
+  assert.equal(status, 1)
+  assert.match(out, /practices not met: GOV-001/)
+})
+
+test('a wrong applet key or format fails', () => {
+  const { status, out } = run(dir => edit(dir, PKG, p => { p.runtime.applet_key = 'other'; p.format = 'x'; return p }))
+  assert.equal(status, 1)
+  assert.match(out, /runtime\.applet_key must be chef-helper/)
+  assert.match(out, /format must be bridgit-template\/1/)
+})
+
+test('a card asset that does not match its hash or its file fails', () => {
+  const { status, out } = run(dir => writeFileSync(join(dir, 'portals/exercise-check/package/card.html'), '<p>edited</p>\n'))
+  assert.equal(status, 1)
+  assert.match(out, /assets\.card\.html differs from/)
+})
+
+test('a hand-edited copy of the practice evaluator fails', () => {
+  const { status, out } = run(dir => writeFileSync(join(dir, 'tools/practices/practices.json'), '{"format":"x","practices":[]}\n'))
+  assert.equal(status, 1)
+  assert.match(out, /practices\.json differs from SOURCE\.json/)
+})
+
+test('a permission defined without a public Bridgit page fails', () => {
+  const { status, out } = run(dir => edit(dir, 'tools/permissions.json', p => { p.names.camera.doc = 'https://example.com/'; return p }))
+  assert.equal(status, 1)
+  assert.match(out, /camera needs a kind/)
+})
+
+test('SOURCE.json must pin exactly the two published files', () => {
+  const { status, out } = run(dir => edit(dir, 'tools/practices/SOURCE.json', s => { delete s.files['applet-practices.mjs']; return s }))
+  assert.notEqual(status, 0)
+  assert.match(out, /must list exactly/)
+})
+
+test('the older edition stops being excused once it changes', () => {
+  const { status, out } = run(dir => edit(dir, 'portals/dog-monitor/package/editions/1.5.0/applet.json', p => { p.summary = 'changed'; return p }))
+  assert.equal(status, 1)
+  assert.match(out, /editions\/1\.5\.0\/applet\.json: practices not met: GOV-001/)
+})
