@@ -77,6 +77,28 @@ test('the older edition stops being excused once it changes', () => {
   assert.match(out, /editions\/1\.5\.0\/applet\.json: practices not met: GOV-001/)
 })
 
+test('a package that uses a hosted model but says remote_models false fails', () => {
+  const { status, out } = run(dir => edit(dir, 'portals/night-watchman-for-plants/package/applet.json', p => { p.data_policy.device_only.remote_models = false; return p }))
+  assert.equal(status, 1)
+  assert.match(out, /night-watchman-for-plants\/package\/applet\.json: data_policy\.device_only\.remote_models must be true: the package uses a hosted model \(watch .*\(model clef\)/)
+})
+
+test('a package whose only hosted call is a service step still needs remote_models true', () => {
+  const { status, out } = run(dir => edit(dir, PKG, p => { delete p.data_policy.device_only.remote_models; return p }))
+  assert.equal(status, 1)
+  assert.match(out, /chef-helper\/package\/applet\.json: data_policy\.device_only\.remote_models must be true: the package uses a hosted model \(flow .* step service/)
+})
+
+test('a watch with model none is not a hosted model', () => {
+  const { status, out } = run(dir => edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
+    p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
+    p.data_policy.device_only.remote_models = false
+    return p
+  }))
+  assert.doesNotMatch(out, /remote_models must be true/)
+  assert.equal(status, 0, out)
+})
+
 const META = 'portals/chef-helper/portal.json'
 test('a budget that differs from the package fails', () => {
   const { status, out } = run(dir => edit(dir, META, m => { m.budget = '$5 a day'; return m }))
