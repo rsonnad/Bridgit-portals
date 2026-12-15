@@ -32,12 +32,8 @@ for (const [name, entry] of Object.entries(permissionNames)) {
 
 // Older editions kept beside a package for migration. They predate the practice record, so their practice
 // result is printed, not enforced, as long as the file is unchanged (SHA-256). Current packages are always enforced.
-const PRACTICE_DEBT = {
-  'portals/dog-monitor/package/editions/1.5.0/applet.json': {
-    sha256: 'f39d5d165a50a9f182ccccb3d4253024f74602e14b3e621a6ed73857f98119e0',
-    reason: 'Edition 1.5.0, kept so installs of it can migrate; published before the practice record existed.'
-  }
-}
+// None today: dog-monitor 1.5.0 is no longer exported.
+const PRACTICE_DEBT = {}
 
 // Hosted model use, read from the parts: a watch that names a model other than "none" or asks questions without
 // model "none", and the flow steps that call a hosted model or service. A package that uses one must say
