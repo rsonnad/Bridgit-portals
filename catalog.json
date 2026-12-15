@@ -47,7 +47,7 @@
   {
     "id": "dog",
     "name": "Pet monitor",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "packageVersion": null,
     "definition": "definition.json",
     "type": "layout",

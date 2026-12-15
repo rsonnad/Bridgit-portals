@@ -36,4 +36,5 @@ Tag a release with `portal/<id>/v<version>`, for example
 Copyright 2026 Sponic Garden, Inc. (https://bridgit.cc)
 
 [PolyForm Noncommercial 1.0.0](LICENSE) permits noncommercial use.
+The licence covers every folder in this repository.
 Contact support@bridgit.cc for commercial licensing. See [NOTICE](NOTICE).

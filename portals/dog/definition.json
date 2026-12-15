@@ -45,7 +45,7 @@
       "service": "GLM 5.3 Flash",
       "vendor": "Z.ai via OpenRouter",
       "model": "z-ai/glm-5.3-flash",
-      "cost": "$0.075 input / 1M tokens\n$0.25 output / 1M tokens",
+      "cost": "$0.042 input / 1M tokens\n$0.184 output / 1M tokens",
       "about": "Writes the 24-hour recap from the readings and a few photos, when you ask."
     }
   ],

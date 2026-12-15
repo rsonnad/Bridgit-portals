@@ -21,5 +21,5 @@ These are website layout entries, not installable packages.
 
 | Entry | ID | Portal version | Version | What it is |
 |---|---|---|---|---|
-| [Pet monitor](portals/dog/definition.json) | dog | [0.2.0](portals/dog/CHANGELOG.md) | Unversioned | Website layout entry for the earlier Pet monitor, not an installable package. |
+| [Pet monitor](portals/dog/definition.json) | dog | [0.2.1](portals/dog/CHANGELOG.md) | Unversioned | Website layout entry for the earlier Pet monitor, not an installable package. |
 | [Event Registry](portals/event-registry/definition.json) | event-registry | [0.2.0](portals/event-registry/CHANGELOG.md) | 1.0.0 | Website layout entry with no sections, not an installable package. |
