@@ -15,12 +15,16 @@ node catalog.mjs
 ```
 
 The catalog check uses Node.js built-ins. It verifies IDs, versions, changelog
-entries and both generated indexes.
+entries and both generated indexes, each package's format, permission names and
+card hashes, and runs Bridgit's published applet practice evaluator
+(vendored in `tools/practices/`) over every package. Pull requests run the same
+checks.
 
 ## Versioning
 
-Portal versions start at 0.1.0 and advance independently. Package versions
-track the applet source. To change a portal, edit its definition, update
+Portal versions start at 0.1.0 and advance independently. The packages under
+`portals/<id>/package/` are generated from Bridgit's applet source; changes are
+made there and exported here, never edited in place. To release a portal, update
 `portal.json` and add a matching version heading to `CHANGELOG.md`.
 Run `node catalog.mjs --write` and then `node catalog.mjs`.
 Tag a release with `portal/<id>/v<version>`, for example

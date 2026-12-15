@@ -1,0 +1,30 @@
+name: Check
+# Every pull request and push to main: the catalog and package checks, then the tests that ship in packages.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Catalog, package contract, permission names and applet practices
+        run: node catalog.mjs
+      - name: Catalog check tests
+        run: node --test tools/catalog.test.mjs
+      - name: Package tests
+        run: node --test portals/*/package/*.test.mjs
+      - name: Published practice evaluator unchanged
+        # Warns when bridgit.cc publishes a newer evaluator than the copy in tools/practices/.
+        # Refresh it in its own pull request: node tools/refresh-practices.mjs
+        if: ${{ !cancelled() }}
+        run: node tools/refresh-practices.mjs --check || echo "::warning::bridgit.cc publishes a newer practice evaluator. Refresh it with node tools/refresh-practices.mjs in its own pull request."
