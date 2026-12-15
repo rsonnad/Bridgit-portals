@@ -1,5 +1,9 @@
 # Night Watchman for Plants
 
+## 0.3.2
+
+Package 1.1.2: the notice after an animal is scared off can be switched off.
+
 ## 0.3.1
 
 Package 1.1.1: the practice record lists the practices it was reviewed against.
