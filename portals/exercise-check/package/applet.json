@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "exercise-check",
- "version": "1.2.3",
+ "version": "1.2.4",
  "kind": "applet",
  "name": "Exercise check",
  "summary": "Move for 20-60 seconds in front of the phone: it tracks 33 body points in every frame, finds your moves, counts reps and scores strength, cardio, balance and mobility, with calories and an AI judge’s second opinion.",
@@ -100,7 +100,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.2.2",
+  "from": "1.2.3",
   "rules": [
    "A revision that adds a permission waits for the owner."
   ],
@@ -162,7 +162,17 @@
      "PERF-001",
      "STATE-003",
      "DATA-003",
-     "UI-001"
+     "UI-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "recover-save-failures",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
     ]
    },
    "exceptions": [

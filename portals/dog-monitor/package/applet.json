@@ -1,7 +1,7 @@
 {
   "format": "bridgit-template/1",
   "id": "dog-monitor",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "kind": "applet",
   "name": "Dog Monitor",
   "summary": "Check on your dog, review observed meals and rest, and count sounds on a paired watch host.",
@@ -833,14 +833,26 @@
           "STATE-003",
           "API-002",
           "DATA-003",
-          "UPGRADE-003"
+          "UPGRADE-003",
+          "visible-review",
+          "capture-when-ready",
+          "frame-guidance",
+          "choose-before-work",
+          "prepare-before-presenting",
+          "stop-on-close",
+          "recover-save-failures",
+          "one-primary-action",
+          "UI-002",
+          "UI-003",
+          "A11Y-002",
+          "LAYOUT-001"
         ]
       }
     }
   },
   "migration": {
     "strategy": "explicit_owner_opt_in",
-    "from": "2.0.1",
+    "from": "2.0.2",
     "rules": [],
     "rollback": "Keep the previous edition and its private recordings until the owner verifies the transfer."
   },

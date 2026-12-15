@@ -1,8 +1,8 @@
 {
   "id": "insurance-inventory",
   "name": "Insurance inventory",
-  "version": "0.2.0",
-  "packageVersion": "3.0.5",
+  "version": "0.2.1",
+  "packageVersion": "3.0.6",
   "definition": "package/applet.json",
   "type": "package",
   "runsOn": {

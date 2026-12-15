@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "night-watchman-for-plants",
- "version": "1.1.0",
+ "version": "1.1.1",
  "kind": "applet",
  "name": "Night Watchman for Plants",
  "summary": "A night watchman for plants that can't shout. Every half hour it checks the plants and sends a notice when they look dry or wilting, at most once every 6 hours. It makes a sound only when a rabbit or another animal comes to eat them.",
@@ -403,7 +403,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.0.0",
+  "from": "1.1.0",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -470,7 +470,20 @@
      "API-001",
      "API-002",
      "UPGRADE-001",
-     "UI-001"
+     "UI-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "recover-save-failures",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
     ]
    }
   },

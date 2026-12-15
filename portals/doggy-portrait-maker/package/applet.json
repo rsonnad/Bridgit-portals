@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "doggy-portrait-maker",
- "version": "1.0.2",
+ "version": "1.0.3",
  "kind": "applet",
  "name": "Doggy Portrait Maker",
  "summary": "Makes stylized portraits of the dog from the dog monitor's photos. Tap a style: the applet takes a fresh photo from the monitor camera, checks that the dog is in it and looks good, and queues it as a portrait to paint. Only a tap starts it, never the continuous stream, and it stops at its daily cap.",
@@ -181,7 +181,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.0.1",
+  "from": "1.0.2",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -233,7 +233,20 @@
      "API-001",
      "API-002",
      "UPGRADE-001",
-     "UI-001"
+     "UI-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "recover-save-failures",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
     ]
    }
   },

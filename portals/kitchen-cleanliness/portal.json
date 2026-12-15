@@ -1,8 +1,8 @@
 {
   "id": "kitchen-cleanliness",
   "name": "Kitchen cleanliness monitor",
-  "version": "0.2.0",
-  "packageVersion": "1.3.4",
+  "version": "0.2.1",
+  "packageVersion": "1.3.5",
   "definition": "package/applet.json",
   "type": "package",
   "runsOn": {

@@ -8,7 +8,7 @@ const card = readFileSync(new URL('card.html', dir), 'utf8');
 const pkg = {
   format: 'bridgit-template/1',
   id: 'exercise-check',
-  version: '1.2.3',
+  version: '1.2.4',
   kind: 'applet',
   name: 'Exercise check',
   summary: 'Move for 20-60 seconds in front of the phone: it tracks 33 body points in every frame, finds your moves, counts reps and scores strength, cardio, balance and mobility, with calories and an AI judge’s second opinion.',
@@ -36,7 +36,7 @@ const pkg = {
     stop: 'Nothing runs in the background: the camera is on only while a set is being tracked on the open card.',
     delete: 'Remove deletes the card and its permissions.',
   },
-  migration: { strategy: 'explicit_owner_opt_in', from: '1.2.2', rules: ['A revision that adds a permission waits for the owner.'], rollback: 'Install the earlier revision as an update.' },
+  migration: { strategy: 'explicit_owner_opt_in', from: '1.2.3', rules: ['A revision that adds a permission waits for the owner.'], rollback: 'Install the earlier revision as an update.' },
   ui: {
     inputs: {
       camera: { label: 'Camera', help: 'front: you see yourself while you move.' },
@@ -79,7 +79,17 @@ pkg.ui.practices = {
       "PERF-001",
       "STATE-003",
       "DATA-003",
-      "UI-001"
+      "UI-001",
+      "visible-review",
+      "capture-when-ready",
+      "frame-guidance",
+      "recover-save-failures",
+      "one-primary-action",
+      "UI-002",
+      "UI-003",
+      "A11Y-002",
+      "LAYOUT-001",
+      "UPGRADE-003"
     ]
   },
   "exceptions": [

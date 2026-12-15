@@ -1,10 +1,10 @@
 {
  "format": "bridgit-template/1",
  "id": "a-sorta-fairytale-about-me",
- "version": "1.3.1",
+ "version": "1.3.2",
  "kind": "applet",
  "name": "A Sorta Fairytale About Me",
- "summary": "Record and review a video of your surroundings and a portrait. Choose a fireside or mischievous fairy tale. Hear your own one-minute adventure narrated by Aura 2.",
+ "summary": "Record and review a video of your surroundings and a portrait. Choose a fireside or mischievous fairy tale. Hear your own one-minute adventure read aloud.",
  "runtime": {
   "adapter": "bridgit.package.v1",
   "applet_key": "a-sorta-fairytale-about-me",
@@ -69,7 +69,7 @@
   ],
   "optional": [],
   "remote": [
-   "Owner-authorized story generation shares captures with the configured story model, coordinates with selected context services, and text with narration and image providers."
+   "After you approve, your location goes to Nearby Places and Air Quality; your video frames, portrait and what those services found go to a cloud AI model that writes your story (GLM 5.3 Flash via OpenRouter); the story text goes to cloud AI services that illustrate and read it (Azure GPT Image 2.5 Sunburst, Cloudflare Aura 2)."
   ],
   "automatic_grants": false
  },
@@ -91,7 +91,16 @@
      "recover-save-failures",
      "stop-on-close",
      "choose-before-work",
-     "UI-001"
+     "UI-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
     ]
    },
    "exceptions": [
@@ -142,7 +151,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.3.0",
+  "from": "1.3.1",
   "rules": [],
   "rollback": "Reinstall an earlier approved version."
  }

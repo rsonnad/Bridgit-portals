@@ -1,5 +1,9 @@
 # Kitchen cleanliness monitor
 
+## 0.2.1
+
+Package 1.3.5: the practice record lists the practices it was reviewed against.
+
 ## 0.2.0
 
 Catalog fields: which clients run it, the hosted services it declares, what it does with the cloud off, and its budget.
