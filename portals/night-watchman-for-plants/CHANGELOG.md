@@ -1,5 +1,9 @@
 # Night Watchman for Plants
 
+## 0.3.0
+
+Catalog fields: which clients run it, the hosted services it declares, what it does with the cloud off, and its budget.
+
 ## 0.2.0
 
 Package 1.1.0: plant notices can be switched off, optional LAN camera, the care log is no longer described as overnight only, and the settings and hosted-service line are plainer.

@@ -1,7 +1,20 @@
 {
   "id": "chef-helper",
   "name": "Chef’s Helper",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packageVersion": "1.0.5",
-  "definition": "package/applet.json"
+  "definition": "package/applet.json",
+  "type": "package",
+  "runsOn": {
+    "clients": [],
+    "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+  },
+  "hostedServices": [
+    "Kitchen analysis (GLM 5.3 Flash through OpenRouter)"
+  ],
+  "cloudOff": {
+    "works": "no",
+    "note": "Kitchen analysis is a hosted call."
+  },
+  "budget": "$1 a day, $10 a month"
 }
