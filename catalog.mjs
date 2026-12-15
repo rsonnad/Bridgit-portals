@@ -42,7 +42,8 @@ const PRACTICE_DEBT = {
 // Hosted model use, read from the parts: a watch that names a model other than "none" or asks questions without
 // model "none", and the flow steps that call a hosted model or service. A package that uses one must say
 // data_policy.device_only.remote_models: true; Bridgit treats a missing value as false, so a false or missing
-// value would contradict what the package does (https://bridgit.cc/applets/authoring/workflow-steps.md).
+// value would contradict what the package does, and permissions.remote must describe the transfer
+// (https://bridgit.cc/applets/authoring/workflow-steps.md).
 const HOSTED_STEPS = ['ask_model', 'service', 'appraise', 'kitchen']
 function hostedModelUses(pkg) {
   const uses = []
@@ -88,6 +89,7 @@ function checkPackage(path, id, current) {
     if (debt) notes.push(message + ' (not enforced: ' + debt + ')')
     else check(false, message)
   }
+  check(!hosted.length || (p?.remote ?? []).length > 0, path + ': permissions.remote must describe the transfer: the package uses a hosted model (' + hosted.join(', ') + ')')
   let report
   try { report = assessPractices(pkg, practices) } catch (error) { check(false, path + ': practice record: ' + error.message); return pkg }
   const failed = report.results.filter(r => r.status === 'fail').map(r => r.practice)

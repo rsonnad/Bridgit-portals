@@ -89,14 +89,40 @@ test('a package whose only hosted call is a service step still needs remote_mode
   assert.match(out, /chef-helper\/package\/applet\.json: data_policy\.device_only\.remote_models must be true: the package uses a hosted model \(flow .* step service/)
 })
 
-test('a watch with model none is not a hosted model', () => {
+test('a package whose only hosted call is an ask_model step needs remote_models true and a disclosure', () => {
+  const { status, out } = run(dir => edit(dir, 'portals/doggy-portrait-maker/package/applet.json', p => {
+    p.data_policy.device_only.remote_models = false
+    p.permissions.remote = []
+    return p
+  }))
+  assert.equal(status, 1)
+  assert.match(out, /doggy-portrait-maker\/package\/applet\.json: data_policy\.device_only\.remote_models must be true: the package uses a hosted model \(flow .* step ask_model \(model clef\)\)/)
+  assert.match(out, /doggy-portrait-maker\/package\/applet\.json: permissions\.remote must describe the transfer/)
+})
+
+test('a watch that asks questions with model none is not a hosted model', () => {
   const { status, out } = run(dir => edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
     p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
+    assert.equal(p.processing.watches.length, 1)
+    p.processing.watches[0].request.questions = { seen: { type: 'noul', instructions: 'Is a counter visible?' } }
+    assert.ok(!(p.processing.flows ?? []).some(f => (f.steps ?? []).some(s => ['ask_model', 'service', 'appraise', 'kitchen'].includes(s.type))))
     p.data_policy.device_only.remote_models = false
     return p
   }))
-  assert.doesNotMatch(out, /remote_models must be true/)
+  assert.doesNotMatch(out, /remote_models must be true|permissions\.remote must describe/)
   assert.equal(status, 0, out)
+})
+
+test('a watch that asks questions with no model named is a hosted model', () => {
+  const { status, out } = run(dir => edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
+    p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
+    delete p.processing.watches[0].request.model
+    p.processing.watches[0].request.questions = { seen: { type: 'noul', instructions: 'Is a counter visible?' } }
+    p.data_policy.device_only.remote_models = false
+    return p
+  }))
+  assert.equal(status, 1)
+  assert.match(out, /kitchen-cleanliness\/package\/applet\.json: data_policy\.device_only\.remote_models must be true: the package uses a hosted model \(watch [^)]*\)/)
 })
 
 const META = 'portals/chef-helper/portal.json'
