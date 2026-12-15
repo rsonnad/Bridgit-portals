@@ -1,10 +1,10 @@
 {
  "format": "bridgit-template/1",
  "id": "doorstep-greetings-packages",
- "version": "1.0.1",
+ "version": "1.1.0",
  "kind": "applet",
  "name": "Doorstep Greetings & Packages",
- "summary": "Watches a doorstep with a camera. When the picture changes it looks once: a package is logged and you get a quiet notice; a person is greeted aloud and logged. Its portal page lists every arrival and which packages are still waiting.",
+ "summary": "Watches a doorstep with a camera. When the picture changes it looks once: a package is logged with a photo and you get a notice; a visitor is logged and, if you choose, greeted aloud and photographed. Its portal page lists every arrival and which packages are still waiting.",
  "runtime": {
   "adapter": "bridgit.package.v1",
   "applet_key": "doorstep-greetings-packages",
@@ -17,7 +17,11 @@
    "camera",
    "interval_s",
    "max_paid_per_hour",
-   "greeting"
+   "greeting",
+   "greet_visitors",
+   "visitor_photos",
+   "package_notices",
+   "visitor_notices"
   ],
   "properties": {
    "camera": {
@@ -39,6 +43,18 @@
     "type": "string",
     "minLength": 1,
     "maxLength": 200
+   },
+   "greet_visitors": {
+    "type": "boolean"
+   },
+   "visitor_photos": {
+    "type": "boolean"
+   },
+   "package_notices": {
+    "type": "boolean"
+   },
+   "visitor_notices": {
+    "type": "boolean"
    }
   }
  },
@@ -46,7 +62,11 @@
   "camera": "rear",
   "interval_s": 30,
   "max_paid_per_hour": 6,
-  "greeting": "Hello, and welcome. The owner has been told you are here."
+  "greeting": "Hello, and welcome. The owner has been told you are here.",
+  "greet_visitors": true,
+  "visitor_photos": false,
+  "package_notices": true,
+  "visitor_notices": true
  },
  "processing": {
   "watches": [
@@ -200,6 +220,12 @@
      },
      {
       "type": "notice",
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "package_notices"
+       }
+      },
       "title": "A package is at the door",
       "text": "Logged with a photo. Clear Package still waiting in the portal once you bring it in."
      }
@@ -215,13 +241,41 @@
      {
       "id": "shot",
       "type": "photo",
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "visitor_photos"
+       }
+      },
       "camera": {
        "$input": "camera"
       },
-      "keep": true
+      "keep": true,
+      "on_error": "skip"
+     },
+     {
+      "id": "say",
+      "type": "speak",
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "greet_visitors"
+       }
+      },
+      "text": {
+       "$input": "greeting"
+      },
+      "on_error": "skip"
      },
      {
       "type": "record",
+      "only_if": {
+       "step": "say.status",
+       "in": [
+        "playing",
+        "queued"
+       ]
+      },
       "table": "visits",
       "row": {
        "kind": "person",
@@ -231,20 +285,46 @@
         "$step": "shot.photo"
        },
        "seen_at": {
-        "$step": "shot.taken_at"
+        "$trigger": "at"
        }
       }
      },
      {
-      "type": "speak",
-      "text": {
-       "$input": "greeting"
+      "type": "record",
+      "only_if": {
+       "any": [
+        {
+         "step": "say.status",
+         "exists": false
+        },
+        {
+         "step": "say.status",
+         "is": "silenced"
+        }
+       ]
+      },
+      "table": "visits",
+      "row": {
+       "kind": "person",
+       "waiting": false,
+       "greeted": false,
+       "photo": {
+        "$step": "shot.photo"
+       },
+       "seen_at": {
+        "$trigger": "at"
+       }
       }
      },
      {
       "type": "notice",
-      "title": "Someone is at the door",
-      "text": "They were greeted aloud and logged with a photo."
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "visitor_notices"
+       }
+      },
+      "title": "Someone is at the door"
      }
     ]
    }
@@ -264,9 +344,12 @@
    "decisions",
    "audio.speak"
   ],
-  "optional": [],
+  "optional": [
+   "lan_camera"
+  ],
   "remote": [
-   "A doorstep photo is sent to Clef when the picture changes, at most the hourly cap, to tell a package or a person from light and weather. Paid calls count against the applet budget."
+   "A photo of anyone at the door goes to a cloud AI model (Clef). With Greet visitors on (the default) they are spoken to aloud; with Keep visitor photos on (off by default) their photo is kept for 90 days and shown on the portal page.",
+   "A doorstep photo goes to a cloud AI model (Clef) when the picture changes, at most the hourly cap. Paid calls count against the applet budget."
   ],
   "automatic_grants": false
  },
@@ -283,7 +366,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.0.0",
+  "from": "1.0.1",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -310,25 +393,37 @@
   "retention": {
    "local": "Arrival rows and their photos stay on the phone for 90 days or 500 rows, then the oldest go."
   },
-  "execution": "Runs on the phone. A change-only check costs nothing; only a changed picture is sent to Clef, capped per day. Photos of arrivals are kept on the phone in the arrivals table. The greeting is spoken only when a person is seen."
+  "execution": "Runs on the phone. A change-only check costs nothing; only a changed picture is sent to Clef, capped per hour."
  },
  "ui": {
   "inputs": {
    "camera": {
-    "label": "Doorstep camera",
-    "help": "The camera that faces the doorstep: rear, front, or a LAN camera name."
+    "label": "Camera",
+    "help": "The camera that faces the doorstep."
    },
    "interval_s": {
-    "label": "Seconds between picture checks",
+    "label": "Seconds between checks",
     "help": "30 to 600. Unchanged pictures cost nothing."
    },
    "max_paid_per_hour": {
-    "label": "Paid looks an hour, at most",
+    "label": "Paid checks an hour, at most",
     "help": "Unchanged pictures reuse the last answer for free."
    },
    "greeting": {
     "label": "What the doorstep says to a visitor",
     "help": "Spoken aloud once per arrival, only when a person is seen."
+   },
+   "greet_visitors": {
+    "label": "Greet visitors"
+   },
+   "visitor_photos": {
+    "label": "Keep visitor photos"
+   },
+   "package_notices": {
+    "label": "Package notices"
+   },
+   "visitor_notices": {
+    "label": "Visitor notices"
    }
   },
   "practices": {
@@ -359,7 +454,7 @@
    "actions": []
   },
   "card": {
-   "title": "Doorstep",
+   "title": "Doorstep Greetings & Packages",
    "sources": {
     "visits": {
      "table": "visits",

@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "doggy-portrait-maker",
- "version": "1.0.1",
+ "version": "1.0.2",
  "kind": "applet",
  "name": "Doggy Portrait Maker",
  "summary": "Makes stylized portraits of the dog from the dog monitor's photos. Tap a style: the applet takes a fresh photo from the monitor camera, checks that the dog is in it and looks good, and queues it as a portrait to paint. Only a tap starts it, never the continuous stream, and it stops at its daily cap.",
@@ -164,7 +164,7 @@
    "lan_camera"
   ],
   "remote": [
-   "Each tap sends one fresh monitor photo to Clef to check that the dog is visible. Nothing is sent continuously. Painting the portrait, if it uses a hosted image model, is done by your own controlling agent under its own caps and is not part of this applet's budget."
+   "Each tap sends one fresh monitor photo to a cloud AI model (Clef) to check that the dog is visible. Nothing is sent continuously. Painting the portrait, if it uses a hosted image model, is done by your own controlling agent under its own caps and is not part of this applet's budget."
   ],
   "automatic_grants": false
  },
@@ -181,7 +181,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.0.0",
+  "from": "1.0.1",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -213,8 +213,8 @@
  "ui": {
   "inputs": {
    "camera": {
-    "label": "Dog monitor camera",
-    "help": "The camera the dog monitor uses: rear, front, or its LAN camera name."
+    "label": "Camera",
+    "help": "The dog monitor's camera."
    }
   },
   "practices": {

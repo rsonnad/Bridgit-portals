@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "exercise-check",
- "version": "1.2.2",
+ "version": "1.2.3",
  "kind": "applet",
  "name": "Exercise check",
  "summary": "Move for 20-60 seconds in front of the phone: it tracks 33 body points in every frame, finds your moves, counts reps and scores strength, cardio, balance and mobility, with calories and an AI judge’s second opinion.",
@@ -83,7 +83,7 @@
   ],
   "optional": [],
   "remote": [
-   "Hosted text judgment receives workout summary numbers after owner approval."
+   "Your workout summary (no pictures) goes to a cloud AI model for a second opinion, after owner approval."
   ],
   "automatic_grants": false
  },
@@ -100,7 +100,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.2.1",
+  "from": "1.2.2",
   "rules": [
    "A revision that adds a permission waits for the owner."
   ],
@@ -204,6 +204,10 @@
   "enable": "Owner approval on the phone.",
   "disable": "Remove on the phone.",
   "execution": "Body tracking runs on the phone with ML Kit (offline, free): no picture leaves the phone. After each set the card sends a short summary of numbers to the Jev judge through Bridgit for its second opinion (one cheap text call)."
+ },
+ "budget": {
+  "day_usd": 1,
+  "month_usd": 10
  },
  "assets": {
   "card.html": {
