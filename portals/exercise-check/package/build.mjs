@@ -1,4 +1,4 @@
-// Builds applet.json from card.html (embeds the card text and its SHA-256). Run: node applets/exercise-check/build.mjs
+// Builds applet.json from card.html (embeds the card text and its SHA-256). Run: node build.mjs from this folder.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
@@ -8,7 +8,7 @@ const card = readFileSync(new URL('card.html', dir), 'utf8');
 const pkg = {
   format: 'bridgit-template/1',
   id: 'exercise-check',
-  version: '1.2.2',
+  version: '1.2.3',
   kind: 'applet',
   name: 'Exercise check',
   summary: 'Move for 20-60 seconds in front of the phone: it tracks 33 body points in every frame, finds your moves, counts reps and scores strength, cardio, balance and mobility, with calories and an AI judge’s second opinion.',
@@ -29,14 +29,14 @@ const pkg = {
   metrics: [],
   processing: { tables: [{ id: 'workouts', label: 'Workouts', keep_days: 365, max_rows: 1000,
     columns: { result: { type: 'json', label: 'Workout result', description: 'One completed workout: kind and at (milliseconds), label, numeric metrics (score, calories), items of moves with reps/seconds, and judge answers with value/confidence. No images or free text.' } } }] },
-  permissions: { required: ['camera', 'interactions', 'judgment', 'speaker', 'applet_data'], optional: [], remote: ['Hosted text judgment receives workout summary numbers after owner approval.'], automatic_grants: false },
+  permissions: { required: ['camera', 'interactions', 'judgment', 'speaker', 'applet_data'], optional: [], remote: ['Your workout summary (no pictures) goes to a cloud AI model for a second opinion, after owner approval.'], automatic_grants: false },
   lifecycle: {
     states: ['awaiting_owner', 'active', 'paused', 'removed'],
     start: 'The owner approves the package once on the phone; the phone creates the card.',
     stop: 'Nothing runs in the background: the camera is on only while a set is being tracked on the open card.',
     delete: 'Remove deletes the card and its permissions.',
   },
-  migration: { strategy: 'explicit_owner_opt_in', from: '1.2.1', rules: ['A revision that adds a permission waits for the owner.'], rollback: 'Install the earlier revision as an update.' },
+  migration: { strategy: 'explicit_owner_opt_in', from: '1.2.2', rules: ['A revision that adds a permission waits for the owner.'], rollback: 'Install the earlier revision as an update.' },
   ui: {
     inputs: {
       camera: { label: 'Camera', help: 'front: you see yourself while you move.' },
@@ -64,6 +64,7 @@ const pkg = {
     disable: 'Remove on the phone.',
     execution: 'Body tracking runs on the phone with ML Kit (offline, free): no picture leaves the phone. After each set the card sends a short summary of numbers to the Jev judge through Bridgit for its second opinion (one cheap text call).',
   },
+  budget: { day_usd: 1, month_usd: 10 },
   assets: { 'card.html': { media_type: 'text/html', text: card, sha256: createHash('sha256').update(card, 'utf8').digest('hex') } },
 };
 

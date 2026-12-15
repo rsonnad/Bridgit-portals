@@ -1,7 +1,7 @@
 {
   "id": "chef-helper",
   "name": "Chef’s Helper",
-  "version": "0.1.0",
-  "packageVersion": "1.0.4",
+  "version": "0.1.1",
+  "packageVersion": "1.0.5",
   "definition": "package/applet.json"
 }

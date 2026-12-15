@@ -1,10 +1,10 @@
 {
  "format": "bridgit-template/1",
  "id": "night-watchman-for-plants",
- "version": "1.0.0",
+ "version": "1.1.0",
  "kind": "applet",
  "name": "Night Watchman for Plants",
- "summary": "A night watchman for plants that can't shout. Overnight it checks the plants every half hour and sends a silent notice when they look dry, wilting or too dark. It makes a sound only when a rabbit or another animal comes to eat them.",
+ "summary": "A night watchman for plants that can't shout. Every half hour it checks the plants and sends a notice when they look dry or wilting, at most once every 6 hours. It makes a sound only when a rabbit or another animal comes to eat them.",
  "runtime": {
   "adapter": "bridgit.package.v1",
   "applet_key": "night-watchman-for-plants",
@@ -17,7 +17,8 @@
    "camera",
    "interval_s",
    "max_paid_per_hour",
-   "scare_seconds"
+   "scare_seconds",
+   "plant_notices"
   ],
   "properties": {
    "camera": {
@@ -39,6 +40,9 @@
     "type": "integer",
     "minimum": 1,
     "maximum": 30
+   },
+   "plant_notices": {
+    "type": "boolean"
    }
   }
  },
@@ -46,7 +50,8 @@
   "camera": "rear",
   "interval_s": 30,
   "max_paid_per_hour": 6,
-  "scare_seconds": 10
+  "scare_seconds": 10,
+  "plant_notices": true
  },
  "processing": {
   "watches": [
@@ -141,7 +146,7 @@
   "tables": [
    {
     "id": "care",
-    "label": "Overnight care log",
+    "label": "Plant care log",
     "keep_days": 60,
     "max_rows": 1000,
     "columns": {
@@ -191,6 +196,18 @@
      "seen_at": {
       "type": "time",
       "label": "Seen"
+     }
+    }
+   },
+   {
+    "id": "nudges",
+    "label": "Plant notices sent",
+    "keep_days": 2,
+    "max_rows": 50,
+    "columns": {
+     "sent_at": {
+      "type": "time",
+      "label": "Sent"
      }
     }
    }
@@ -250,13 +267,30 @@
       }
      },
      {
+      "id": "tell",
       "type": "notice",
       "only_if": {
-       "step": "look.answers.plants",
-       "in": [
-        "dry",
-        "wilting",
-        "too_dark"
+       "all": [
+        {
+         "step": "look.answers.plants",
+         "in": [
+          "dry",
+          "wilting"
+         ]
+        },
+        {
+         "step": "look.answers.plants",
+         "exists": {
+          "$input": "plant_notices"
+         }
+        },
+        {
+         "count": {
+          "table": "nudges",
+          "hours": 6
+         },
+         "below": 1
+        }
        ]
       },
       "priority": "normal",
@@ -266,8 +300,21 @@
        {
         "$step": "look.answers.plants"
        },
-       ". A quiet nudge; nothing was played."
+       "."
       ]
+     },
+     {
+      "type": "record",
+      "only_if": {
+       "step": "tell.interaction_id",
+       "exists": true
+      },
+      "table": "nudges",
+      "row": {
+       "sent_at": {
+        "$step": "shot.taken_at"
+       }
+      }
      }
     ]
    },
@@ -282,18 +329,19 @@
     },
     "steps": [
      {
+      "type": "ring",
+      "seconds": {
+       "$input": "scare_seconds"
+      }
+     },
+     {
       "id": "shot",
       "type": "photo",
       "camera": {
        "$input": "camera"
       },
-      "keep": true
-     },
-     {
-      "type": "ring",
-      "seconds": {
-       "$input": "scare_seconds"
-      }
+      "keep": true,
+      "on_error": "skip"
      },
      {
       "type": "record",
@@ -307,14 +355,14 @@
         "$step": "shot.photo"
        },
        "seen_at": {
-        "$step": "shot.taken_at"
+        "$trigger": "at"
        }
       }
      },
      {
       "type": "notice",
       "title": "Scared an animal off the plants",
-      "text": "A loud sound was played because something came to eat them. It is logged with a photo."
+      "text": "A loud sound was played because something came to eat them. It is logged."
      }
     ]
    }
@@ -334,9 +382,11 @@
    "decisions",
    "phone.control"
   ],
-  "optional": [],
+  "optional": [
+   "lan_camera"
+  ],
   "remote": [
-   "A plant photo is sent to Clef every check (default every 30 minutes) and when the picture changes and an animal may be there. Paid calls count against the applet budget."
+   "A plant photo goes to a cloud AI model (Clef) every care check (every 30 minutes), and from the animal watch when the picture changes or at least every 15 minutes. Paid calls count against the applet budget."
   ],
   "automatic_grants": false
  },
@@ -353,7 +403,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": null,
+  "from": "1.0.0",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -385,20 +435,23 @@
  "ui": {
   "inputs": {
    "camera": {
-    "label": "Camera on the plants",
-    "help": "The camera that faces the plants: rear, front, or a LAN camera name."
+    "label": "Camera",
+    "help": "The camera that faces the plants."
    },
    "interval_s": {
-    "label": "Seconds between animal checks",
-    "help": "20 to 300. Unchanged pictures cost nothing."
+    "label": "Seconds between checks",
+    "help": "Animal checks. 20 to 300. Unchanged pictures cost nothing."
    },
    "max_paid_per_hour": {
-    "label": "Paid animal looks an hour, at most",
-    "help": "Unchanged pictures reuse the last answer for free."
+    "label": "Paid checks an hour, at most",
+    "help": "Animal checks. Unchanged pictures reuse the last answer for free."
    },
    "scare_seconds": {
     "label": "How long the scare sound plays",
     "help": "1 to 30 seconds. Played only when an animal threatens the plants."
+   },
+   "plant_notices": {
+    "label": "Plant notices"
    }
   },
   "practices": {
@@ -430,7 +483,7 @@
    "actions": []
   },
   "card": {
-   "title": "Night watchman",
+   "title": "Night Watchman for Plants",
    "sources": {
     "care": {
      "table": "care",
@@ -442,7 +495,7 @@
     }
    },
    "states": {
-    "empty": "Nothing overnight yet. The plants are being watched quietly."
+    "empty": "Nothing yet. The plants are being watched quietly."
    },
    "pieces": [
     {

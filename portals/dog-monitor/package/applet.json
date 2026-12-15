@@ -1,7 +1,7 @@
 {
   "format": "bridgit-template/1",
   "id": "dog-monitor",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "kind": "applet",
   "name": "Dog Monitor",
   "summary": "Check on your dog, review observed meals and rest, and count sounds on a paired watch host.",
@@ -16,7 +16,9 @@
     "required": [
       "camera",
       "interval_s",
-      "max_paid_per_hour"
+      "max_paid_per_hour",
+      "meal_notices",
+      "activity_notices"
     ],
     "properties": {
       "camera": {
@@ -63,6 +65,12 @@
           "minLength": 1,
           "maxLength": 64
         }
+      },
+      "meal_notices": {
+        "type": "boolean"
+      },
+      "activity_notices": {
+        "type": "boolean"
       }
     }
   },
@@ -75,7 +83,9 @@
     "bowl_camera": "rear",
     "microphones": [
       "builtin"
-    ]
+    ],
+    "meal_notices": true,
+    "activity_notices": true
   },
   "processing": {
     "watches": [
@@ -295,8 +305,18 @@
           {
             "type": "notice",
             "only_if": {
-              "step": "look.answers.bowl",
-              "is": "full"
+              "all": [
+                {
+                  "step": "look.answers.bowl",
+                  "is": "full"
+                },
+                {
+                  "trigger": "at",
+                  "exists": {
+                    "$input": "meal_notices"
+                  }
+                }
+              ]
             },
             "title": "Bowl looks full",
             "text": "The food bowl looks full in this photo."
@@ -304,8 +324,18 @@
           {
             "type": "notice",
             "only_if": {
-              "step": "look.answers.bowl",
-              "is": "eaten"
+              "all": [
+                {
+                  "step": "look.answers.bowl",
+                  "is": "eaten"
+                },
+                {
+                  "trigger": "at",
+                  "exists": {
+                    "$input": "meal_notices"
+                  }
+                }
+              ]
             },
             "title": "Bowl looks eaten from",
             "text": "The bowl appears empty or partly eaten from. This photo cannot identify who ate or when."
@@ -313,8 +343,18 @@
           {
             "type": "notice",
             "only_if": {
-              "step": "look.answers.bowl",
-              "is": "not_visible"
+              "all": [
+                {
+                  "step": "look.answers.bowl",
+                  "is": "not_visible"
+                },
+                {
+                  "trigger": "at",
+                  "exists": {
+                    "$input": "meal_notices"
+                  }
+                }
+              ]
             },
             "title": "Bowl check inconclusive",
             "text": "The camera could not clearly see the bowl and its contents."
@@ -401,7 +441,13 @@
               {
                 "$step": "classify.answers.activity"
               }
-            ]
+            ],
+            "only_if": {
+              "trigger": "at",
+              "exists": {
+                "$input": "activity_notices"
+              }
+            }
           }
         ]
       }
@@ -462,7 +508,7 @@
       "lan_camera_audio"
     ],
     "remote": [
-      "Owner-started photo checks and resumed camera and sound watches send samples to Clef. The sound watch can also send a bowl photo after eating or drinking sounds. Paid calls count against the applet budget."
+      "Photos and sound clips go to a cloud AI model (Clef) during checks you start and while the camera and sound watches run. After eating or drinking sounds the sound watch can also send a bowl photo. Paid calls count against the applet budget."
     ],
     "automatic_grants": false
   },
@@ -473,28 +519,34 @@
         "help": "The phone lens used for a foreground pet activity photo."
       },
       "interval_s": {
-        "label": "Seconds between photos",
+        "label": "Seconds between checks",
         "help": "10 to 3600. Unchanged frames may reuse a previous classification."
       },
       "max_paid_per_hour": {
-        "label": "Paid photo checks an hour, at most",
+        "label": "Paid checks an hour, at most",
         "help": "Unchanged pictures reuse the last answer for free."
       },
       "additional_cameras": {
         "label": "Additional monitoring cameras",
-        "help": "List the other lenses or enrolled camera IDs in sampling order, for example [\"front\"]. Use [] for one camera."
+        "help": "Other cameras to sample, in order."
       },
       "monitor_camera": {
         "label": "Monitoring camera",
-        "help": "Use rear, front or an enrolled lan:<id> from the monitoring host."
+        "help": "The camera the watch uses."
       },
       "bowl_camera": {
         "label": "Bowl camera",
-        "help": "Choose rear, front, or an enrolled LAN camera. Save its bowl position on the monitoring host before a LAN check."
+        "help": "The camera that sees the bowl."
       },
       "microphones": {
         "label": "Monitoring microphones",
-        "help": "Choose builtin and up to four enrolled LAN camera IDs. Choose [] for no microphone."
+        "help": "Microphones to listen with. Leave empty for none."
+      },
+      "meal_notices": {
+        "label": "Meal notices"
+      },
+      "activity_notices": {
+        "label": "Activity notices"
       }
     },
     "card": {
@@ -788,7 +840,7 @@
   },
   "migration": {
     "strategy": "explicit_owner_opt_in",
-    "from": "2.0.0",
+    "from": "2.0.1",
     "rules": [],
     "rollback": "Keep the previous edition and its private recordings until the owner verifies the transfer."
   },

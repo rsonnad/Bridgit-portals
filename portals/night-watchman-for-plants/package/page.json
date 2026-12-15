@@ -2,7 +2,6 @@
  "format": "bridgit-page/1",
  "id": "overnight-log",
  "title": "Night Watchman for Plants",
- "summary": "The overnight care log, the plants' status and any animal the watchman scared off.",
  "theme": {
   "accent": "jade"
  },
@@ -20,13 +19,13 @@
  "blocks": [
   {
    "type": "header",
-   "eyebrow": "Overnight",
+   "eyebrow": "Plants",
    "title": "Night Watchman for Plants",
    "text": "Plants can't shout, so the watchman notices for them."
   },
   {
    "type": "section",
-   "title": "Overnight log"
+   "title": "Care log"
   },
   {
    "type": "timeline",

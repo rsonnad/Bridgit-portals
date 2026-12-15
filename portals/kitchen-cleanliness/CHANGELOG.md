@@ -1,5 +1,9 @@
 # Kitchen cleanliness monitor
 
+## 0.1.1
+
+Package 1.3.4: clean-up and bedtime notices can be switched off (adds the workflows permission), declares a budget of $1 a day and $10 a month, and the data policy says photos can reach cloud models.
+
 ## 0.1.0
 
 Initial catalog entry.

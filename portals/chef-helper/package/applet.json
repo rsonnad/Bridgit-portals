@@ -1,7 +1,7 @@
 {
   "format": "bridgit-template/1",
   "id": "chef-helper",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "kind": "applet",
   "name": "Chef’s Helper",
   "summary": "Photograph your fridge, cupboards and spices. Choose your cooking goals, place the phone facing your workspace, and get occasional spoken suggestions as you cook. Ingredients are listed automatically; edits are optional.",
@@ -217,7 +217,7 @@
     ],
     "optional": [],
     "remote": [
-      "Kitchen analysis sends the selected photo, area, dietary goals, pantry entries and previous tip to GLM 5.3 Flash via OpenRouter. Cooking observation can send additional frames while enabled."
+      "Kitchen photos go to a cloud AI model (GLM 5.3 Flash via OpenRouter) when you tap Read kitchen photos. While cooking observation is on, camera frames, your dietary goals, pantry entries and the previous tip go to it too."
     ],
     "automatic_grants": false
   },
@@ -261,10 +261,6 @@
           "type": "header",
           "text": "Your kitchen. A little inspiration.",
           "eyebrow": "Chef’s Helper"
-        },
-        {
-          "type": "note",
-          "text": "Open this applet’s portal to choose goals and start watching. Photograph the fridge, cupboards and spices. Ingredient corrections are optional."
         },
         {
           "type": "buttons",
@@ -459,7 +455,7 @@
   },
   "migration": {
     "strategy": "explicit_owner_opt_in",
-    "from": "1.0.3",
+    "from": "1.0.4",
     "rules": [],
     "rollback": "Remove this version and install an earlier approved package."
   },

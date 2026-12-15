@@ -86,7 +86,7 @@
     {
      "label": "A person arrives",
      "says": "Spoken greeting: Hello, and welcome. The owner has been told you are here.",
-     "result": "Logged as a visitor, greeted aloud, with a photo."
+     "result": "Logged as a visitor and greeted aloud."
     },
     {
      "label": "Only light or weather changed",
