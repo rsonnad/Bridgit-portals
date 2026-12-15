@@ -35,16 +35,51 @@ export function practiceSurfaces(d) {
  const card=d.ui?.card, html=Object.values(d.assets??{}).filter(a=>a?.media_type==='text/html').map(a=>a.text??'').join('\n');
  const pieces=JSON.stringify(card?.pieces??[]), processing=JSON.stringify(d.processing??{});
  const ui=!!card||!!d.ui?.portal;
- return {all:true,ui,tables:/"type":"table"/.test(pieces)||/<table\b/i.test(html)||!!d.ui?.portal?.tables?.length,
- media:/"type":"(?:gallery|photo|video)"/.test(pieces)||/<(?:img|video)\b/i.test(html)||/"type":"photo"/.test(processing),
+ // A table or picture written in markup or built by script counts: tags in markup or script strings, createElement and new Image.
+ const scan=scanHtml(html), visible=scan.comments.reduceRight((t,[from,to])=>t.slice(0,from)+t.slice(to),html), anyCase=names=>names.replace(/[a-z]/g,c=>'['+c+c.toUpperCase()+']');
+ const tag=names=>scan.elements.some(e=>new RegExp('^(?:'+names+')$').test(e.name))||new RegExp('(?:<|\\\\u003c|\\\\x3c|\\\\u\\{0*3c\\})(?:'+names+')(?=[\\t\\n\\f\\r />]|\\\\u003e|\\\\x3e)','i').test(visible)||new RegExp('(?<![\\w$])createElement(?:NS)?\\s*(?:\\?\\.\\s*)?\\((?:[^,()]{0,300},)?\\s*[\'"`](?:'+anyCase(names)+')[\'"`]\\s*[,)]').test(visible);
+ return {all:true,ui,tables:/"type":"table"/.test(pieces)||tag('table')||!!d.ui?.portal?.tables?.length,
+ media:/"type":"(?:gallery|photo|video)"/.test(pieces)||tag('img|image|video')||/(?<![\w$.])new\s+(?:(?:window|globalThis|self)\.)?Image\b/.test(visible)||/"type":"photo"/.test(processing),
  capture:/camera|capture|photo|video/.test(processing+pieces+html),async:!!d.processing?.workflow||!!d.processing?.flows?.length||!!d.processing?.watches?.length||/Bridgit\.act/.test(html),
  data:!!d.processing?.tables?.length,editable:Object.keys(d.config_schema?.properties??{}).length>0||!!d.processing?.tables?.length,upgrade:true};
 }
-// Locate opt-outs in their actual package nodes, not by searching serialized text.
+const RAW=new Set(['script','style','textarea','title','xmp','iframe','noembed','noframes','noscript']);
+const decoded=value=>value.replace(/&#(?:x([0-9a-f]+)|([0-9]+));?/gi,(_,hex,dec)=>{const n=parseInt(hex??dec,hex?16:10);return n>0&&n<=0x10ffff?String.fromCodePoint(n):'�';}).replace(/&(Tab|NewLine|quot|apos|amp);/g,(_,name)=>({Tab:'\t',NewLine:'\n',quot:'"',apos:"'",amp:'&'}[name]));
+// Read markup left to right like a browser's tokenizer. Comments, raw-text bodies and template contents make no elements; a tag cut off by the end of the text is dropped.
+export function scanHtml(html) {
+ const elements=[], comments=[], scripts=[]; let i=0, template=0;
+ while(i<html.length) {
+  const lt=html.indexOf('<',i); if(lt<0) break;
+  if(html.startsWith('<!--',lt)) {
+   let end; const close=/--!?>/g; close.lastIndex=lt+4;
+   if(html.startsWith('<!-->',lt)) end=lt+5; else if(html.startsWith('<!--->',lt)) end=lt+6; else {const m=close.exec(html); end=m?m.index+m[0].length:html.length;}
+   comments.push([lt,end]); i=end; continue;
+  }
+  if(/^<(?:!|\?|\/[^a-zA-Z>])/.test(html.slice(lt,lt+3))) {const end=html.indexOf('>',lt+2); i=end<0?html.length:end+1; comments.push([lt,i]); continue;}
+  const head=/^<(\/?)([a-zA-Z][^\t\n\f\r \/>]*)/.exec(html.slice(lt,lt+256)); if(!head) {i=lt+1; continue;}
+  const name=head[2].toLowerCase(), attributes={}; let j=lt+head[0].length, done=false;
+  const attribute=/[\t\n\f\r \/]*(?:(>)|([^\t\n\f\r \/>][^\t\n\f\r \/>=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)(")?|'([^']*)(')?|([^\t\n\f\r >]*)))?)/y;
+  for(let m; (attribute.lastIndex=j, m=attribute.exec(html)) && m[0].length;) {
+   j=attribute.lastIndex; if(m[1]) {done=true; break;}
+   if(m[3]!==undefined&&!m[4]||m[5]!==undefined&&!m[6]) break;
+   const key=m[2].toLowerCase(); if(!Object.hasOwn(attributes,key)) attributes[key]=decoded(m[3]??m[5]??m[7]??'');
+  }
+  if(!done) break;
+  i=j;
+  if(head[1]) {if(name==='template'&&template) template--; continue;}
+  if(!template) elements.push({name,attributes});
+  if(name==='template') template++;
+  else if(name==='plaintext') break;
+  else if(RAW.has(name)) {const close=new RegExp('</'+name+'(?=[\\t\\n\\f\\r />])','ig'); close.lastIndex=i; const end=close.exec(html)?.index??html.length; if(name==='script'&&!template) scripts.push(html.slice(i,end)); i=end;}
+ }
+ return {elements,comments,scripts};
+}
+export const htmlElements=html=>scanHtml(html).elements;
+export const hasAttribute=(html,name)=>htmlElements(html).some(e=>Object.hasOwn(e.attributes,name));
+// An opt-out is an element attribute set to off, or a script that sets one; text in comments, other text or inert templates is not.
 export function hasOffAttribute(html,name) {
- const decoded=value=>value.replace(/&#(?:x([0-9a-f]+)|([0-9]+));?/gi,(_,hex,dec)=>{const n=parseInt(hex??dec,hex?16:10);return n>0&&n<=0x10ffff?String.fromCodePoint(n):'�';}).replace(/&(Tab|NewLine|quot|apos|amp);/g,(_,name)=>({Tab:'\t',NewLine:'\n',quot:'"',apos:"'",amp:'&'}[name]));
- const pattern=new RegExp('(?:\\s|^)'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))','gi');
- return [...html.replace(/<!--[\s\S]*?-->/g,'').matchAll(pattern)].some(m=>decoded(m[1]??m[2]??m[3])==='off');
+ const {elements,scripts}=scanHtml(html), key=name.toLowerCase(), prop=key.replace(/^data-/,'').replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+ return elements.some(e=>e.attributes[key]==='off')||scripts.some(t=>new RegExp('setAttribute\\s*\\(\\s*([\'"`])'+key+'\\1\\s*,\\s*([\'"`])off\\2\\s*\\)|dataset\\s*(?:\\.\\s*'+prop+'|\\[\\s*([\'"`])'+prop+'\\3\\s*\\])\\s*=\\s*([\'"`])off\\4','i').test(t));
 }
 export function practiceOptOuts(d) {
  const out=[];
@@ -52,7 +87,7 @@ export function practiceOptOuts(d) {
   if(!v||typeof v!=='object')return;
   if(object(v)&&v.type==='table'&&/^\/ui\/card\/pieces\/\d+$/.test(path)&&v.sort===false)out.push({practice:'TABLE-001',target:path});
   if(path.startsWith('/assets/')&&object(v)&&v.media_type==='text/html'&&typeof v.text==='string'){
-   if(d.ui?.card?.asset===path.slice('/assets/'.length).replace(/~1/g,'/').replace(/~0/g,'~')&&!/data-bridgit-ui\b/.test(v.text))out.push({practice:'UI-001',target:path});
+   if(d.ui?.card?.asset===path.slice('/assets/'.length).replace(/~1/g,'/').replace(/~0/g,'~')&&!hasAttribute(v.text,'data-bridgit-ui'))out.push({practice:'UI-001',target:path});
    if(hasOffAttribute(v.text,'data-bridgit-sort'))out.push({practice:'TABLE-001',target:path});
    if(hasOffAttribute(v.text,'data-bridgit-viewer'))out.push({practice:'MEDIA-001',target:path});
   }
