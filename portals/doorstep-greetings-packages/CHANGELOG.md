@@ -1,5 +1,9 @@
 # Doorstep Greetings & Packages
 
+## 0.3.1
+
+Package 1.1.1: the practice record lists the practices it was reviewed against.
+
 ## 0.3.0
 
 Catalog fields: which clients run it, the hosted services it declares, what it does with the cloud off, and its budget.

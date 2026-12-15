@@ -1,7 +1,7 @@
 {
   "format": "bridgit-template/1",
   "id": "insurance-inventory",
-  "version": "3.0.5",
+  "version": "3.0.6",
   "kind": "applet",
   "name": "Insurance inventory",
   "summary": "Photograph your things as fast as you like, then tap Create inventory. Each photo is read for every item: brand and model where it can, condition, what it would cost new and what it's worth used, and whether it's likely insurable. Grouped by category with totals, ready to share as a CSV spreadsheet.",
@@ -51,7 +51,7 @@
   },
   "budget": {"day_usd": 1, "month_usd": 10},
   "lifecycle": {"states": ["ready", "reading"], "start": "The owner taps Create inventory.", "stop": "Reading stops after the last new photo, on Cancel, or at the daily cap.", "delete": "Uninstall removes the applet’s tables and portal."},
-  "migration": {"strategy": "explicit_owner_opt_in", "from": "3.0.4", "rules": [], "rollback": "Reinstall an earlier approved version."},
+  "migration": {"strategy": "explicit_owner_opt_in", "from": "3.0.5", "rules": [], "rollback": "Reinstall an earlier approved version."},
   "data_policy": {"backend_default": "device_only", "scope": ["device_id", "applet_instance_id"], "device_only": {"server_registration": false, "uploads": false, "remote_models": true, "derived_telemetry": false, "queue": false}, "enable": "Owner approval is required for hosted AI and portal sharing.", "disable": "Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.", "sharing": {"creation": "explicit_owner_invitation", "scope": ["device_id", "applet_instance_id"], "role": "viewer", "acceptance": "matching verified Google identity and explicit acceptance", "revocation": "every request rechecks active membership; private no-store images; resend invalidates prior token", "expires_days": 7}, "retention": {"local": "Photos and the items read from them stay on the phone for 10 years, up to 1000 photos and 1000 items; then the oldest go."}, "execution": "Capture and keep inventory photos locally. Owner-approved inventory analysis sends selected photos to the hosted appraisal service."},
   "permissions": {"required": ["camera", "interactions", "workflows", "decisions"], "optional": [], "remote": ["A saved photo you choose goes to a cloud AI model (Gemini 3.8 Flash via OpenRouter) to identify belongings and estimate prices."], "automatic_grants": false},
   "ui": {
@@ -66,7 +66,20 @@
           "MEDIA-001",
           "DATA-001",
           "DATA-003",
-          "UPGRADE-001"
+          "UPGRADE-001",
+          "visible-review",
+          "capture-when-ready",
+          "frame-guidance",
+          "choose-before-work",
+          "prepare-before-presenting",
+          "stop-on-close",
+          "recover-save-failures",
+          "one-primary-action",
+          "UI-002",
+          "UI-003",
+          "A11Y-002",
+          "LAYOUT-001",
+          "UPGRADE-003"
         ]
       }
     },

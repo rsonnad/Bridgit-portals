@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "kitchen-cleanliness",
- "version": "1.3.4",
+ "version": "1.3.5",
  "kind": "applet",
  "name": "Kitchen cleanliness monitor",
  "summary": "Checks the kitchen counter and sink from a mounted phone, nudges when it stays messy, and helps you see who was in the kitchen before it got messy.",
@@ -264,7 +264,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.3.3",
+  "from": "1.3.4",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -282,7 +282,19 @@
      "GOV-002",
      "UI-001",
      "DATA-003",
-     "UPGRADE-001"
+     "UPGRADE-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
     ]
    },
    "exceptions": [

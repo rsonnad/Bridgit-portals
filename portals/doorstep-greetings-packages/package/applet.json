@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "doorstep-greetings-packages",
- "version": "1.1.0",
+ "version": "1.1.1",
  "kind": "applet",
  "name": "Doorstep Greetings & Packages",
  "summary": "Watches a doorstep with a camera. When the picture changes it looks once: a package is logged with a photo and you get a notice; a visitor is logged and, if you choose, greeted aloud and photographed. Its portal page lists every arrival and which packages are still waiting.",
@@ -366,7 +366,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.0.1",
+  "from": "1.1.0",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -442,7 +442,20 @@
      "API-001",
      "API-002",
      "UPGRADE-001",
-     "UI-001"
+     "UI-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "recover-save-failures",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
     ]
    }
   },

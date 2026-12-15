@@ -1,8 +1,8 @@
 {
   "id": "dog-monitor",
   "name": "Dog Monitor",
-  "version": "0.2.0",
-  "packageVersion": "2.0.2",
+  "version": "0.2.1",
+  "packageVersion": "2.0.3",
   "definition": "package/applet.json",
   "type": "package",
   "runsOn": {

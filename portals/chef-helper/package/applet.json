@@ -1,7 +1,7 @@
 {
   "format": "bridgit-template/1",
   "id": "chef-helper",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "kind": "applet",
   "name": "Chef’s Helper",
   "summary": "Photograph your fridge, cupboards and spices. Choose your cooking goals, place the phone facing your workspace, and get occasional spoken suggestions as you cook. Ingredients are listed automatically; edits are optional.",
@@ -423,7 +423,20 @@
           "GOV-001",
           "DATA-003",
           "STATE-001",
-          "UPGRADE-001"
+          "UPGRADE-001",
+          "visible-review",
+          "capture-when-ready",
+          "frame-guidance",
+          "choose-before-work",
+          "prepare-before-presenting",
+          "stop-on-close",
+          "recover-save-failures",
+          "one-primary-action",
+          "UI-002",
+          "UI-003",
+          "A11Y-002",
+          "LAYOUT-001",
+          "UPGRADE-003"
         ]
       }
     }
@@ -455,7 +468,7 @@
   },
   "migration": {
     "strategy": "explicit_owner_opt_in",
-    "from": "1.0.4",
+    "from": "1.0.5",
     "rules": [],
     "rollback": "Remove this version and install an earlier approved package."
   },
