@@ -1,7 +1,20 @@
 {
   "id": "night-watchman-for-plants",
   "name": "Night Watchman for Plants",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packageVersion": "1.0.0",
-  "definition": "package/applet.json"
+  "definition": "package/applet.json",
+  "type": "package",
+  "runsOn": {
+    "clients": [],
+    "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+  },
+  "hostedServices": [
+    "Plant and animal check (Clef)"
+  ],
+  "cloudOff": {
+    "works": "no",
+    "note": "Plant and animal checks are hosted calls."
+  },
+  "budget": "$1 a day, $10 a month"
 }

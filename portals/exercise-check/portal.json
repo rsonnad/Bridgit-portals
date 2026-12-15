@@ -1,7 +1,21 @@
 {
   "id": "exercise-check",
   "name": "Exercise check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packageVersion": "1.2.2",
-  "definition": "package/applet.json"
+  "definition": "package/applet.json",
+  "type": "package",
+  "runsOn": {
+    "clients": [],
+    "note": "No Bridgit 4.x client runs it yet: it has its own card, and no 4.x client can show one."
+  },
+  "hostedServices": [
+    "Judge's second opinion (hosted text judgment, summary numbers only)",
+    "Optional private web portal (scores kept 30 days)"
+  ],
+  "cloudOff": {
+    "works": "partly",
+    "note": "Body tracking and the workout table are on the device; the judge's opinion and the web portal need the cloud."
+  },
+  "budget": "none declared"
 }

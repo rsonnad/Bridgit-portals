@@ -1,7 +1,9 @@
 {
   "id": "event-registry",
   "name": "Event Registry",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packageVersion": "1.0.0",
-  "definition": "definition.json"
+  "definition": "definition.json",
+  "type": "layout",
+  "note": "Website layout entry with no sections, not an installable package."
 }

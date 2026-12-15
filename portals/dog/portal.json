@@ -1,7 +1,9 @@
 {
   "id": "dog",
   "name": "Pet monitor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packageVersion": null,
-  "definition": "definition.json"
+  "definition": "definition.json",
+  "type": "layout",
+  "note": "Website layout entry for the earlier Pet monitor, not an installable package."
 }
