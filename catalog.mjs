@@ -39,6 +39,27 @@ const PRACTICE_DEBT = {
   }
 }
 
+// Hosted model use, read from the parts: a watch that names a model other than "none" or asks questions without
+// model "none", and the flow steps that call a hosted model or service. A package that uses one must say
+// data_policy.device_only.remote_models: true (false or missing does not say so) and describe the transfer in
+// permissions.remote, as https://bridgit.cc/applets/authoring/workflow-steps.md asks for hosted service steps.
+const HOSTED_STEPS = ['ask_model', 'service', 'appraise', 'kitchen']
+function hostedModelUses(pkg) {
+  const uses = []
+  for (const [i, watch] of (Array.isArray(pkg.processing?.watches) ? pkg.processing.watches : []).entries()) {
+    const request = watch?.request ?? {}
+    const model = request.model
+    const asks = ['question', 'questions', 'situation'].some(k => Object.hasOwn(request, k))
+    if ((typeof model === 'string' && model !== 'none') || (asks && model !== 'none')) uses.push('watch ' + (watch?.id ?? i) + (typeof model === 'string' ? ' (model ' + model + ')' : ''))
+  }
+  for (const [i, flow] of (Array.isArray(pkg.processing?.flows) ? pkg.processing.flows : []).entries()) {
+    for (const step of Array.isArray(flow?.steps) ? flow.steps : []) {
+      if (HOSTED_STEPS.includes(step?.type)) uses.push('flow ' + (flow?.id ?? i) + ' step ' + step.type + (typeof step.model === 'string' ? ' (model ' + step.model + ')' : ''))
+    }
+  }
+  return uses
+}
+
 function checkPackage(path, id, current) {
   const pkg = json(path)
   const debt = PRACTICE_DEBT[path]?.sha256 === sha(read(path)) ? PRACTICE_DEBT[path].reason : null
@@ -61,6 +82,13 @@ function checkPackage(path, id, current) {
     const file = path.replace(/applet\.json$/, asset)
     if (existsSync(file)) check(read(file) === entry.text, path + ': assets.' + asset + ' differs from ' + file)
   }
+  const hosted = hostedModelUses(pkg)
+  if (hosted.length && pkg.data_policy?.device_only?.remote_models !== true) {
+    const message = path + ': data_policy.device_only.remote_models must be true: the package uses a hosted model (' + hosted.join(', ') + ')'
+    if (debt) notes.push(message + ' (not enforced: ' + debt + ')')
+    else check(false, message)
+  }
+  check(!hosted.length || (p?.remote ?? []).length > 0, path + ': permissions.remote must describe the transfer: the package uses a hosted model (' + hosted.join(', ') + ')')
   let report
   try { report = assessPractices(pkg, practices) } catch (error) { check(false, path + ': practice record: ' + error.message); return pkg }
   const failed = report.results.filter(r => r.status === 'fail').map(r => r.practice)
