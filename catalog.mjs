@@ -72,8 +72,38 @@ function checkPackage(path, id, current) {
   return pkg
 }
 
+const CLIENTS = ['android', 'iphone', 'ipad', 'mac', 'windows', 'linux', 'service', 'web']
+const CLOUD_OFF = ['yes', 'partly', 'no', 'unknown']
+const text = x => typeof x === 'string' && x.trim().length > 0
+const money = usd => '$' + (Number.isInteger(usd) ? usd : usd.toFixed(2))
+// The budget a package declares, in words. Two shapes are in use: {day_usd, month_usd} and {limits: [...]}.
+function budgetText(budget) {
+  if (!budget) return 'none declared'
+  const limits = Array.isArray(budget.limits) ? budget.limits : [{ per: 'day', usd: budget.day_usd }, { per: 'month', usd: budget.month_usd }]
+  return limits.filter(l => typeof l?.usd === 'number' && typeof l?.per === 'string').map(l => money(l.usd) + ' a ' + l.per).join(', ') || 'none declared'
+}
+
+// Fields of the portals repo's own portal.json. A package portal says which clients run it, the hosted services
+// it declares, what it does with the cloud off and its budget. A layout entry says what it is.
+function checkPortalFields(dir, meta, pkg) {
+  const where = dir + '/portal.json: '
+  check(['package', 'layout'].includes(meta.type), where + 'type must be package or layout')
+  check((meta.type === 'package') === (meta.definition === 'package/applet.json'), where + 'type package goes with definition package/applet.json')
+  check((meta.type === 'layout') === (meta.definition === 'definition.json'), where + 'type layout goes with definition definition.json')
+  if (meta.type === 'layout') { check(text(meta.note), where + 'a layout entry needs a note'); return }
+  const runsOn = meta.runsOn
+  check(runsOn && Array.isArray(runsOn.clients) && runsOn.clients.every(c => CLIENTS.includes(c)) && new Set(runsOn.clients).size === runsOn.clients.length && text(runsOn.note),
+    where + 'runsOn needs clients (each of ' + CLIENTS.join(', ') + ' at most once; empty for none yet) and a note')
+  check(Array.isArray(meta.hostedServices) && meta.hostedServices.every(text), where + 'hostedServices must be a list of texts')
+  const remote = pkg?.permissions?.remote ?? []
+  check((meta.hostedServices?.length > 0) === (remote.length > 0), where + 'hostedServices must be empty exactly when the package declares no remote use')
+  check(meta.cloudOff && CLOUD_OFF.includes(meta.cloudOff.works) && text(meta.cloudOff.note), where + 'cloudOff needs works (' + CLOUD_OFF.join(', ') + ') and a note')
+  if (pkg) check(meta.budget === budgetText(pkg.budget), where + 'budget must be ' + JSON.stringify(budgetText(pkg?.budget)) + ', as the package declares')
+}
+
 const catalog = []
 const rows = []
+const layoutRows = []
 for (const id of readdirSync('portals').sort()) {
   const dir = 'portals/' + id
   const meta = json(dir + '/portal.json')
@@ -88,23 +118,34 @@ for (const id of readdirSync('portals').sort()) {
     assert.equal(entry.name, meta.name)
     assert.equal(entry.version ?? null, meta.packageVersion)
     if (meta.definition === 'package/applet.json') {
-      checkPackage(dir + '/package/applet.json', id, true)
+      checkPortalFields(dir, meta, checkPackage(dir + '/package/applet.json', id, true))
       const editions = dir + '/package/editions'
       if (existsSync(editions)) for (const v of readdirSync(editions).sort()) checkPackage(editions + '/' + v + '/applet.json', id, false)
     } else {
       check(!existsSync(dir + '/package'), dir + ': a definition.json portal has no package folder')
+      checkPortalFields(dir, meta, null)
     }
   } else {
     assert(!existsSync(dir + '/package') && !existsSync(dir + '/definition.json'))
   }
-  catalog.push(meta)
+  catalog.push({ ...meta, installable: meta.type === 'package' })
   const path = dir + '/' + (meta.definition || 'portal.json')
-  rows.push('| [' + meta.name + '](' + path + ') | ' + id + ' | [' + meta.version + '](' + dir + '/CHANGELOG.md) | ' + (meta.packageVersion ?? 'Unversioned') + ' |')
+  const cell = s => String(s).replace(/\|/g, '\\|')
+  const head = '| [' + meta.name + '](' + path + ') | ' + id + ' | [' + meta.version + '](' + dir + '/CHANGELOG.md) | ' + (meta.packageVersion ?? 'Unversioned') + ' |'
+  if (meta.type === 'layout') layoutRows.push(head + ' ' + cell(meta.note ?? '') + ' |')
+  else rows.push(head + ' ' + cell(meta.runsOn?.clients?.length ? meta.runsOn.clients.join(', ') : 'None yet') + ' | ' +
+    cell((meta.hostedServices ?? []).join('; ') || 'None') + ' | ' + cell((meta.cloudOff?.works ?? '').replace(/^./, c => c.toUpperCase())) + '. ' + cell(meta.cloudOff?.note ?? '') + ' | ' + cell(meta.budget ?? '') + ' |')
 }
 assert(catalog.length > 0)
 const outputs = {
   'catalog.json': JSON.stringify(catalog, null, 2) + '\n',
-  'PORTALS.md': ['# Bridgit portals', '', '| Portal | ID | Portal version | Package version |', '|---|---|---|---|', ...rows, ''].join('\n')
+  'PORTALS.md': ['# Bridgit portals', '',
+    'Installable packages. "Runs on" lists the Bridgit 4.x clients that run the package today; the note in its `portal.json` says why when none does.',
+    '"Hosted services" are the calls the package declares. "Cloud off" is what its main function does without them.', '',
+    '| Portal | ID | Portal version | Package version | Runs on | Hosted services | Cloud off | Budget |',
+    '|---|---|---|---|---|---|---|---|', ...rows, '',
+    '## Layout entries', '', 'These are website layout entries, not installable packages.', '',
+    '| Entry | ID | Portal version | Version | What it is |', '|---|---|---|---|---|', ...layoutRows, ''].join('\n')
 }
 for (const [path, content] of Object.entries(outputs)) {
   if (process.argv.includes('--write')) writeFileSync(path, content)

@@ -2,78 +2,217 @@
   {
     "id": "a-sorta-fairytale-about-me",
     "name": "A Sorta Fairytale About Me",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "packageVersion": "1.3.1",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: it has its own card, and no 4.x client can show one."
+    },
+    "hostedServices": [
+      "Story model (GLM 5.3 Flash through OpenRouter)",
+      "Nearby Places and Air Quality (coordinates)",
+      "Narration (Cloudflare Aura 2)",
+      "Illustration (Azure GPT Image 2.5 Sunburst)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "The story, narration, picture and place context come from hosted services."
+    },
+    "budget": "$2 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "chef-helper",
     "name": "Chef’s Helper",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "packageVersion": "1.0.5",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+    },
+    "hostedServices": [
+      "Kitchen analysis (GLM 5.3 Flash through OpenRouter)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "Kitchen analysis is a hosted call."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "dog",
     "name": "Pet monitor",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "packageVersion": null,
-    "definition": "definition.json"
+    "definition": "definition.json",
+    "type": "layout",
+    "note": "Website layout entry for the earlier Pet monitor, not an installable package.",
+    "installable": false
   },
   {
     "id": "dog-monitor",
     "name": "Dog Monitor",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "packageVersion": "2.0.2",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+    },
+    "hostedServices": [
+      "Photo and sound checks (Clef)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "Photo and sound checks are hosted calls."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "doggy-portrait-maker",
     "name": "Doggy Portrait Maker",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "packageVersion": "1.0.2",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+    },
+    "hostedServices": [
+      "Dog-visible check on each tap (Clef)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "Each tap needs the hosted check."
+    },
+    "budget": "$0.50 a day, $5 a month",
+    "installable": true
   },
   {
     "id": "doorstep-greetings-packages",
     "name": "Doorstep Greetings & Packages",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "packageVersion": "1.1.0",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+    },
+    "hostedServices": [
+      "Package and visitor check when the picture changes (Clef)",
+      "Visitor photos on the portal page, kept 90 days, only with Keep visitor photos on (off by default)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "Telling a package or a visitor apart is a hosted check."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "event-registry",
     "name": "Event Registry",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "packageVersion": "1.0.0",
-    "definition": "definition.json"
+    "definition": "definition.json",
+    "type": "layout",
+    "note": "Website layout entry with no sections, not an installable package.",
+    "installable": false
   },
   {
     "id": "exercise-check",
     "name": "Exercise check",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "packageVersion": "1.2.3",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: it has its own card, and no 4.x client can show one."
+    },
+    "hostedServices": [
+      "Judge's second opinion (hosted text judgment, summary numbers only)",
+      "Optional private web portal (scores kept 30 days)"
+    ],
+    "cloudOff": {
+      "works": "partly",
+      "note": "Body tracking and the workout table are on the device; the judge's opinion and the web portal need the cloud."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "insurance-inventory",
     "name": "Insurance inventory",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "packageVersion": "3.0.5",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+    },
+    "hostedServices": [
+      "Appraisal (Gemini 3.8 Flash through OpenRouter)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "Appraisal is a hosted call. Saved photos and item records stay on the device."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "kitchen-cleanliness",
     "name": "Kitchen cleanliness monitor",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "packageVersion": "1.3.4",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: it has its own card, and no 4.x client can show one."
+    },
+    "hostedServices": [
+      "Cleanliness rating (Clef)",
+      "Finding items left out (Gemini 3.1 Flash-Lite through OpenRouter)",
+      "Optional private web portal (face photos, face fingerprints and sighting times, kept 30 days)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "The cleanliness rating is a hosted check."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   },
   {
     "id": "night-watchman-for-plants",
     "name": "Night Watchman for Plants",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "packageVersion": "1.1.0",
-    "definition": "package/applet.json"
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+    },
+    "hostedServices": [
+      "Plant and animal check (Clef)"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "Plant and animal checks are hosted calls."
+    },
+    "budget": "$1 a day, $10 a month",
+    "installable": true
   }
 ]

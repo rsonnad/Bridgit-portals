@@ -19,12 +19,16 @@ Edited by hand here: each `portal.json` and `CHANGELOG.md`, the two website layo
    `portals/<id>/CHANGELOG.md`.
 2. Run `node catalog.mjs --write`, then `node catalog.mjs` and `node --test tools/catalog.test.mjs portals/*/package/*.test.mjs`.
    The same checks run on every pull request (`.github/workflows/check.yml`).
-3. A new permission name must be added to `tools/permissions.json` with its kind and the public page that
+3. `portal.json` says, for a package, which Bridgit clients run it today (`runsOn`), the hosted services the
+   package declares (`hostedServices`), what its main function does with the cloud off (`cloudOff`) and its
+   `budget` (which must match the package). Write only what the code does today: an empty `runsOn.clients`
+   with a note is the honest answer until a client runs it. A layout entry has `type: layout` and a note.
+4. A new permission name must be added to `tools/permissions.json` with its kind and the public page that
    defines it.
-4. Every package carries a `ui.practices` record that passes Bridgit's published practice evaluator
+5. Every package carries a `ui.practices` record that passes Bridgit's published practice evaluator
    (https://bridgit.cc/learn/builder/applet-practices.md). An exception needs a reason, an alternative and
    acceptance checks in the package itself.
-5. After merge, a maintainer tags the release `portal/<id>/v<version>`.
+6. After merge, a maintainer tags the release `portal/<id>/v<version>`.
 
 ## The practice evaluator
 

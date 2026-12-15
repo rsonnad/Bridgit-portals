@@ -1,7 +1,21 @@
 {
   "id": "doorstep-greetings-packages",
   "name": "Doorstep Greetings & Packages",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packageVersion": "1.1.0",
-  "definition": "package/applet.json"
+  "definition": "package/applet.json",
+  "type": "package",
+  "runsOn": {
+    "clients": [],
+    "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+  },
+  "hostedServices": [
+    "Package and visitor check when the picture changes (Clef)",
+    "Visitor photos on the portal page, kept 90 days, only with Keep visitor photos on (off by default)"
+  ],
+  "cloudOff": {
+    "works": "no",
+    "note": "Telling a package or a visitor apart is a hosted check."
+  },
+  "budget": "$1 a day, $10 a month"
 }

@@ -76,3 +76,41 @@ test('the older edition stops being excused once it changes', () => {
   assert.equal(status, 1)
   assert.match(out, /editions\/1\.5\.0\/applet\.json: practices not met: GOV-001/)
 })
+
+const META = 'portals/chef-helper/portal.json'
+test('a budget that differs from the package fails', () => {
+  const { status, out } = run(dir => edit(dir, META, m => { m.budget = '$5 a day'; return m }))
+  assert.equal(status, 1)
+  assert.match(out, /budget must be "\$1 a day, \$10 a month"/)
+})
+
+test('missing runsOn, hostedServices or cloudOff fails', () => {
+  const { status, out } = run(dir => edit(dir, META, m => { delete m.runsOn; m.hostedServices = []; m.cloudOff = { works: 'maybe' }; return m }))
+  assert.equal(status, 1)
+  assert.match(out, /runsOn needs clients/)
+  assert.match(out, /hostedServices must be empty exactly when/)
+  assert.match(out, /cloudOff needs works/)
+})
+
+test('a layout entry marked as a package fails', () => {
+  const { status, out } = run(dir => edit(dir, 'portals/dog/portal.json', m => { m.type = 'package'; return m }))
+  assert.equal(status, 1)
+  assert.match(out, /type package goes with definition package\/applet\.json/)
+})
+
+test('a client that is not a known id, or listed twice, fails', () => {
+  const { status, out } = run(dir => edit(dir, META, m => { m.runsOn.clients = ['android', 'android', 'toaster']; return m }))
+  assert.equal(status, 1)
+  assert.match(out, /runsOn needs clients/)
+})
+
+test('the layout entries are listed apart and not installable', () => {
+  const portals = readFileSync(join(repo, 'PORTALS.md'), 'utf8')
+  const catalog = JSON.parse(readFileSync(join(repo, 'catalog.json'), 'utf8'))
+  const [packages, layouts] = portals.split('## Layout entries')
+  for (const id of ['dog', 'event-registry']) {
+    assert(!packages.includes('| ' + id + ' |') && layouts.includes('| ' + id + ' |'), id)
+    assert.equal(catalog.find(p => p.id === id).installable, false)
+  }
+  assert.equal(catalog.filter(p => p.installable).length, 9)
+})
