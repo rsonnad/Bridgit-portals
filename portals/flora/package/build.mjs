@@ -54,9 +54,9 @@ const tables = [
     added_by_name: text('Added by'), taken_at: time('Taken'), is_current: { type: 'boolean', label: 'Current' }, note: text('Note'), created_at: time('Recorded') } },
   { id: 'flora_care_log', label: 'Care log', keep_days: 3650, max_rows: 10000, columns: {
     uid, flora_id: plantRef,
-    action: { type: 'choice', label: 'Action', options: ['note', 'problem', 'photo', 'watered', 'moved', 'checked', 'treated', 'camera_check', 'reassess_requested', 'prescription', 'identified', 'light_note', 'settings'] },
+    action: { type: 'choice', label: 'Action', options: ['note', 'problem', 'photo', 'watered', 'moved', 'checked', 'treated', 'camera_check', 'reassess_requested', 'prescription', 'ongoing_care', 'general_notes', 'identified', 'light_note', 'settings', 'selected'] },
     note: text('Note'), problem_flag: { type: 'boolean', label: 'Problem' }, photo_url: { type: 'photo', label: 'Photo' },
-    details: { type: 'json', label: 'Details', description: 'Prescription text and the previous one, photo-check findings, identification, settings. No images.' },
+    details: { type: 'json', label: 'Details', description: 'Ongoing care / General notes text and the previous one, photo-check findings, identification, settings, the room of a selected plant. No images.' },
     created_by: text('By'), created_at: time('When') } },
   { id: 'flora_location_history', label: 'Moves', keep_days: 3650, max_rows: 2000, columns: {
     uid, flora_id: plantRef, from_space_id: text('From'), to_space_id: text('To'), moved_by: text('By'), note: text('Note'), moved_at: time('When') } }
@@ -68,7 +68,7 @@ const pkg = {
   version: VERSION,
   kind: 'applet',
   name: 'Flora — Plant Care',
-  summary: 'Look after the houseplants while you walk around: a photo and a note, in seconds, one-handed. Each plant gets a Prescription for Care that is reassessed from every new photo, a timelapse of its photos, and a Learn More page. Every note, symptom, photo, watering and move is kept as an append-only record.',
+  summary: 'Look after the houseplants while you walk around: a photo and a note, in seconds, one-handed. Each plant gets Ongoing care that is reassessed from every new photo and General notes for its species, a last-watered date from recorded waterings, a timelapse of its photos, and a Learn More page. Every note, symptom, photo, watering and move is kept as an append-only record.',
   runtime: { adapter: 'bridgit.package.v1', applet_key: 'flora', supports_dynamic_execution: false },
   config_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
   defaults: {},

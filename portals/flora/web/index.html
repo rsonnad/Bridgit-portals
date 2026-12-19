@@ -43,10 +43,12 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .pill.watch{background:#fff3cd;color:var(--warn)}.pill.problem{background:#fbe0dc;color:var(--bad)}
 .headline{margin:-6px 0 0;font-style:italic;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rx{background:var(--g2);border:1px solid #d3e0c2;border-radius:10px;padding:10px;font-size:15px}
-.rx p{margin:4px 0 0}.rxpending{color:var(--warn);font-weight:600}.rxpending:empty{display:none}
+.rx p{margin:4px 0 0}.rx section+section{margin-top:10px;padding-top:10px;border-top:1px solid #d3e0c2}
+.gnhead{display:flex;align-items:center;justify-content:space-between}.gnedit{min-height:36px;padding:0 12px;font-size:14px}
+.gnbox textarea{width:100%;font-size:16px;margin-top:6px}.lastwater{font-weight:600}
+.wcheck{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px;font-size:16px;white-space:nowrap}.wcheck input{width:24px;height:24px}.rxpending{color:var(--warn);font-weight:600}.rxpending:empty{display:none}
 .notebox{background:#fffbe8;border:1px solid #eadf9a;border-radius:10px;padding:8px;display:grid;gap:8px}
 .notebox .row button{flex:1}
-.water{background:#e6f1fa;color:#164a6e;border:1px solid #b9d5ea}
 .wmeta{font-size:13px;color:var(--mut)}
 .sym{border-top:1px solid #e3e8de;padding-top:10px;display:grid;gap:8px}
 .sym ul,details ul{margin:0;padding-left:18px;font-size:15px}.sym li,details li{margin:3px 0}
@@ -90,7 +92,7 @@ details[open]{display:grid;gap:10px}
   <h2>Care notes</h2>
   <select id="qnPlant" aria-label="Which plant"></select>
   <textarea id="qnText" rows="2" aria-label="Describe all nurturing actions"></textarea>
-  <div class="row"><button type="button" id="qnSave" disabled>Save</button><button type="button" id="qnPhoto" class="photo">📷 Photo</button></div>
+  <div class="row"><label class="wcheck"><input type="checkbox" id="qnWatered"> 💧 Watered</label><button type="button" id="qnSave" disabled>Save</button><button type="button" id="qnPhoto" class="photo">📷 Photo</button></div>
   <div id="qnStatus" class="st" role="status"></div>
 </section>
 <button type="button" id="stateCta" class="cta">📷 Add Photo of Current Plant State</button>
@@ -107,13 +109,14 @@ details[open]{display:grid;gap:10px}
 <div id="lm" class="overlay" hidden role="dialog" aria-label="Learn More"><div class="lmwrap"><div class="lmtop"><button type="button" id="lmClose" class="close" aria-label="Close">✕</button></div><div id="lmBody"></div></div></div>
 <div id="tl" hidden role="dialog" aria-label="Timelapse"><button type="button" id="tlClose" aria-label="Close">✕</button><div id="tlStage"></div><div id="tlCap"></div><div id="tlDots"></div></div>
 <script>
-var SEED={"format":"flora-seed/1","note":"12 plants photographed by Amber Coleman at Alpaca Playhouse, 2026-12-13. Identifications are tentative, from the photos.","plants":[{"id":"8c2166b5-be1a-55f5-8f8f-a05d370b203a","source_photo":"2665.jpg","photo_url":"img/2665.jpg","name":"Golden pothos","species":"Epipremnum aureum","headline":"Money Grows on This Vine","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Water when the top inch of soil is dry, about weekly. Feed monthly in spring/summer. Trim long vines to keep it full; cuttings root in water.","diagram":"vine","symptoms":[{"note":"A few yellowing leaves — check watering (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Alismatales","family":"Araceae","genus":"Epipremnum","species":"Epipremnum aureum"},"origin":"Mo'orea, French Polynesia; now naturalized across the tropics","facts":["In the wild it climbs tree trunks and its leaves can pass 2 feet long; indoor vines stay juvenile and small-leaved.","Across South Asia it is called the money plant and kept for luck.","Cuttings root in plain water in a week or two, which is why it is shared hand to hand."],"threats":["Root rot from soggy soil, the number one killer.","Mealybugs hiding where leaf meets stem.","Gold variegation fades to plain green in low light."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"ff1366f5-f2f4-5205-9515-94714d7a2473","source_photo":"2666.jpg","photo_url":"img/2666.jpg","name":"Money tree","species":"Pachira aquatica","headline":"Five leaflets, five elements, one lucky braid","space_id":null,"light_note":"","water_frequency":"every_2_weeks","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light, rotate weekly. Water every 1–2 weeks, let the top half of the soil dry. Well-draining pot, empty the saucer. Mist or group with other plants for humidity.","diagram":"money_tree","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Malvales","family":"Malvaceae","genus":"Pachira","species":"Pachira aquatica (most sold plants are the near-identical P. glabra)"},"origin":"Freshwater swamps and riverbanks of southern Mexico, Central and northern South America","facts":["The braided trunk is not natural: growers weave young stems together and the braid keeps growing as one.","In East Asian feng shui it is the classic money tree; a leaf with five leaflets is said to balance the five elements.","In the wild it reaches about 60 feet and bears large pods with edible, chestnut-like seeds."],"threats":["Overwatering rots the trunk from the inside; it can look fine while it is already failing.","Leaf drop after a move or a cold draft.","Spider mites in dry indoor air."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"35c391f5-b80c-5bb4-83d0-99b5fc628512","source_photo":"2667.jpg","photo_url":"img/2667.jpg","name":"Curly spider plant","species":"Chlorophytum comosum 'Bonnie'","headline":"Corkscrew leaves, free babies, fresher air","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Keep lightly moist, water about weekly. Brown tips usually mean dry air or tap-water salts — use filtered/rain water and mist. Hang or elevate so the curls can trail.","diagram":"spider","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Asparagales","family":"Asparagaceae","genus":"Chlorophytum","species":"Chlorophytum comosum 'Bonnie'"},"origin":"Tropical and southern Africa","facts":["The plantlets dangling on long runners are complete baby plants; root one and it is a new spider plant.","NASA's 1989 clean-air study featured it for pulling formaldehyde from sealed chambers (a real room needs far more plants).","The 'Bonnie' form was selected for its corkscrew leaves; the babies curl too."],"threats":["Brown leaf tips from fluoride and salts in tap water; rain or filtered water helps.","Root rot if the thick, fleshy roots sit wet.","Cats love chewing the leaves (non-toxic, but the plant loses)."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"6d070d92-bb60-5113-a082-702b03ca621f","source_photo":"2668.jpg","photo_url":"img/2668.jpg","name":"Bromeliad","species":"Guzmania","headline":"A Crown of Color With a Frog-Sized Cup","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Keep the central cup filled with fresh water, change it weekly. Water the soil sparingly, never soggy. The flower lasts months; after it fades, keep the plant for its pups.","diagram":"bromeliad","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Poales","family":"Bromeliaceae","genus":"Guzmania","species":"Guzmania lingulata (tentative)"},"origin":"Rainforests of Central America, the Caribbean and northern South America","facts":["The bright 'flower' is a crown of colored leaves called bracts; the true flowers are small and tucked inside.","In the wild it perches on tree branches and drinks from a central cup that can shelter tiny frogs.","After blooming the mother plant slowly declines, but first makes pups around her base."],"threats":["Crown rot if water in the cup goes stale; refresh it weekly.","Fertilizer and hard-water salts burning the cup.","Scale insects on the undersides of leaves."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"78973e7c-ff13-5a7c-8169-f90fecdb2efe","source_photo":"2669.jpg","photo_url":"img/2669.jpg","name":"Christmas cactus","species":"Schlumbergera","headline":"Stems in disguise, blooming on night shifts","space_id":null,"light_note":"","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Water when the top inch is dry. A pink bud is forming — do not move the plant while it is budding, buds drop with changes. Cool nights and long, uninterrupted dark in fall trigger blooms.","diagram":"cactus_segments","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Caryophyllales","family":"Cactaceae","genus":"Schlumbergera","species":"Schlumbergera (likely S. truncata, sold as Christmas cactus)"},"origin":"Coastal mountain forests of southeastern Brazil, growing on trees and rocks","facts":["It has no true leaves: the flat green segments are stem pieces, called cladodes.","Flowering is triggered by long nights, 12+ hours of unbroken darkness for several weeks in fall.","Wild plants are pollinated by hummingbirds, which is why the flowers hang and flare."],"threats":["Bud drop if the plant is moved, turned or warmed while buds are set.","Overwatering rots the segments at the base.","Too much light or warmth in fall gives new segments instead of flowers."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"e8802b8d-04f4-587e-b56d-6bd4470f96db","source_photo":"2670.jpg","photo_url":"img/2670.jpg","name":"Calathea","species":"Calathea / prayer plant","headline":"Folds Its Hands for a Purple Goodnight","space_id":null,"light_note":"","water_frequency":"every_2_3_days","health_status":"unknown","problem_notes":null,"prescription":"Medium to bright indirect light, never direct sun. Keep evenly moist with filtered or rain water, never let it dry out. High humidity — mist or stand on a pebble tray. Leaves fold up at night, that is normal.","diagram":"calathea","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Zingiberales","family":"Marantaceae","genus":"Goeppertia (formerly Calathea)","species":"Goeppertia sp. (tentative)"},"origin":"Forest floors of tropical Central and South America","facts":["Its leaves rise and fold at night and lower again at dawn, moved by a hinge (pulvinus) at the leaf base.","Leaf undersides are often purple, flashing color each evening as the leaves lift.","In 2012 most calatheas were moved to the genus Goeppertia; shops still sell them as calathea."],"threats":["Crispy leaf edges from low humidity and tap-water salts.","Spider mites in the dry air of heated rooms.","Direct sun bleaches the pattern."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"3d279e77-21d0-51ce-9d76-4d65c44f97c9","source_photo":"2671.jpg","photo_url":"img/2671.jpg","name":"Palm","species":"Areca / parlor palm","headline":"One tip per stem, no second chances","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"Floor plant near living-room windows","water_frequency":"weekly","health_status":"watch","problem_notes":"One frond yellowing","prescription":"Bright indirect light. Water about weekly, keep lightly moist, drain well. Mist fronds and check the undersides for spider mites. Remove only fully yellow fronds.","diagram":"palm","symptoms":[{"note":"One frond yellowing (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Arecales","family":"Arecaceae","genus":"Dypsis or Chamaedorea (tentative)","species":"Areca palm (D. lutescens) or parlor palm (C. elegans)"},"origin":"Madagascar (areca) or the rainforests of southern Mexico and Guatemala (parlor)","facts":["Each palm stem grows from one tip at the top and cannot branch; if that tip dies, the stem dies.","Old fronds yellow one at a time as the palm feeds new growth; a single yellow frond is normal housekeeping.","Palm stems have no growth rings; they thicken little once grown."],"threats":["Spider mites under the fronds, the most common indoor palm pest.","Brown tips from dry air and uneven watering.","A pot too large keeps the soil wet and rots the roots."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"9dcb9408-9915-51bd-999a-6b850487b0e4","source_photo":"2672.jpg","photo_url":"img/2672.jpg","name":"Norfolk Island pine","species":"Araucaria heterophylla","headline":"Count the tiers, count the years","space_id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","light_note":"On the dining table, near windows","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"prescription":"Bright light, a few hours of gentle sun. Water when the top inch is dry, never let it go fully dry. High humidity — dry indoor air drops needles. Take the ornaments off after the holidays and rotate weekly.","diagram":"araucaria","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Pinales (Araucariales)","family":"Araucariaceae","genus":"Araucaria","species":"Araucaria heterophylla"},"origin":"Norfolk Island, a speck in the South Pacific between New Zealand and New Caledonia","facts":["It is not a true pine; its family is an ancient conifer line that flourished with the dinosaurs.","Captain Cook hoped its tall, straight trunks would make ship masts; the wood proved too weak.","Branches grow in tidy tiers, roughly one whorl a year, so you can estimate its age."],"threats":["Branch and needle drop from dry indoor air; lost lower branches do not regrow.","Root rot from wet feet.","Losing the top shoot spoils the symmetrical shape for good."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"38e28fc3-0a21-53f9-b7e3-444a89a7eca8","source_photo":"2673.jpg","photo_url":"img/2673.jpg","name":"Monstera","species":"Monstera deliciosa","headline":"It grows on you, holes and all","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the floor right by the living-room window","water_frequency":"every_2_weeks","health_status":"unknown","problem_notes":null,"prescription":"Bright indirect light. Water every 1–2 weeks, let the top 2 inches dry. Give it a pole or support to climb. Wipe the leaves monthly so they can take in light.","diagram":"monstera","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Alismatales","family":"Araceae","genus":"Monstera","species":"Monstera deliciosa"},"origin":"Rainforests of southern Mexico to Panama","facts":["The holes (fenestrations) may let light reach lower leaves and let wind pass through.","Young leaves are solid hearts; splits and holes appear as the plant matures and climbs.","'Deliciosa' is its fruit, which tastes of pineapple and banana but is irritating until fully ripe."],"threats":["Root rot from big pots and wet soil.","Thrips, which leave silvery scars on the big leaves.","Small, hole-less leaves when light is too low."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"ed40509c-5740-54a2-bff9-af429c052dc6","source_photo":"2674.jpg","photo_url":"img/2674.jpg","name":"Rubber plant","species":"Ficus elastica","headline":"Red Carpet Arrival for Every New Leaf","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the living-room windowsill, direct sun","water_frequency":"every_2_weeks","health_status":"problem","problem_notes":"Leaves drooping, soil looks dry, fallen leaves in the pot","prescription":"Bright indirect light. Water every 1–2 weeks, let the soil mostly dry between waterings. Wipe leaves clean. Drooping leaves usually mean thirst — check the soil before anything else.","diagram":"ficus","symptoms":[{"note":"Leaves drooping, soil looks dry, fallen leaves in the pot (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Rosales","family":"Moraceae","genus":"Ficus","species":"Ficus elastica"},"origin":"Northeast India, Nepal, Myanmar and Indonesia","facts":["Its milky latex was once tapped for rubber, before the Pará rubber tree took over.","Each new leaf unfurls from a red sheath (a stipule) that falls away.","In the wild it can start life high on another tree and send aerial roots down to the ground."],"threats":["Leaf drop after moves or cold drafts.","Overwatering yellows lower leaves; underwatering droops the whole plant.","Dust on the broad leaves cuts the light they get."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"f92174b2-9e0d-5815-b4e3-13e9f4fb6318","source_photo":"2675.jpg","photo_url":"img/2675.jpg","name":"Succulents — tray","species":"Mixed succulents","headline":"Sunscreen, spirals, and babies from a single leaf","space_id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","light_note":"On the dining table, bright room","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"prescription":"Brightest light available, direct sun is fine. Water sparingly, every 2–3 weeks, and only when fully dry. Drainage is essential — never leave them sitting in water.","diagram":"rosette","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Saxifragales","family":"Crassulaceae","genus":"Echeveria and relatives","species":"Mixed succulents"},"origin":"Semi-desert highlands of Mexico, Central America and the northern Andes","facts":["The powdery coating on the leaves (farina) shields them from sun and water; rubbed off, it does not grow back.","A single fallen leaf can root and grow a new rosette.","Rosette leaves are arranged in Fibonacci spirals, like pinecones and sunflower heads."],"threats":["Overwatering: rot spreads from the stem and a rosette can collapse in days.","Mealybugs wedged deep between the leaves.","Stretching into pale stalks (etiolation) when light is too weak."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"b35e1d82-ac7b-5393-bbfc-144e26f81d2a","source_photo":"2676.jpg","photo_url":"img/2676.jpg","name":"Succulents — pencil cactus mix","species":"Mixed succulents / Euphorbia tirucalli","headline":"Not your average stick in the mud","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the living-room glass coffee table, bright","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"prescription":"Bright direct light. Water sparingly, every 2–3 weeks, less in winter. Handle the pencil cactus with gloves — its milky sap irritates skin. Keep in a free-draining pot.","diagram":"pencil","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Malpighiales","family":"Euphorbiaceae","genus":"Euphorbia","species":"Euphorbia tirucalli, with mixed succulents"},"origin":"Eastern and southern Africa; long naturalized in India","facts":["It is not a cactus but a euphorbia, full of milky latex that irritates skin and eyes.","In Africa it is planted as a living fence; cuttings pushed into dry ground take root.","In the ground it can grow into a 30-foot tree; in a pot it stays a green sculpture."],"threats":["The caustic sap; handle with gloves and keep it away from eyes.","Rot from winter watering; it wants to be nearly dry in cool months.","Cold damage below about 50°F (10°C)."],"headline_model":"z-ai/glm-5.3-flash"}]};
+var SEED={"format":"flora-seed/1","note":"12 plants photographed by Amber Coleman at Alpaca Playhouse, 2026-12-13. Identifications are tentative, from the photos. Care plan: general_notes (species care, changes only on manual edit or re-identification) and ongoing_care (what to do now, from the latest photo; reassessed on every new photo) — migrated 2026-12-18 from the single prescription field.","plants":[{"id":"8c2166b5-be1a-55f5-8f8f-a05d370b203a","source_photo":"2665.jpg","photo_url":"img/2665.jpg","name":"Golden pothos","species":"Epipremnum aureum","headline":"Money Grows on This Vine","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"general_notes":"Bright indirect light. Water when the top inch of soil is dry, about weekly. Feed monthly in spring/summer. Trim long vines to keep it full; cuttings root in water.","ongoing_care":"Latest photo (Dec 13) shows a few yellowing leaves: feel the soil before watering and water only once the top inch is dry; pinch off fully yellow leaves.","diagram":"vine","symptoms":[{"note":"A few yellowing leaves — check watering (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Alismatales","family":"Araceae","genus":"Epipremnum","species":"Epipremnum aureum"},"origin":"Mo'orea, French Polynesia; now naturalized across the tropics","facts":["In the wild it climbs tree trunks and its leaves can pass 2 feet long; indoor vines stay juvenile and small-leaved.","Across South Asia it is called the money plant and kept for luck.","Cuttings root in plain water in a week or two, which is why it is shared hand to hand."],"threats":["Root rot from soggy soil, the number one killer.","Mealybugs hiding where leaf meets stem.","Gold variegation fades to plain green in low light."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"ff1366f5-f2f4-5205-9515-94714d7a2473","source_photo":"2666.jpg","photo_url":"img/2666.jpg","name":"Money tree","species":"Pachira aquatica","headline":"Five leaflets, five elements, one lucky braid","space_id":null,"light_note":"","water_frequency":"every_2_weeks","health_status":"unknown","problem_notes":null,"general_notes":"Bright indirect light, rotate weekly. Water every 1–2 weeks, let the top half of the soil dry. Well-draining pot, empty the saucer. Mist or group with other plants for humidity.","ongoing_care":"Latest photo (Dec 13) shows no visible problems: keep to the general routine — check the saucer is empty and give it a quarter turn.","diagram":"money_tree","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Malvales","family":"Malvaceae","genus":"Pachira","species":"Pachira aquatica (most sold plants are the near-identical P. glabra)"},"origin":"Freshwater swamps and riverbanks of southern Mexico, Central and northern South America","facts":["The braided trunk is not natural: growers weave young stems together and the braid keeps growing as one.","In East Asian feng shui it is the classic money tree; a leaf with five leaflets is said to balance the five elements.","In the wild it reaches about 60 feet and bears large pods with edible, chestnut-like seeds."],"threats":["Overwatering rots the trunk from the inside; it can look fine while it is already failing.","Leaf drop after a move or a cold draft.","Spider mites in dry indoor air."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"35c391f5-b80c-5bb4-83d0-99b5fc628512","source_photo":"2667.jpg","photo_url":"img/2667.jpg","name":"Curly spider plant","species":"Chlorophytum comosum 'Bonnie'","headline":"Corkscrew leaves, free babies, fresher air","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"general_notes":"Bright indirect light. Keep lightly moist, water about weekly. Brown tips usually mean dry air or tap-water salts — use filtered/rain water and mist. Hang or elevate so the curls can trail.","ongoing_care":"Latest photo (Dec 13) shows no visible problems: keep to the general routine and watch the leaf tips for browning.","diagram":"spider","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Asparagales","family":"Asparagaceae","genus":"Chlorophytum","species":"Chlorophytum comosum 'Bonnie'"},"origin":"Tropical and southern Africa","facts":["The plantlets dangling on long runners are complete baby plants; root one and it is a new spider plant.","NASA's 1989 clean-air study featured it for pulling formaldehyde from sealed chambers (a real room needs far more plants).","The 'Bonnie' form was selected for its corkscrew leaves; the babies curl too."],"threats":["Brown leaf tips from fluoride and salts in tap water; rain or filtered water helps.","Root rot if the thick, fleshy roots sit wet.","Cats love chewing the leaves (non-toxic, but the plant loses)."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"6d070d92-bb60-5113-a082-702b03ca621f","source_photo":"2668.jpg","photo_url":"img/2668.jpg","name":"Bromeliad","species":"Guzmania","headline":"A Crown of Color With a Frog-Sized Cup","space_id":null,"light_note":"","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"general_notes":"Bright indirect light. Keep the central cup filled with fresh water, change it weekly. Water the soil sparingly, never soggy. The flower lasts months; after it fades, keep the plant for its pups.","ongoing_care":"Latest photo (Dec 13) shows it in flower with no visible problems: check the central cup has fresh water today.","diagram":"bromeliad","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Poales","family":"Bromeliaceae","genus":"Guzmania","species":"Guzmania lingulata (tentative)"},"origin":"Rainforests of Central America, the Caribbean and northern South America","facts":["The bright 'flower' is a crown of colored leaves called bracts; the true flowers are small and tucked inside.","In the wild it perches on tree branches and drinks from a central cup that can shelter tiny frogs.","After blooming the mother plant slowly declines, but first makes pups around her base."],"threats":["Crown rot if water in the cup goes stale; refresh it weekly.","Fertilizer and hard-water salts burning the cup.","Scale insects on the undersides of leaves."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"78973e7c-ff13-5a7c-8169-f90fecdb2efe","source_photo":"2669.jpg","photo_url":"img/2669.jpg","name":"Christmas cactus","species":"Schlumbergera","headline":"Stems in disguise, blooming on night shifts","space_id":null,"light_note":"","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"general_notes":"Bright indirect light. Water when the top inch is dry. Cool nights and long, uninterrupted dark in fall trigger blooms.","ongoing_care":"Latest photo (Dec 13) shows a pink bud forming: do not move the plant while it is budding — buds drop with changes.","diagram":"cactus_segments","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Caryophyllales","family":"Cactaceae","genus":"Schlumbergera","species":"Schlumbergera (likely S. truncata, sold as Christmas cactus)"},"origin":"Coastal mountain forests of southeastern Brazil, growing on trees and rocks","facts":["It has no true leaves: the flat green segments are stem pieces, called cladodes.","Flowering is triggered by long nights, 12+ hours of unbroken darkness for several weeks in fall.","Wild plants are pollinated by hummingbirds, which is why the flowers hang and flare."],"threats":["Bud drop if the plant is moved, turned or warmed while buds are set.","Overwatering rots the segments at the base.","Too much light or warmth in fall gives new segments instead of flowers."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"e8802b8d-04f4-587e-b56d-6bd4470f96db","source_photo":"2670.jpg","photo_url":"img/2670.jpg","name":"Calathea","species":"Calathea / prayer plant","headline":"Folds Its Hands for a Purple Goodnight","space_id":null,"light_note":"","water_frequency":"every_2_3_days","health_status":"unknown","problem_notes":null,"general_notes":"Medium to bright indirect light, never direct sun. Keep evenly moist with filtered or rain water, never let it dry out. High humidity — mist or stand on a pebble tray. Leaves fold up at night, that is normal.","ongoing_care":"Latest photo (Dec 13) shows no visible problems: keep the soil evenly moist and mist it.","diagram":"calathea","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Zingiberales","family":"Marantaceae","genus":"Goeppertia (formerly Calathea)","species":"Goeppertia sp. (tentative)"},"origin":"Forest floors of tropical Central and South America","facts":["Its leaves rise and fold at night and lower again at dawn, moved by a hinge (pulvinus) at the leaf base.","Leaf undersides are often purple, flashing color each evening as the leaves lift.","In 2012 most calatheas were moved to the genus Goeppertia; shops still sell them as calathea."],"threats":["Crispy leaf edges from low humidity and tap-water salts.","Spider mites in the dry air of heated rooms.","Direct sun bleaches the pattern."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"3d279e77-21d0-51ce-9d76-4d65c44f97c9","source_photo":"2671.jpg","photo_url":"img/2671.jpg","name":"Palm","species":"Areca / parlor palm","headline":"One tip per stem, no second chances","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"Floor plant near living-room windows","water_frequency":"weekly","health_status":"watch","problem_notes":"One frond yellowing","general_notes":"Bright indirect light. Water about weekly, keep lightly moist, drain well. Mist fronds and check the undersides for spider mites. Remove only fully yellow fronds.","ongoing_care":"Latest photo (Dec 13) shows one frond yellowing: check the frond undersides for spider mites now, and cut that frond off only once it is fully yellow.","diagram":"palm","symptoms":[{"note":"One frond yellowing (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Arecales","family":"Arecaceae","genus":"Dypsis or Chamaedorea (tentative)","species":"Areca palm (D. lutescens) or parlor palm (C. elegans)"},"origin":"Madagascar (areca) or the rainforests of southern Mexico and Guatemala (parlor)","facts":["Each palm stem grows from one tip at the top and cannot branch; if that tip dies, the stem dies.","Old fronds yellow one at a time as the palm feeds new growth; a single yellow frond is normal housekeeping.","Palm stems have no growth rings; they thicken little once grown."],"threats":["Spider mites under the fronds, the most common indoor palm pest.","Brown tips from dry air and uneven watering.","A pot too large keeps the soil wet and rots the roots."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"9dcb9408-9915-51bd-999a-6b850487b0e4","source_photo":"2672.jpg","photo_url":"img/2672.jpg","name":"Norfolk Island pine","species":"Araucaria heterophylla","headline":"Count the tiers, count the years","space_id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","light_note":"On the dining table, near windows","water_frequency":"weekly","health_status":"unknown","problem_notes":null,"general_notes":"Bright light, a few hours of gentle sun. Water when the top inch is dry, never let it go fully dry. High humidity — dry indoor air drops needles. Rotate weekly.","ongoing_care":"Latest photo (Dec 13) shows it decorated with ornaments: take them off after the holidays so the tiers can spring back.","diagram":"araucaria","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Pinales (Araucariales)","family":"Araucariaceae","genus":"Araucaria","species":"Araucaria heterophylla"},"origin":"Norfolk Island, a speck in the South Pacific between New Zealand and New Caledonia","facts":["It is not a true pine; its family is an ancient conifer line that flourished with the dinosaurs.","Captain Cook hoped its tall, straight trunks would make ship masts; the wood proved too weak.","Branches grow in tidy tiers, roughly one whorl a year, so you can estimate its age."],"threats":["Branch and needle drop from dry indoor air; lost lower branches do not regrow.","Root rot from wet feet.","Losing the top shoot spoils the symmetrical shape for good."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"38e28fc3-0a21-53f9-b7e3-444a89a7eca8","source_photo":"2673.jpg","photo_url":"img/2673.jpg","name":"Monstera","species":"Monstera deliciosa","headline":"It grows on you, holes and all","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the floor right by the living-room window","water_frequency":"every_2_weeks","health_status":"unknown","problem_notes":null,"general_notes":"Bright indirect light. Water every 1–2 weeks, let the top 2 inches dry. Give it a pole or support to climb. Wipe the leaves monthly so they can take in light.","ongoing_care":"Latest photo (Dec 13) shows no visible problems: keep to the general routine — check it has a support to climb as it grows.","diagram":"monstera","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Alismatales","family":"Araceae","genus":"Monstera","species":"Monstera deliciosa"},"origin":"Rainforests of southern Mexico to Panama","facts":["The holes (fenestrations) may let light reach lower leaves and let wind pass through.","Young leaves are solid hearts; splits and holes appear as the plant matures and climbs.","'Deliciosa' is its fruit, which tastes of pineapple and banana but is irritating until fully ripe."],"threats":["Root rot from big pots and wet soil.","Thrips, which leave silvery scars on the big leaves.","Small, hole-less leaves when light is too low."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"ed40509c-5740-54a2-bff9-af429c052dc6","source_photo":"2674.jpg","photo_url":"img/2674.jpg","name":"Rubber plant","species":"Ficus elastica","headline":"Red Carpet Arrival for Every New Leaf","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the living-room windowsill, direct sun","water_frequency":"every_2_weeks","health_status":"problem","problem_notes":"Leaves drooping, soil looks dry, fallen leaves in the pot","general_notes":"Bright indirect light. Water every 1–2 weeks, let the soil mostly dry between waterings. Wipe leaves clean.","ongoing_care":"Latest photo (Dec 13) shows drooping leaves, dry-looking soil and fallen leaves in the pot: feel the soil now — if dry, water deeply and let it drain; clear the fallen leaves.","diagram":"ficus","symptoms":[{"note":"Leaves drooping, soil looks dry, fallen leaves in the pot (photo, Dec 2026)","at":"2026-12-13T12:00:00-06:00"}],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Rosales","family":"Moraceae","genus":"Ficus","species":"Ficus elastica"},"origin":"Northeast India, Nepal, Myanmar and Indonesia","facts":["Its milky latex was once tapped for rubber, before the Pará rubber tree took over.","Each new leaf unfurls from a red sheath (a stipule) that falls away.","In the wild it can start life high on another tree and send aerial roots down to the ground."],"threats":["Leaf drop after moves or cold drafts.","Overwatering yellows lower leaves; underwatering droops the whole plant.","Dust on the broad leaves cuts the light they get."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"f92174b2-9e0d-5815-b4e3-13e9f4fb6318","source_photo":"2675.jpg","photo_url":"img/2675.jpg","name":"Succulents — tray","species":"Mixed succulents","headline":"Sunscreen, spirals, and babies from a single leaf","space_id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","light_note":"On the dining table, bright room","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"general_notes":"Brightest light available, direct sun is fine. Water sparingly, every 2–3 weeks, and only when fully dry. Drainage is essential — never leave them sitting in water.","ongoing_care":"Latest photo (Dec 13) shows no visible problems: no action needed now — water only once the soil is fully dry.","diagram":"rosette","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Saxifragales","family":"Crassulaceae","genus":"Echeveria and relatives","species":"Mixed succulents"},"origin":"Semi-desert highlands of Mexico, Central America and the northern Andes","facts":["The powdery coating on the leaves (farina) shields them from sun and water; rubbed off, it does not grow back.","A single fallen leaf can root and grow a new rosette.","Rosette leaves are arranged in Fibonacci spirals, like pinecones and sunflower heads."],"threats":["Overwatering: rot spreads from the stem and a rosette can collapse in days.","Mealybugs wedged deep between the leaves.","Stretching into pale stalks (etiolation) when light is too weak."],"headline_model":"z-ai/glm-5.3-flash"},{"id":"b35e1d82-ac7b-5393-bbfc-144e26f81d2a","source_photo":"2676.jpg","photo_url":"img/2676.jpg","name":"Succulents — pencil cactus mix","species":"Mixed succulents / Euphorbia tirucalli","headline":"Not your average stick in the mud","space_id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","light_note":"On the living-room glass coffee table, bright","water_frequency":"when_dry","health_status":"unknown","problem_notes":null,"general_notes":"Bright direct light. Water sparingly, every 2–3 weeks, less in winter. Handle the pencil cactus with gloves — its milky sap irritates skin. Keep in a free-draining pot.","ongoing_care":"Latest photo (Dec 13) shows no visible problems: no action needed now — it is winter, so water even less often.","diagram":"pencil","symptoms":[],"photographed_by":"Amber Coleman","photographed_at":"2026-12-13T12:00:00-06:00","classification":{"kingdom":"Plantae","order":"Malpighiales","family":"Euphorbiaceae","genus":"Euphorbia","species":"Euphorbia tirucalli, with mixed succulents"},"origin":"Eastern and southern Africa; long naturalized in India","facts":["It is not a cactus but a euphorbia, full of milky latex that irritates skin and eyes.","In Africa it is planted as a living fence; cuttings pushed into dry ground take root.","In the ground it can grow into a 30-foot tree; in a pot it stays a green sculpture."],"threats":["The caustic sap; handle with gloves and keep it away from eyes.","Rot from winter watering; it wants to be nearly dry in cool months.","Cold damage below about 50°F (10°C)."],"headline_model":"z-ai/glm-5.3-flash"}]};
 var SPACES={"format":"flora-spaces/1","source":"AlpacApps spaces table (gateway resource spaces), 2026-12-13","first":["Dining Room","Living Room","Kitchen","Master Pasture Suite","Master Bathroom","Skyloft","Skyloft Balcony"],"short":{"Dining Room":"Dining","Living Room":"Living","Master Pasture Suite":"Master"},"spaces":[{"id":"e25ea2ef-9f31-44e6-8453-b17476dc2a29","name":"Dining Room"},{"id":"aa89bb7d-9f1a-474a-be66-a293b6296db8","name":"Living Room"},{"id":"14c1b7bf-42b0-40cb-b93f-f7a2b582f4a4","name":"Kitchen"},{"id":"4122fc36-e00c-4550-8abb-5a0560e74a6e","name":"Master Pasture Suite"},{"id":"7f63ac15-0bb4-4a92-8778-6526d4b6bb71","name":"Master Bathroom"},{"id":"bd54187e-c6c4-4688-bdaa-cac7a2b5827d","name":"Skyloft"},{"id":"6f1c176d-a6d2-4682-9e91-3c9ad065b78b","name":"Skyloft Balcony"},{"id":"7616864f-8a93-45a5-9bd3-d968f7c8ff76","name":"Alpaca Pen"},{"id":"46947de2-d43a-4ac4-a020-bc777f33051a","name":"Back Yard"},{"id":"bcd72aa8-ffa0-46b0-8a15-d50e04a2b428","name":"Back Yard Dining"},{"id":"58745549-57d9-4637-96a2-22b3466fcd24","name":"Bridgit Office"},{"id":"ca7af2c2-d686-4d2a-ab97-02c3a474c073","name":"CabinFever"},{"id":"f7ba0711-fec4-41e5-a149-9497de9de45a","name":"Cabinearo"},{"id":"74fbbe83-23b9-4a79-827e-6344f2319906","name":"Cadillac Container"},{"id":"49ffd956-9338-44b2-a80c-6655bd2964db","name":"Canvas Tent One"},{"id":"44726dd3-74bf-4d87-b817-8721d4f23d76","name":"Canvas Tent Two"},{"id":"71c87ca3-674d-4c82-91e1-85ebf09f8495","name":"Cedar Chamber"},{"id":"b7995393-3bb2-4f12-aa18-cfcc34fd5b1d","name":"Cold Plunge"},{"id":"5ecf26eb-6288-43bc-ad66-e322989ee3a4","name":"Dog House"},{"id":"d19cc91f-b984-4203-8d13-3eb35ab216ec","name":"Front Porch"},{"id":"c1b40fb3-f3d1-40ad-a89b-62d7c531b829","name":"Front Yard"},{"id":"14d17e18-b271-409c-b99e-ab74018b23a2","name":"Fuego Trailer"},{"id":"d4243920-99ef-43fa-a4ec-600405dbb567","name":"Garage Mahal"},{"id":"8f34b474-5428-4c7a-b6b2-50ee9c2f8882","name":"Jon's Room"},{"id":"2e56649a-4613-4bb2-a881-fbb02498691b","name":"Laundry Room"},{"id":"06a54740-a364-4de1-b0b1-1fb0b8efa66d","name":"Magic Bus"},{"id":"5c7ce71b-f780-4e08-9eca-c2050b1ea647","name":"Main House"},{"id":"b841508c-2435-4c26-84ec-ef7d5502ae66","name":"NE Parking Lot"},{"id":"f516681f-affe-4ea4-b886-1169b9b926ae","name":"Odyssey Van"},{"id":"8b5d5c27-ea3d-4ff6-a6fe-6ff15bf7e0c9","name":"Outhouse"},{"id":"77b77e40-07f7-4bcc-b48f-a965b83d4181","name":"Parking Container"},{"id":"c5bae4f1-b181-4404-93b7-8e7f6a32aeda","name":"Pequeno Largo Suite"},{"id":"c3955ace-fe08-4383-a288-ad88494860d0","name":"Playhouse"},{"id":"ebb2c31d-b82c-431b-a9ba-892b4897e4e7","name":"Pond"},{"id":"4959b94d-e792-47b5-aca3-c81f82ff9df7","name":"Private Van Slot"},{"id":"86816538-1f4a-47f2-9a5e-c52f7b7b68d6","name":"Sauna"},{"id":"8431ad46-0e7b-4477-9918-d06101fcfed6","name":"Septic System"},{"id":"69357b34-37e1-493a-92f9-8d704dd67ee7","name":"Sharingwood Basement"},{"id":"0cccb560-2883-48d2-b789-98b81eb323a9","name":"Shower Tower"},{"id":"9aa3bdd4-e4b2-4cae-811b-ee961c8b044a","name":"Skyloft Bathroom"},{"id":"bd8853ce-98ed-4621-b3ce-920451bdf018","name":"Skyloft Bed 1"},{"id":"7b5532d6-c974-45ee-9d71-a964483e6f03","name":"Skyloft Bed 2"},{"id":"7cb92bc2-6f58-4e6f-bbee-b6d27ab38c70","name":"Skyloft Bed 3"},{"id":"96c39508-8825-441f-8d7f-472d07ce72e9","name":"Skyloft Bed 4"},{"id":"c26ad9d3-bdc2-4510-8899-a264a693b25c","name":"Skyloft Bed 5"},{"id":"74f882d0-05ed-49e2-ad7d-e60818b89d80","name":"South Container"},{"id":"d4a95486-f789-4c8a-bd23-dc45f667a2f1","name":"Spa Deck"},{"id":"dd6d9cc9-d44f-45ce-b1f4-b55066acfd34","name":"Sparadise"},{"id":"3835c56f-fc81-4b8c-8775-9395bdccb82d","name":"Spartan Fishbowl"},{"id":"8f367d15-2006-4f79-aac2-c4ba439c60f3","name":"Spartan Tea Lounge"},{"id":"8e778ee1-086f-4ffa-9dbf-24aa87951cbe","name":"Spartan Trailer"},{"id":"2c1349f1-999a-47ba-9c7a-b94884a95461","name":"Spathroom"},{"id":"0b5cfa17-35f9-4cf5-990c-d9eea93e54f3","name":"Swim Spa"}]};
 var FLORA_PHOTO_BASE='../data/img/';
 // Flora data layer — host-agnostic. Append-only records:
 //   flora                  one creation row per plant (cloud keeps current state via triggers)
 //   flora_photos           every photo ever added (timelapse source)
-//   flora_care_log         every note, symptom, photo add, watering, prescription change
+//   flora_care_log         every note, symptom, photo add, watering, care-plan change,
+//                          and 'selected' (a person picked a plant in Care notes)
 //   flora_location_history every space change
 // Rows are never updated or deleted by the client. Ids are UUIDs made on the
 // device, so rows from any device merge without conflicts. Current plant state
@@ -121,6 +124,8 @@ var FLORA_PHOTO_BASE='../data/img/';
 var Flora = (function () {
   'use strict';
   var TABLES = ['flora', 'flora_photos', 'flora_care_log', 'flora_location_history'];
+  // care-log actions that count as "this person interacted with this plant" (last-room ordering)
+  var INTERACTIONS = ['selected', 'note', 'photo', 'watered'];
   var WATER_DAYS = { daily: 1, every_2_3_days: 2, weekly: 7, every_2_weeks: 14, when_dry: 7 };
   var WATER_WORDS = { daily: 'Daily', every_2_3_days: 'Every 2–3 days', weekly: 'Weekly', every_2_weeks: 'Every 2 weeks', when_dry: 'When dry' };
 
@@ -135,6 +140,11 @@ var Flora = (function () {
   }
   function now() { return new Date().toISOString(); }
   function day(iso) { return iso ? String(iso).slice(0, 10) : null; }
+  // calendar day where the record was made (the house's local time), not the UTC day
+  function localDay(iso) {
+    if (!iso) return null; var d = new Date(iso); if (isNaN(d)) return day(iso);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
   function addDays(isoDay, n) { var d = new Date(isoDay + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function byTime(k) { return function (a, b) { return String(a[k] || '').localeCompare(String(b[k] || '')); }; }
 
@@ -147,7 +157,10 @@ var Flora = (function () {
   }
 
   // ---- fold seed + ledger into current plant state --------------------------
-  function fold(seed, rows, spacesDoc) {
+  // opts.firstRoom: a space id (or '' for Unassigned) whose group sorts first —
+  // the person's last-interacted room, fixed by the app for the visit (see lastRoom()).
+  function fold(seed, rows, spacesDoc, opts) {
+    opts = opts || {};
     rows = rows || {};
     var plants = {}, order = [];
     function plant(id) { return plants[id]; }
@@ -155,7 +168,9 @@ var Flora = (function () {
       plants[s.id] = {
         id: s.id, seed: s, source_photo: s.source_photo, name: s.name, species: s.species, headline: s.headline,
         space_id: s.space_id, light_note: s.light_note, water_frequency: s.water_frequency, remind_email: null,
-        health_status: s.health_status, prescription: null, rx_pending: false, rx_history: [],
+        health_status: s.health_status, rx_pending: false,
+        general_notes: s.general_notes || null, ongoing_care: null, ongoing_recorded: false, // ongoing_care null = composed (Rx.ongoing)
+        gn_history: [], oc_history: [], last_findings: [], checked: false,
         photos: [{ id: 'seed-' + s.id, photo_url: s.photo_url, taken_at: s.photographed_at, source: 'user', added_by_name: s.photographed_by }],
         symptoms: s.symptoms.map(function (x) { return { note: x.note, at: x.at, photo_url: null }; }),
         notes: [], log: [], last_watered_on: null, next_water_due_on: null, created_at: s.photographed_at, identified: true
@@ -170,7 +185,8 @@ var Flora = (function () {
       plants[r.id] = {
         id: r.id, seed: null, source_photo: r.source_photo || null, name: r.name || null, species: r.species || null, headline: r.headline || null,
         space_id: r.space_id || null, light_note: r.light_note || '', water_frequency: r.water_frequency || null, remind_email: r.remind_email || null,
-        health_status: 'unknown', prescription: null, rx_pending: true, rx_history: [], photos: [], symptoms: [], notes: [], log: [],
+        health_status: 'unknown', rx_pending: true, general_notes: null, ongoing_care: null, ongoing_recorded: false,
+        gn_history: [], oc_history: [], last_findings: [], checked: false, photos: [], symptoms: [], notes: [], log: [],
         last_watered_on: null, next_water_due_on: null, created_at: r.created_at, identified: !!r.name
       };
       order.push(r.id);
@@ -196,13 +212,23 @@ var Flora = (function () {
           if (p.seed && p.seed.symptoms.some(function (x) { return x.note === r.note; })) break; // cloud copy of a seed symptom
           p.symptoms.push({ note: r.note, at: r.created_at, photo_url: r.photo_url || null }); if (p.health_status !== 'problem') p.health_status = 'watch'; break;
         case 'watered':
-          p.last_watered_on = day(r.created_at); break;
+          p.last_watered_on = localDay(r.created_at); break; // only recorded waterings set this
         case 'reassess_requested': p.rx_pending = true; break;
-        case 'prescription':
-          if (p.prescription || d.previous) p.rx_history.push({ text: p.prescription || d.previous, until: r.created_at });
-          p.prescription = d.text || r.note; p.rx_pending = false; break;
+        // Care plan = two separate records. Ongoing care (what to do now, from the latest
+        // photo) is reassessed on every new photo; General notes (species care) change only
+        // on a manual edit or a change of identification.
+        case 'ongoing_care':
+          if (p.ongoing_care || d.previous) p.oc_history.push({ text: p.ongoing_care || d.previous, until: r.created_at });
+          p.ongoing_care = d.text || r.note; p.ongoing_recorded = true; p.rx_pending = false; break;
+        case 'general_notes':
+          if (p.general_notes || d.previous) p.gn_history.push({ text: p.general_notes || d.previous, until: r.created_at });
+          p.general_notes = d.text || r.note; break;
+        case 'prescription': // legacy single-text care plan (before the split): history only
+          p.oc_history.push({ text: d.text || r.note, until: r.created_at, legacy: true }); p.rx_pending = false; break;
         case 'checked': case 'camera_check':
-          if (d.health) p.health_status = d.health; break;
+          if (d.health) p.health_status = d.health;
+          if (r.action === 'checked') { p.checked = true; p.last_findings = d.findings || []; }
+          break;
         case 'identified':
           if (d.name) p.name = d.name; if (d.species) p.species = d.species; if (d.headline) p.headline = d.headline; p.identified = true; break;
         case 'light_note': p.light_note = d.light_note != null ? d.light_note : (r.note || ''); break;
@@ -216,14 +242,52 @@ var Flora = (function () {
       if (p.last_watered_on && p.water_frequency) p.next_water_due_on = addDays(p.last_watered_on, WATER_DAYS[p.water_frequency] || 7);
       p.photos.sort(byTime('taken_at'));
     });
-    var spaces = orderSpaces(spacesDoc), rank = {};
+    var spaces = orderSpaces(spacesDoc);
+    var list = sortPlants(order.map(function (id) { return plants[id]; }), spaces, opts.firstRoom);
+    return { plants: list, byId: plants, spaces: spaces, firstRoom: opts.firstRoom == null ? null : opts.firstRoom };
+  }
+
+  // ---- room order -----------------------------------------------------------
+  // Standard: Dining, Living, Kitchen, Master…, Skyloft…, other rooms A–Z, Unassigned last;
+  // plants A–Z by name within a room (unnamed new plants after, oldest first).
+  // firstRoom (space id, or '' = Unassigned) moves that one room's group to the front.
+  function roomKey(p) { return p.space_id || ''; }
+  function sortPlants(list, spaces, firstRoom) {
+    var rank = {};
     spaces.forEach(function (s, i) { rank[s.id] = i; });
-    var list = order.map(function (id) { return plants[id]; });
-    list.sort(function (a, b) {
-      var ra = a.space_id in rank ? rank[a.space_id] : 1e6, rb = b.space_id in rank ? rank[b.space_id] : 1e6;
-      return ra - rb || String(a.created_at).localeCompare(String(b.created_at));
+    function r(p) {
+      var k = roomKey(p);
+      if (firstRoom != null && k === firstRoom) return -1;
+      return k in rank ? rank[k] : 1e6;
+    }
+    return list.slice().sort(function (a, b) {
+      return r(a) - r(b) ||
+        (a.name ? 0 : 1) - (b.name ? 0 : 1) ||
+        String(a.name || '').localeCompare(String(b.name || ''), 'en', { sensitivity: 'base' }) ||
+        String(a.created_at).localeCompare(String(b.created_at));
     });
-    return { plants: list, byId: plants, spaces: spaces };
+  }
+  // [{ key, plants }] in list order — one group per room
+  function groups(list) {
+    var out = [], at = {};
+    list.forEach(function (p) {
+      var k = roomKey(p);
+      if (!(k in at)) { at[k] = out.length; out.push({ key: k, plants: [] }); }
+      out[at[k]].plants.push(p);
+    });
+    return out;
+  }
+  // The person's last-interacted room, read back from the shared care log: the newest
+  // 'selected' / 'note' / 'photo' / 'watered' row they wrote, and the room that plant is in
+  // now. null = no history for this person (the app then uses the standard order).
+  function lastRoom(rows, user, state) {
+    if (!user) return null;
+    var mine = ((rows && rows.flora_care_log) || []).filter(function (r) {
+      return r.created_by === user && INTERACTIONS.indexOf(r.action) >= 0 && state.byId[r.flora_id];
+    }).sort(byTime('created_at'));
+    var last = mine[mine.length - 1];
+    if (!last) return null;
+    return { space_id: roomKey(state.byId[last.flora_id]), plant_id: last.flora_id, at: last.created_at, action: last.action };
   }
 
   // ---- row builders (the only way the UI makes records) ---------------------
@@ -246,14 +310,18 @@ var Flora = (function () {
     }
   };
 
-  return { TABLES: TABLES, WATER_DAYS: WATER_DAYS, WATER_WORDS: WATER_WORDS, uuid: uuid, now: now, day: day, addDays: addDays,
-    orderSpaces: orderSpaces, fold: fold, make: make };
+  return { TABLES: TABLES, INTERACTIONS: INTERACTIONS, WATER_DAYS: WATER_DAYS, WATER_WORDS: WATER_WORDS, uuid: uuid, now: now, day: day, localDay: localDay, addDays: addDays,
+    orderSpaces: orderSpaces, fold: fold, sortPlants: sortPlants, groups: groups, roomKey: roomKey, lastRoom: lastRoom, make: make };
 })();
 
 
-// Prescription for Care — composed for one plant from its base care (species),
-// where it lives (space + one-time light note) and what the latest look at its
-// photo found. Deterministic: the same inputs give the same prescription.
+// Care plan for one plant, in two separate parts:
+//   General notes — how this plant/species is cared for (light, watering cadence, soil,
+//     humidity, feeding, pruning, threats). Not tied to any photo; changes only on a
+//     manual edit or a change of identification.
+//   Ongoing care — what to do NOW, from the latest photo look (findings) and where the
+//     plant stands (space + one-time light note). Reassessed on every new photo.
+// Deterministic: the same inputs give the same text.
 var Rx = (function () {
   'use strict';
   var FINDINGS = {
@@ -289,17 +357,29 @@ var Rx = (function () {
     if (/window|bright/.test(n)) return 'Here (' + lc(note) + '): good light — rotate a quarter turn weekly so it grows evenly.';
     return 'Here: ' + lc(note) + '.';
   }
-  function compose(plant, spaceName, findings) {
-    var base = (plant.seed && plant.seed.prescription) || plant.base_prescription || '';
-    if (!base && !plant.identified) return 'Waiting for identification from the photo.';
-    var parts = [base];
+  var WAITING = 'Waiting for identification from the photo.';
+  function general(plant) {
+    var g = plant.general_notes || (plant.seed && plant.seed.general_notes) || plant.base_general || '';
+    if (!g && !plant.identified) return WAITING;
+    return g || 'No general notes yet.';
+  }
+  // findings: from the latest photo look; checked: whether any photo look has happened.
+  function ongoing(plant, spaceName, findings, checked) {
+    var parts = [];
+    if (checked) {
+      (findings || []).forEach(function (f) { if (FINDINGS[f]) parts.push(FINDINGS[f]); });
+      if (!parts.length) parts.push('Latest photo: nothing wrong seen — no action needed now beyond the general routine.');
+    } else if (plant.seed && plant.seed.ongoing_care) {
+      parts.push(plant.seed.ongoing_care);
+    } else {
+      parts.push(plant.identified ? 'Waiting for the first photo look.' : WAITING);
+    }
     var ll = lightLine(plant.light_note);
     if (ll) parts.push(ll);
     else if (spaceName) parts.push('Here: ' + spaceName + ' — add a light note (window distance and direction) to tune this.');
-    (findings || []).forEach(function (f) { if (FINDINGS[f]) parts.push(FINDINGS[f]); });
     return parts.filter(Boolean).join(' ');
   }
-  return { compose: compose, findingsFromLabels: findingsFromLabels, FINDINGS: FINDINGS };
+  return { general: general, ongoing: ongoing, findingsFromLabels: findingsFromLabels, FINDINGS: FINDINGS };
 })();
 
 
@@ -531,12 +611,14 @@ var Host = (function () {
     return back.data;
   }
   async function flush() {
-    var list = outbox(), keep = [];
+    var list = outbox(), done = {};
     for (var i = 0; i < list.length; i++) {
-      if (shared.ok === false) { keep.push(list[i]); continue; }
-      try { await pushOne(list[i]); shared.ok = true; shared.error = null; }
-      catch (e) { shared.ok = false; shared.error = e.message; keep.push(list[i]); }
+      if (shared.ok === false) continue;
+      try { await pushOne(list[i]); done[list[i].row.id] = 1; shared.ok = true; shared.error = null; }
+      catch (e) { shared.ok = false; shared.error = e.message; }
     }
+    // re-read: rows queued by another write while we awaited the gateway must not be dropped
+    var keep = outbox().filter(function (it) { return !done[it.row.id]; });
     saveOutbox(keep);
     return keep.length;
   }
@@ -608,6 +690,9 @@ var Host = (function () {
   var NOTE_PH = 'Describe all nurturing actions — watered, misted, rotated, fed…';
   var rows = { flora: [], flora_photos: [], flora_care_log: [], flora_location_history: [] };
   var S = null, room = '', busy = false;
+  // This person's last-interacted room (read back from the shared care log at boot),
+  // fixed for the visit so lists don't jump while they work. null = standard order.
+  var firstRoom = null;
   var spaceName = function (id) { var s = S && S.spaces.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
 
   // ---- rooms / chips --------------------------------------------------------
@@ -622,8 +707,13 @@ var Host = (function () {
     var extra = [];
     S.plants.forEach(function (p) { var c = chipOf(p); if (CHIPS.every(function (x) { return x[0] !== c; }) && c !== 'Unassigned' && extra.indexOf(c) < 0) extra.push(c); });
     extra.sort();
-    var all = [['', 'All rooms']].concat(CHIPS.map(function (c) { return [c[0], c[0]]; }), extra.map(function (c) { return [c, c]; }));
-    if (S.plants.some(function (p) { return !p.space_id; })) all.push(['Unassigned', 'Unassigned']);
+    var rooms = CHIPS.map(function (c) { return c[0]; }).concat(extra);
+    if (S.plants.some(function (p) { return !p.space_id; })) rooms.push('Unassigned');
+    if (firstRoom != null) { // the person's last room leads
+      var f = chipOf({ space_id: firstRoom || null }), at = rooms.indexOf(f);
+      if (at > 0) { rooms.splice(at, 1); rooms.unshift(f); }
+    }
+    var all = [['', 'All rooms']].concat(rooms.map(function (c) { return [c, c]; }));
     $('#chips').innerHTML = all.map(function (c) {
       var n = c[0] ? S.plants.filter(function (p) { return chipOf(p) === c[0]; }).length : S.plants.length;
       return '<button type="button" class="chip' + (room === c[0] ? ' on' : '') + '" data-room="' + esc(c[0]) + '">' + esc(c[1]) + (n ? ' <i>' + n + '</i>' : '') + '</button>';
@@ -651,22 +741,33 @@ var Host = (function () {
     refold();
     return out;
   }
-  function refold() { S = Flora.fold(SEED, rows, SPACES); }
-  function plantBase(p) {
-    if (p.seed) return p.seed.prescription;
-    var m = p.name && SEED.plants.filter(function (s) { return s.name.toLowerCase() === String(p.name).toLowerCase() || (p.species && s.species === p.species); })[0];
-    return m ? m.prescription : '';
+  function refold() { S = Flora.fold(SEED, rows, SPACES, { firstRoom: firstRoom }); }
+  function seedMatch(p) {
+    if (p.seed) return p.seed;
+    if (!p.name && !p.species) return null;
+    return SEED.plants.filter(function (s) { return (p.name && s.name.toLowerCase() === String(p.name).toLowerCase()) || (p.species && s.species === p.species); })[0] || null;
   }
-  function currentRx(p) { p.base_prescription = plantBase(p); return p.prescription || Flora_rxDefault(p); }
-  function Flora_rxDefault(p) { return Rx.compose(p, spaceName(p.space_id), []); }
+  function currentGeneral(p) { var m = seedMatch(p); p.base_general = m ? m.general_notes : ''; return Rx.general(p); }
+  function currentOngoing(p) { return p.ongoing_care || Rx.ongoing(p, spaceName(p.space_id), p.last_findings, p.checked); }
+  // Reassessment writes Ongoing care only; General notes are never touched here.
   async function recompute(p, reason, findings, before) {
-    var fresh = S.byId[p.id]; fresh.base_prescription = plantBase(fresh);
-    if (before == null) before = currentRx(fresh);
-    var text = Rx.compose(fresh, spaceName(fresh.space_id), findings || []);
+    var fresh = S.byId[p.id], f = findings || fresh.last_findings;
+    if (before == null) before = currentOngoing(fresh);
+    var text = Rx.ongoing(fresh, spaceName(fresh.space_id), f, fresh.checked);
     if (text === before && !fresh.rx_pending) return [];
-    return write([Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: before, reason: reason, findings: findings || [] } }, ctx())]);
+    return write([Flora.make.log(fresh, 'ongoing_care', null, { details: { text: text, previous: before, reason: reason, findings: f } }, ctx())]);
   }
-  function ctx() { return { by: Host.who() }; }
+  // Who is acting: the host's signed-in person, else a stable id for this device.
+  // (Only the id lives on the device; the interactions themselves are shared care-log rows.)
+  function me() {
+    var w = Host.who(); if (w) return w;
+    try {
+      var k = localStorage.getItem('flora.user.v1');
+      if (!k) { k = 'device:' + Flora.uuid(); localStorage.setItem('flora.user.v1', k); }
+      return k;
+    } catch (e) { return null; }
+  }
+  function ctx() { return { by: me() }; }
 
   // ---- photo ----------------------------------------------------------------
   function pickPhoto() {
@@ -691,7 +792,7 @@ var Host = (function () {
     var res = await write([
       Flora.make.photo(p, url, source || 'user', ctx()),
       Flora.make.log(p, 'photo', 'Photo of current plant state', { photo_url: url }, ctx()),
-      Flora.make.log(p, 'reassess_requested', 'New photo — reassess the Prescription for Care', null, ctx())
+      Flora.make.log(p, 'reassess_requested', 'New photo — reassess the Ongoing care plan', null, ctx())
     ]);
     renderCard(p.id); renderTop();
     setStatus(stEl, res);
@@ -714,6 +815,17 @@ var Host = (function () {
     setStatus(cardEl(p.id) ? $('.st', cardEl(p.id)) : stEl, (prior || []).concat(res));
   }
 
+  // ---- care notes + watering -------------------------------------------------
+  // A watering is recorded only when the person ticks "Watered": its own 'watered' row.
+  function noteRecords(p, text, watered) {
+    var recs = [];
+    if (text) recs.push(Flora.make.log(p, 'note', text, null, ctx()));
+    if (watered) recs.push(Flora.make.log(p, 'watered', 'Watered', null, ctx()));
+    return recs;
+  }
+  // Only from recorded waterings (fold of 'watered' rows) — never a photo, note or seed date.
+  function lastWatered(p) { return 'Last watered: ' + (p.last_watered_on ? fmtDay(p.last_watered_on) : 'not known'); }
+
   // ---- cards ----------------------------------------------------------------
   function cardEl(id) { return $('.card[data-id="' + id + '"]'); }
   function spaceOptions(sel) {
@@ -723,8 +835,9 @@ var Host = (function () {
     var latest = p.photos[p.photos.length - 1];
     var name = p.name || 'New plant · ' + fmtDay(p.created_at);
     var water = '<option value="">—</option>' + Object.keys(Flora.WATER_WORDS).map(function (k) { return '<option value="' + k + '"' + (k === p.water_frequency ? ' selected' : '') + '>' + Flora.WATER_WORDS[k] + '</option>'; }).join('');
-    var hist = p.log.slice().reverse().slice(0, 30).map(function (l) {
-      var t = l.action === 'moved' ? 'Moved to ' + (spaceName(l.to) || 'Unassigned') : l.action === 'prescription' ? 'Prescription updated (' + esc((l.details || {}).reason || '') + ')' : esc(l.note || l.action);
+    var LBL = { prescription: 'Prescription updated', ongoing_care: 'Ongoing care updated', general_notes: 'General notes updated' };
+    var hist = p.log.filter(function (l) { return l.action !== 'selected'; }).reverse().slice(0, 30).map(function (l) {
+      var t = l.action === 'moved' ? 'Moved to ' + (spaceName(l.to) || 'Unassigned') : LBL[l.action] ? LBL[l.action] + ' (' + esc((l.details || {}).reason || '') + ')' : esc(l.note || l.action);
       return '<li><time>' + fmtDay(l.at) + '</time> ' + t + '</li>';
     }).join('');
     var health = p.health_status && p.health_status !== 'unknown' ? '<span class="pill ' + p.health_status + '">' + { healthy: 'Healthy', watch: 'Watch', problem: 'Problem' }[p.health_status] + '</span>' : '';
@@ -736,12 +849,16 @@ var Host = (function () {
       '<div class="body">' +
         '<div class="titlerow"><h3>' + esc(name) + '</h3>' + health + '<button type="button" class="learn">Learn More</button></div>' +
         (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
-        '<div class="rx"><b>Prescription for Care</b><p class="rxtext">' + esc(currentRx(p)) + '</p><p class="rxpending">' + (p.rx_pending ? 'Reassessment requested' : '') + '</p></div>' +
+        '<div class="rx">' +
+          '<section class="oc"><b>Ongoing care</b><p class="octext">' + esc(currentOngoing(p)) + '</p>' +
+            '<p class="lastwater">' + lastWatered(p) + '</p>' + (p.next_water_due_on ? '<p class="wmeta">Next due ' + fmtDay(p.next_water_due_on) + '</p>' : '') +
+            '<p class="rxpending">' + (p.rx_pending ? 'Reassessment requested' : '') + '</p></section>' +
+          '<section class="gn"><div class="gnhead"><b>General notes</b><button type="button" class="gnedit ghost">Edit</button></div><p class="gntext">' + esc(currentGeneral(p)) + '</p>' +
+            '<div class="gnbox" hidden><textarea class="gnin" rows="4" aria-label="General notes"></textarea><div class="row"><button type="button" class="gnsave" disabled>Save</button></div></div></section>' +
+        '</div>' +
         '<div class="notebox"><textarea class="care" rows="2" placeholder="' + NOTE_PH + '" aria-label="Describe all nurturing actions"></textarea>' +
-          '<div class="row"><button type="button" class="save" disabled>Save</button><button type="button" class="photo">📷 Photo</button></div></div>' +
+          '<div class="row"><label class="wcheck"><input type="checkbox" class="watered"> 💧 Watered</label><button type="button" class="save" disabled>Save</button><button type="button" class="photo">📷 Photo</button></div></div>' +
         '<div class="st"></div>' +
-        '<div class="row"><button type="button" class="water">💧 Watered</button><span class="wmeta">' +
-          (p.last_watered_on ? 'Last ' + fmtDay(p.last_watered_on) : '') + (p.next_water_due_on ? ' · Next ' + fmtDay(p.next_water_due_on) : '') + '</span></div>' +
         '<div class="sym"><b>Symptoms</b><ul>' + p.symptoms.slice().reverse().map(function (s) {
           return '<li><time>' + fmtDay(s.at) + '</time> ' + esc(s.note) + (s.photo_url ? '<img class="symimg" data-src="' + esc(s.photo_url) + '" alt="Symptom photo">' : '') + '</li>'; }).join('') + '</ul>' +
           '<div class="row"><input class="symtext" type="text" placeholder="Symptom" aria-label="Symptom"><button type="button" class="symphoto" aria-label="Symptom photo">📷</button><button type="button" class="symadd" disabled>Add</button></div>' +
@@ -760,20 +877,26 @@ var Host = (function () {
     var id = el.dataset.id, P = function () { return S.byId[id]; }, st = $('.st', el), symPhoto = null;
     var p = P(); setImg($('.hero img', el), p.photos.length ? p.photos[p.photos.length - 1].photo_url : null);
     $$('.symimg', el).forEach(function (im) { setImg(im, im.dataset.src); });
-    var care = $('.care', el), save = $('.save', el);
-    care.addEventListener('input', function () { save.disabled = !care.value.trim(); });
+    var care = $('.care', el), save = $('.save', el), wbox = $('.watered', el);
+    function canSave() { save.disabled = !care.value.trim() && !wbox.checked; }
+    care.addEventListener('input', canSave); wbox.addEventListener('change', canSave);
     save.addEventListener('click', async function () {
-      var t = care.value.trim(); if (!t) return; save.disabled = true;
-      var res = await write([Flora.make.log(P(), 'note', t, null, ctx())]);
-      care.value = ''; setStatus(st, res); refreshCard(id, res);
+      var recs = noteRecords(P(), care.value.trim(), wbox.checked); if (!recs.length) return; save.disabled = true;
+      var res = await write(recs);
+      care.value = ''; wbox.checked = false; refreshCard(id, res);
+    });
+    var gnedit = $('.gnedit', el), gnbox = $('.gnbox', el), gnin = $('.gnin', el), gnsave = $('.gnsave', el);
+    gnedit.addEventListener('click', function () { gnbox.hidden = !gnbox.hidden; if (!gnbox.hidden) { gnin.value = currentGeneral(P()); gnin.focus(); } });
+    gnin.addEventListener('input', function () { gnsave.disabled = !gnin.value.trim() || gnin.value.trim() === currentGeneral(P()); });
+    gnsave.addEventListener('click', async function () {
+      var t = gnin.value.trim(); if (!t) return; gnsave.disabled = true;
+      var res = await write([Flora.make.log(P(), 'general_notes', 'General notes edited', { details: { text: t, previous: currentGeneral(P()), reason: 'edited' } }, ctx())]);
+      refreshCard(id, res);
     });
     $('.photo', el).addEventListener('click', function () { addPhoto(P(), st); });
     $('.snap', el).addEventListener('click', function () { addPhoto(P(), st); });
     var play = $('.play', el); if (play) play.addEventListener('click', function () { timelapse(P()); });
     $('.learn', el).addEventListener('click', function () { learnMore(P()); });
-    $('.water', el).addEventListener('click', async function () {
-      var res = await write([Flora.make.log(P(), 'watered', 'Watered', null, ctx())]); refreshCard(id, res);
-    });
     var symtext = $('.symtext', el), symadd = $('.symadd', el), prev = $('.sympreview', el);
     symtext.addEventListener('input', function () { symadd.disabled = !symtext.value.trim(); });
     $('.symphoto', el).addEventListener('click', async function () {
@@ -786,19 +909,19 @@ var Host = (function () {
       symPhoto = null; refreshCard(id, res);
     });
     $('.space', el).addEventListener('change', async function (e) {
-      var before = currentRx(P()), recs = [Flora.make.move(P(), e.target.value || null, ctx())];
+      var before = currentOngoing(P()), recs = [Flora.make.move(P(), e.target.value || null, ctx())];
       // a move is a new placement: the old light note no longer applies (kept in the log)
       if (P().light_note) recs.push(Flora.make.log(P(), 'light_note', 'Light note cleared — plant moved', { details: { light_note: '', reason: 'moved' } }, ctx()));
       var res = await write(recs);
-      res = res.concat(await recompute(P(), 'moved to ' + (spaceName(e.target.value) || 'unassigned'), [], before));
+      res = res.concat(await recompute(P(), 'moved to ' + (spaceName(e.target.value) || 'unassigned'), null, before));
       renderAll(); setStatus($('.st', cardEl(id)), res);
     });
     var light = $('.light', el), lightsave = $('.lightsave', el);
     light.addEventListener('input', function () { lightsave.disabled = light.value.trim() === (P().light_note || ''); });
     lightsave.addEventListener('click', async function () {
-      var before = currentRx(P());
+      var before = currentOngoing(P());
       var res = await write([Flora.make.log(P(), 'light_note', light.value.trim(), { details: { light_note: light.value.trim() } }, ctx())]);
-      res = res.concat(await recompute(P(), 'light note set', [], before));
+      res = res.concat(await recompute(P(), 'light note set', null, before));
       refreshCard(id, res);
     });
     $('.waterfreq', el).addEventListener('change', async function (e) {
@@ -831,8 +954,8 @@ var Host = (function () {
   }
   function renderTop() {
     var sel = $('#qnPlant'), cur = sel.value, groups = {}, order = [];
-    S.plants.forEach(function (p) { var g = spaceName(p.space_id) || 'Unassigned'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
-    sel.innerHTML = '<option value="">Which plant?</option>' + order.map(function (g) {
+    Flora.groups(S.plants).forEach(function (g) { var n = spaceName(g.key) || 'Unassigned'; groups[n] = g.plants; order.push(n); });
+    sel.innerHTML = '<option value="">— Which plant? —</option>' + order.map(function (g) {
       return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { return '<option value="' + p.id + '">' + esc(p.name || 'New plant · ' + fmtDay(p.created_at)) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
     sel.value = cur;
@@ -841,15 +964,24 @@ var Host = (function () {
 
   // ---- top quick note + CTA -------------------------------------------------
   function wireTop() {
-    var sel = $('#qnPlant'), txt = $('#qnText'), save = $('#qnSave'), st = $('#qnStatus');
+    var sel = $('#qnPlant'), txt = $('#qnText'), save = $('#qnSave'), st = $('#qnStatus'), wbox = $('#qnWatered');
     txt.placeholder = NOTE_PH;
-    txt.addEventListener('input', function () { save.disabled = !txt.value.trim(); });
+    function canSave() { save.disabled = !txt.value.trim() && !wbox.checked; }
+    txt.addEventListener('input', canSave); wbox.addEventListener('change', canSave);
     save.addEventListener('click', async function () {
-      var t = txt.value.trim(); if (!t) return;
+      var t = txt.value.trim(); if (!t && !wbox.checked) return;
       if (!sel.value) { setStatus(st, 'Pick the plant first.'); sel.focus(); return; }
       save.disabled = true;
-      var res = await write([Flora.make.log(S.byId[sel.value], 'note', t, null, ctx())]);
-      txt.value = ''; renderCard(sel.value); setStatus(st, res);
+      var res = await write(noteRecords(S.byId[sel.value], t, wbox.checked));
+      txt.value = ''; wbox.checked = false; renderCard(sel.value); setStatus(st, res);
+    });
+    // picking a plant is an interaction: record it (shared care log) unless it is already
+    // this person's last-interacted plant
+    sel.addEventListener('change', function () {
+      var p = sel.value && S.byId[sel.value], u = me(); if (!p || !u) return;
+      var last = Flora.lastRoom(rows, u, S);
+      if (last && last.plant_id === p.id && last.space_id === Flora.roomKey(p)) return;
+      write([Flora.make.log(p, 'selected', null, { details: { space_id: p.space_id || null } }, ctx())]).then(renderStatusLine);
     });
     function photoForSelected() {
       if (!sel.value) { setStatus(st, 'Pick the plant first.'); sel.focus(); return; }
@@ -872,14 +1004,17 @@ var Host = (function () {
     res = res.concat(await write([
       Flora.make.photo(p, url, 'user', ctx()),
       Flora.make.log(p, 'photo', 'First photo', { photo_url: url }, ctx()),
-      Flora.make.log(p, 'reassess_requested', 'New plant — identify and write the Prescription for Care', null, ctx())
+      Flora.make.log(p, 'reassess_requested', 'New plant — identify and write the Ongoing care plan', null, ctx())
     ]));
     room = ''; renderAll(); setStatus(st, res);
     cardEl(p.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
     var id = null;
     try { id = await Host.assess(url, p, 'identify'); } catch (e) { id = null; }
     if (id && id.name) {
+      var before = currentGeneral(S.byId[p.id]);
       await write([Flora.make.log(S.byId[p.id], 'identified', 'Identified from photo: ' + id.name, { details: { name: id.name, species: id.species || null, by: id.model || null } }, ctx())]);
+      var gm = seedMatch(S.byId[p.id]); // a change of identification is the other thing that sets General notes
+      if (gm && gm.general_notes !== before) await write([Flora.make.log(S.byId[p.id], 'general_notes', 'General notes from identification', { details: { text: gm.general_notes, previous: before, reason: 'identified' } }, ctx())]);
       renderCard(p.id); renderTop();
     }
     await reassess(S.byId[p.id], url, $('.st', cardEl(p.id)), res);
@@ -893,18 +1028,22 @@ var Host = (function () {
     $('#lmBody').innerHTML =
       '<h2>' + esc(p.name || 'New plant') + '</h2>' + (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
       '<img class="lmphoto" alt="">' +
-      '<section class="rx"><b>Prescription for Care</b><p>' + esc(currentRx(p)) + '</p></section>' +
+      '<section class="rx"><b>Ongoing care</b><p>' + esc(currentOngoing(p)) + '</p><p class="lastwater">' + lastWatered(p) + '</p></section>' +
+      '<section class="rx"><b>General notes</b><p>' + esc(currentGeneral(p)) + '</p></section>' +
       (s ? '<section><h3>Scientific classification</h3><table class="cls">' + rank + '</table></section>' +
         '<section><h3>Diagram</h3>' + Diagrams.plate(s.diagram, c.species) + '</section>' +
         '<section><h3>Origin</h3><p>' + esc(s.origin) + '</p></section>' +
         '<section><h3>Interesting facts</h3><ul>' + s.facts.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>' +
         '<section><h3>Biggest threats &amp; care problems</h3><ul>' + s.threats.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>'
         : '<section><p>Details appear once the plant is identified from its photo.</p></section>') +
-      (p.rx_history.length ? '<section><h3>Earlier prescriptions</h3><ul>' + p.rx_history.slice().reverse().map(function (h) { return '<li><time>until ' + fmtDay(h.until) + '</time> ' + esc(h.text) + '</li>'; }).join('') + '</ul></section>' : '') +
+      histList('Earlier ongoing care', p.oc_history) + histList('Earlier general notes', p.gn_history) +
       (s ? '<p class="fine">Identification is tentative, from photos.</p>' : '');
     setImg($('.lmphoto', o), p.photos.length ? p.photos[p.photos.length - 1].photo_url : null);
     o.hidden = false; o.scrollTop = 0; document.body.classList.add('noscroll');
     $('#lmClose').focus();
+  }
+  function histList(title, h) {
+    return h.length ? '<section><h3>' + title + '</h3><ul>' + h.slice().reverse().map(function (x) { return '<li><time>until ' + fmtDay(x.until) + '</time> ' + esc(x.text) + '</li>'; }).join('') + '</ul></section>' : '';
   }
   function closeLm() { $('#lm').hidden = true; document.body.classList.remove('noscroll'); }
 
@@ -941,9 +1080,12 @@ var Host = (function () {
       var got = await Host.load();
       Flora.TABLES.forEach(function (t) { rows[t] = got.rows[t] || []; });
     } catch (e) { /* status line reports it */ }
+    refold();
+    var lr = Flora.lastRoom(rows, me(), S); // this person's last room leads every plant list this visit
+    firstRoom = lr ? lr.space_id : null;
     refold(); renderAll();
   }
-  window.FloraApp = { boot: boot, _state: function () { return { S: S, rows: rows }; } };
+  window.FloraApp = { boot: boot, _state: function () { return { S: S, rows: rows, firstRoom: firstRoom, me: me() }; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
