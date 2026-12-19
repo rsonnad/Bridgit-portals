@@ -1,5 +1,16 @@
 # Flora — Plant Care
 
+## 0.3.0
+
+Package 1.2.0.
+
+- **Room on the card**: every card has a Room select (Unassigned + spaces in room order). Changing it writes the
+  same `flora_location_history` move as the Space select and re-groups cards, dropdown and chips at once.
+- Card titles read `<name> — <room>`; the Care notes "Which plant?" labels carry the room too.
+- **Ongoing care "Completed"** tick: stamps the local day when ticked, stored by the card's Save as a new
+  `ongoing_completed` care-log row (`details.completed_on`). Shown ticked until a newer photo / Ongoing care.
+  Device SQLite accepts the action; the cloud action constraint still needs it (not migrated here).
+
 ## 0.2.0
 
 Package 1.1.0.

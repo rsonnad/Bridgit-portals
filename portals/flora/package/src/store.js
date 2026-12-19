@@ -2,6 +2,7 @@
 //   flora                  one creation row per plant (cloud keeps current state via triggers)
 //   flora_photos           every photo ever added (timelapse source)
 //   flora_care_log         every note, symptom, photo add, watering, care-plan change,
+//                          'ongoing_completed' (the Ongoing care "Completed" tick, saved),
 //                          and 'selected' (a person picked a plant in Care notes)
 //   flora_location_history every space change
 // Rows are never updated or deleted by the client. Ids are UUIDs made on the
@@ -32,6 +33,8 @@ var Flora = (function () {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function addDays(isoDay, n) { var d = new Date(isoDay + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  // local calendar day of "now" — the day a person ticks something (an evening tick stays on that day)
+  function today() { return localDay(api.now()); } // api.now: replaceable in tests
   function byTime(k) { return function (a, b) { return String(a[k] || '').localeCompare(String(b[k] || '')); }; }
 
   // ---- spaces ---------------------------------------------------------------
@@ -56,7 +59,7 @@ var Flora = (function () {
         space_id: s.space_id, light_note: s.light_note, water_frequency: s.water_frequency, remind_email: null,
         health_status: s.health_status, rx_pending: false,
         general_notes: s.general_notes || null, ongoing_care: null, ongoing_recorded: false, // ongoing_care null = composed (Rx.ongoing)
-        gn_history: [], oc_history: [], last_findings: [], checked: false,
+        gn_history: [], oc_history: [], last_findings: [], checked: false, ongoing_done: null, oc_at: null,
         photos: [{ id: 'seed-' + s.id, photo_url: s.photo_url, taken_at: s.photographed_at, source: 'user', added_by_name: s.photographed_by }],
         symptoms: s.symptoms.map(function (x) { return { note: x.note, at: x.at, photo_url: null }; }),
         notes: [], log: [], last_watered_on: null, next_water_due_on: null, created_at: s.photographed_at, identified: true
@@ -72,7 +75,7 @@ var Flora = (function () {
         id: r.id, seed: null, source_photo: r.source_photo || null, name: r.name || null, species: r.species || null, headline: r.headline || null,
         space_id: r.space_id || null, light_note: r.light_note || '', water_frequency: r.water_frequency || null, remind_email: r.remind_email || null,
         health_status: 'unknown', rx_pending: true, general_notes: null, ongoing_care: null, ongoing_recorded: false,
-        gn_history: [], oc_history: [], last_findings: [], checked: false, photos: [], symptoms: [], notes: [], log: [],
+        gn_history: [], oc_history: [], last_findings: [], checked: false, ongoing_done: null, oc_at: null, photos: [], symptoms: [], notes: [], log: [],
         last_watered_on: null, next_water_due_on: null, created_at: r.created_at, identified: !!r.name
       };
       order.push(r.id);
@@ -105,7 +108,10 @@ var Flora = (function () {
         // on a manual edit or a change of identification.
         case 'ongoing_care':
           if (p.ongoing_care || d.previous) p.oc_history.push({ text: p.ongoing_care || d.previous, until: r.created_at });
-          p.ongoing_care = d.text || r.note; p.ongoing_recorded = true; p.rx_pending = false; break;
+          p.ongoing_care = d.text || r.note; p.ongoing_recorded = true; p.rx_pending = false; p.oc_at = r.created_at; break;
+        // The Ongoing care "Completed" tick, saved. details.completed_on = the local day it was ticked.
+        case 'ongoing_completed':
+          p.ongoing_done = { on: d.completed_on || localDay(r.created_at), at: r.created_at, by: r.created_by }; break;
         case 'general_notes':
           if (p.general_notes || d.previous) p.gn_history.push({ text: p.general_notes || d.previous, until: r.created_at });
           p.general_notes = d.text || r.note; break;
@@ -127,6 +133,11 @@ var Flora = (function () {
       var p = plants[id];
       if (p.last_watered_on && p.water_frequency) p.next_water_due_on = addDays(p.last_watered_on, WATER_DAYS[p.water_frequency] || 7);
       p.photos.sort(byTime('taken_at'));
+      // A completion counts only for the Ongoing care it was ticked against: a newer photo or a newer
+      // Ongoing care record (new care to do) clears it. Nothing else (notes, waterings…) sets or clears it.
+      var lastPhoto = p.photos.length ? p.photos[p.photos.length - 1].taken_at : null;
+      var careAt = [lastPhoto, p.oc_at].filter(Boolean).sort().pop() || null;
+      if (p.ongoing_done && careAt && String(p.ongoing_done.at) <= String(careAt)) p.ongoing_done = null;
     });
     var spaces = orderSpaces(spacesDoc);
     var list = sortPlants(order.map(function (id) { return plants[id]; }), spaces, opts.firstRoom);
@@ -191,12 +202,16 @@ var Flora = (function () {
       return { table: 'flora_care_log', row: { id: uuid(), flora_id: p.id, action: action, note: note || null, problem_flag: !!extra.problem_flag,
         photo_url: extra.photo_url || null, details: extra.details || null, created_by: who(ctx), created_at: now() } };
     },
+    completed: function (p, on, ctx) {
+      return make.log(p, 'ongoing_completed', 'Ongoing care completed', { details: { completed_on: on } }, ctx);
+    },
     move: function (p, to, ctx) {
       return { table: 'flora_location_history', row: { id: uuid(), flora_id: p.id, from_space_id: p.space_id || null, to_space_id: to || null, moved_by: who(ctx), note: null, moved_at: now() } };
     }
   };
 
-  return { TABLES: TABLES, INTERACTIONS: INTERACTIONS, WATER_DAYS: WATER_DAYS, WATER_WORDS: WATER_WORDS, uuid: uuid, now: now, day: day, localDay: localDay, addDays: addDays,
+  var api = { TABLES: TABLES, INTERACTIONS: INTERACTIONS, WATER_DAYS: WATER_DAYS, WATER_WORDS: WATER_WORDS, uuid: uuid, now: now, today: today, day: day, localDay: localDay, addDays: addDays,
     orderSpaces: orderSpaces, fold: fold, sortPlants: sortPlants, groups: groups, roomKey: roomKey, lastRoom: lastRoom, make: make };
+  return api;
 })();
 if (typeof module !== 'undefined') module.exports = Flora;

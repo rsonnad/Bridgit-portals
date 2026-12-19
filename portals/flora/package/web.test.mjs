@@ -177,6 +177,19 @@ try {
     c.querySelector('.lightsave').click(); await new Promise(r=>setTimeout(r,400)); c=document.querySelector('.card[data-id="${id3}"]'); return [c.querySelector('.octext').textContent, c.querySelector('.gntext').textContent]`);
   ok('light note re-tunes Ongoing care but keeps the latest photo findings; General notes unchanged', /Yellowing leaves seen/.test(lt[0]) && /light is low/.test(lt[0]) && lt[1] === pre[0], JSON.stringify(lt));
   ok('card: watering is its own care-log row', (await ev(`return window.__acts.filter(a=>a.startsWith('POST /v1/applet/tables/flora_care_log')).length`)) === 8); // note, photo, reassess, check, ongoing_care, watered, light_note, ongoing_care
+  // Ongoing care "Completed": stamped at tick time in the person's local day — 22:30 in Chicago stays Dec 19
+  await send('Emulation.setTimezoneOverride', { timezoneId: 'America/Chicago' });
+  const eve = await ev(`const real=Flora.now; Flora.now=()=>'2026-12-20T04:30:00.000Z'; // = Dec 19, 22:30 in Chicago
+    const c=document.querySelector('.card[data-id="${id3}"]'), b=c.querySelector('.completed'); b.checked=true; b.dispatchEvent(new Event('change')); Flora.now=real;
+    return [c.querySelector('.donedate').textContent, c.querySelector('.donedate').dataset.on, c.querySelector('.save').disabled, c.querySelector('.care').value]`);
+  ok('(c) card: evening tick stamps the local day (Dec 19 22:30 Chicago -> Dec 19, not Dec 20); Save enabled with an empty note', eve[0] === 'Completed: Dec 19, 2026' && eve[1] === '2026-12-19' && eve[2] === false && eve[3] === '', JSON.stringify(eve));
+  const cs = await ev(`document.querySelector('.card[data-id="${id3}"] .save').click(); await new Promise(r=>setTimeout(r,300)); const c=document.querySelector('.card[data-id="${id3}"]');
+    return [c.querySelector('.completed').checked, c.querySelector('.donedate').textContent, c.querySelector('.st').textContent, window.__acts.filter(a=>a.startsWith('POST /v1/applet/tables/flora_care_log')).length]`);
+  ok('(c) card: Save with no note records only the completion; checkbox stays ticked with its date', cs[0] === true && cs[1] === 'Completed: Dec 19, 2026' && /Saved on this phone/.test(cs[2]) && cs[3] === 9, JSON.stringify(cs));
+  await send('Emulation.setTimezoneOverride', { timezoneId: '' });
+  const reset = await ev(`document.querySelector('.card[data-id="${id3}"] .snap').click(); await new Promise(r=>setTimeout(r,800)); const c=document.querySelector('.card[data-id="${id3}"]');
+    return [c.querySelector('.completed').checked, c.querySelector('.completed').disabled, c.querySelector('.donedate').textContent, c.querySelector('.count').textContent]`);
+  ok('(d) card: a newer photo (new Ongoing care) resets Completed to unticked with no date', reset[0] === false && reset[1] === false && reset[2] === '' && reset[3] === '3 photos', JSON.stringify(reset));
 
   console.log('D. two people, one shared store (fake gateway persisted across visits)');
   const SHARED = `(() => {
@@ -200,11 +213,11 @@ try {
     (await ev(`const o=document.querySelector('#qnPlant').options[0]; return o.value+'|'+o.textContent`)) === '|— Which plant? —' && JSON.stringify(await ev(optgroups)) === JSON.stringify(STD));
   ok('(a) dropdown plants A–Z within a room', JSON.stringify(await ev(`return [...document.querySelectorAll('#qnPlant optgroup')].map(g=>[...g.children].map(o=>o.textContent))`)) === JSON.stringify([
     ['Norfolk Island pine', 'Succulents — tray'], ['Monstera', 'Palm', 'Rubber plant', 'Succulents — pencil cactus mix'],
-    ['Bromeliad', 'Calathea', 'Christmas cactus', 'Curly spider plant', 'Golden pothos', 'Money tree']]));
+    ['Bromeliad', 'Calathea', 'Christmas cactus', 'Curly spider plant', 'Golden pothos', 'Money tree']].map((g, i) => g.map(n => n + ' — ' + STD[i])))); // labels carry the room
   const allRx = await ev(`return [...document.querySelectorAll('.card')].map(c=>[[...c.querySelectorAll('.rx section > b, .rx section .gnhead > b')].map(b=>b.textContent).join('/'), c.querySelector('.octext').textContent.trim().length, c.querySelector('.gntext').textContent.trim().length, c.querySelector('.lastwater').textContent])`);
   ok('(d) all 12 cards: "Ongoing care" then "General notes", both non-empty, with Last watered', allRx.length === 12 && allRx.every(r => r[0] === 'Ongoing care/General notes' && r[1] > 20 && r[2] > 40 && r[3] === 'Last watered: not known'), JSON.stringify(allRx));
   ok('(d) no card still shows a single "Prescription for Care"', !(await ev(`return document.querySelector('#plants').textContent.includes('Prescription for Care')`)));
-  const calathea = await ev(`return [...document.querySelectorAll('#qnPlant option')].find(o=>o.textContent==='Calathea').value`);
+  const calathea = await ev(`return [...document.querySelectorAll('#qnPlant option')].find(o=>o.textContent==='Calathea — Unassigned').value`);
   await ev(`const s=document.querySelector('#qnPlant'); s.value='${calathea}'; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,400))`);
   ok('(b) picking a plant does not reshuffle lists mid-visit', JSON.stringify(await ev(heads)) === JSON.stringify(STD));
   const readA = await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_care_log).map(r=>({created_by:r.created_by,action:r.action,flora_id:r.flora_id,space_id:(r.details||{}).space_id===undefined?undefined:(r.details||{}).space_id}))`);
@@ -219,7 +232,7 @@ try {
   ok('(b) … and the dropdown', JSON.stringify(await ev(optgroups)) === JSON.stringify(['Unassigned', 'Dining Room', 'Living Room']));
   ok('(b) … and the room filter chips (after All rooms)', (await ev(`return [...document.querySelectorAll('.chip')].slice(0,2).map(c=>c.dataset.room).join(',')`)) === ',Unassigned');
   // Amber saves a note in the Living Room -> her next visit leads with Living
-  const monstera = await ev(`return [...document.querySelectorAll('#qnPlant option')].find(o=>o.textContent==='Monstera').value`);
+  const monstera = await ev(`return [...document.querySelectorAll('#qnPlant option')].find(o=>o.textContent==='Monstera — Living Room').value`);
   await ev(`const s=document.querySelector('#qnPlant'); s.value='${monstera}'; const t=document.querySelector('#qnText'); t.value='Wiped leaves'; t.dispatchEvent(new Event('input'));
     document.querySelector('#qnSave').click(); await new Promise(r=>setTimeout(r,400))`);
 
@@ -241,5 +254,72 @@ try {
     (await ev(`return document.querySelectorAll('.lastwater')`)) && (await ev(`return [...document.querySelectorAll('.lastwater')].filter(e=>e.textContent==='Last watered: not known').length`)) === 11);
   const finalRows = await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_care_log).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(r=>r.created_by+':'+r.action)`);
   console.log('    shared care log (created_by:action):', JSON.stringify(finalRows));
+
+  console.log('E. room from the card, room in titles, Ongoing care "Completed" — read back by a second person');
+  const KITCHEN = '14c1b7bf-42b0-40cb-b93f-f7a2b582f4a4';
+  const card = (pid, js) => `const c=document.querySelector('.card[data-id="${pid}"]'); ${js}`;
+  const headOf = pid => card(pid, `let h=c.previousElementSibling; while(h&&!h.classList.contains('roomhead')) h=h.previousElementSibling; return h&&h.textContent`);
+  const chipN = r => `const c=[...document.querySelectorAll('.chip')].find(c=>c.dataset.room==='${r}'); return c ? Number((c.querySelector('i')||{}).textContent||0) : 0`;
+  await open(as('Amber'));
+  const titles = await ev(`return [...document.querySelectorAll('#plants .card')].map(c=>{let h=c.previousElementSibling; while(!h.classList.contains('roomhead')) h=h.previousElementSibling; return [c.querySelector('h3').textContent, h.textContent]})`);
+  ok('(b) every card title is "<name> — <room>" for its room group', titles.length === 12 && titles.every(([t, r]) => t.endsWith(' — ' + (r === 'Unassigned' ? 'Unassigned' : r)) && !t.startsWith(' ')), JSON.stringify(titles));
+  const bromeliad = await ev(`return [...document.querySelectorAll('#qnPlant option')].find(o=>o.textContent==='Bromeliad — Unassigned').value`);
+  ok('(b) "Bromeliad — Unassigned" and "Monstera — Living Room" titles', (await ev(card(bromeliad, `return c.querySelector('h3').textContent`))) === 'Bromeliad — Unassigned' &&
+    (await ev(card(monstera, `return c.querySelector('h3').textContent`))) === 'Monstera — Living Room');
+  const rs = await ev(card(bromeliad, `const s=c.querySelector('.roomsel'); return [!!s, s.value, [...s.options].map(o=>o.textContent), !c.querySelector('details').contains(s)]`));
+  const ordered = await ev(`return ['Unassigned', ...FloraApp._state().S.spaces.map(s=>s.name)]`);
+  ok('(a) every card has a visible Room select (outside the collapsed section): Unassigned + spaces in room order, current room shown', rs[0] && rs[1] === '' && JSON.stringify(rs[2]) === JSON.stringify(ordered) && rs[3] &&
+    (await ev(`return document.querySelectorAll('#plants .card .roomsel').length`)) === 12 && (await ev(card(monstera, `return c.querySelector('.roomsel').selectedOptions[0].textContent`))) === 'Living Room', JSON.stringify(rs));
+  ok('no card shows Completed ticked from notes or waterings already in the store', (await ev(`return document.querySelectorAll('.completed:checked').length`)) === 0);
+  const un0 = await ev(chipN('Unassigned'));
+  await ev(card(bromeliad, `const s=c.querySelector('.roomsel'); s.value='${KITCHEN}'; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,500))`));
+  const mv = await ev(card(bromeliad, `return [c.querySelector('h3').textContent, c.querySelector('.roomsel').value, c.querySelector('.space').value, c.querySelector('.st').textContent]`));
+  ok('(a) card Room select: Unassigned Bromeliad moves under Kitchen at once; title + Space select (same field) follow', (await ev(headOf(bromeliad))) === 'Kitchen' && mv[0] === 'Bromeliad — Kitchen' && mv[1] === KITCHEN && mv[2] === KITCHEN && /Saved to the shared backend/.test(mv[3]), JSON.stringify(mv));
+  ok('(a) room chips/counts update: Kitchen 1, Unassigned one fewer', (await ev(chipN('Kitchen'))) === 1 && (await ev(chipN('Unassigned'))) === un0 - 1);
+  ok('(a) dropdown re-groups: Bromeliad under a Kitchen optgroup, labelled with the room', (await ev(`const g=[...document.querySelectorAll('#qnPlant optgroup')].find(g=>g.label==='Kitchen'); return g && [...g.children].map(o=>o.textContent).join('|')`)) === 'Bromeliad — Kitchen');
+  const mvRows = await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_location_history).filter(r=>r.flora_id==='${bromeliad}')`);
+  ok('(a) a "moved" flora_location_history row (from Unassigned to Kitchen, by Amber) is in the shared store', mvRows.length === 1 && mvRows[0].from_space_id === null && mvRows[0].to_space_id === KITCHEN && mvRows[0].moved_by === 'Amber', JSON.stringify(mvRows));
+
+  // Completed: tick -> date -> untick clears -> tick -> Save (empty note) -> recorded
+  const today2 = await ev(`return new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})`);
+  const tick = await ev(card(monstera, `const b=c.querySelector('.completed'), sv=c.querySelector('.save'), d=c.querySelector('.donedate');
+    b.checked=true; b.dispatchEvent(new Event('change')); const a=[d.textContent, sv.disabled];
+    b.checked=false; b.dispatchEvent(new Event('change')); const u=[d.textContent, sv.disabled, d.dataset.on||null];
+    b.checked=true; b.dispatchEvent(new Event('change')); return [a, u, d.textContent, sv.disabled, d.dataset.on]`));
+  const localToday = await ev(`return Flora.today()`);
+  ok('(c) ticking stamps today\'s date next to the box; unticking before Save clears it; Save enabled with an empty note', tick[0][0] === 'Completed: ' + today2 && tick[0][1] === false && tick[1][0] === '' && tick[1][1] === true && tick[1][2] === null && tick[2] === 'Completed: ' + today2 && tick[3] === false && tick[4] === localToday, JSON.stringify(tick));
+  ok('(c) nothing is written before Save', (await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_care_log).filter(r=>r.action==='ongoing_completed').length`)) === 0);
+  const sv = await ev(card(monstera, `c.querySelector('.save').click(); await new Promise(r=>setTimeout(r,500)); const d=document.querySelector('.card[data-id="${monstera}"]');
+    return [d.querySelector('.completed').checked, d.querySelector('.completed').disabled, d.querySelector('.donedate').textContent, d.querySelector('.st').textContent]`));
+  const cRows = await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_care_log).filter(r=>r.action==='ongoing_completed')`);
+  ok('(c) Save writes one ongoing_completed care-log row with the date in details (no note row)', cRows.length === 1 && cRows[0].flora_id === monstera && cRows[0].details.completed_on === localToday && cRows[0].created_by === 'Amber' &&
+    (await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_care_log).filter(r=>r.action==='note'&&r.flora_id==='${monstera}').length`)) === 1, JSON.stringify(cRows)); // the 1 note is Amber's 'Wiped leaves' from D
+  ok('(c) after Save the box stays ticked with its recorded date, saved to the shared backend', sv[0] && sv[1] && sv[2] === 'Completed: ' + today2 && /Saved to the shared backend/.test(sv[3]), JSON.stringify(sv));
+  ok('(c) card history lists the completion', (await ev(card(monstera, `return c.querySelector('.hist').textContent`))).includes('Ongoing care completed (' + today2 + ')'));
+
+  await open(as('Bob'));
+  ok('(a) second person reads the move back: Bromeliad under Kitchen, Room select + title show Kitchen', (await ev(headOf(bromeliad))) === 'Kitchen' &&
+    JSON.stringify(await ev(card(bromeliad, `return [c.querySelector('h3').textContent, c.querySelector('.roomsel').value, c.querySelector('.hist').textContent.includes('Moved to Kitchen')]`))) === JSON.stringify(['Bromeliad — Kitchen', KITCHEN, true]));
+  const bobDone = await ev(card(monstera, `return [c.querySelector('.completed').checked, c.querySelector('.donedate').textContent, c.querySelector('.donedate').dataset.on]`));
+  ok('(c) second person reads the completion back: ticked, same recorded date', bobDone[0] === true && bobDone[1] === 'Completed: ' + today2 && bobDone[2] === localToday, JSON.stringify(bobDone));
+  // a later note + watering is not new Ongoing care: the completion stays
+  await ev(card(monstera, `const t=c.querySelector('.care'); t.value='Misted'; t.dispatchEvent(new Event('input')); const w=c.querySelector('.watered'); w.checked=true; w.dispatchEvent(new Event('change'));
+    c.querySelector('.save').click(); await new Promise(r=>setTimeout(r,500))`));
+  ok('a later note + watering leaves Completed as recorded (and writes no completion)', JSON.stringify(await ev(card(monstera, `return [c.querySelector('.completed').checked, c.querySelector('.donedate').textContent]`))) === JSON.stringify([true, 'Completed: ' + today2]) &&
+    (await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_care_log).filter(r=>r.action==='ongoing_completed').length`)) === 1);
+  // Room select back to Unassigned works the same way; the Space select drives the same field
+  const moneytree = await ev(`return [...document.querySelectorAll('#qnPlant option')].find(o=>o.textContent==='Money tree — Unassigned').value`);
+  await ev(card(bromeliad, `const s=c.querySelector('.roomsel'); s.value=''; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,500))`));
+  await ev(card(moneytree, `const s=c.querySelector('.space'); s.value='${KITCHEN}'; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,500))`));
+  ok('(a) card Room select back to Unassigned, and the Space select keeps working and syncs the card Room select', (await ev(headOf(bromeliad))) === 'Unassigned' && (await ev(headOf(moneytree))) === 'Kitchen' &&
+    JSON.stringify(await ev(card(moneytree, `return [c.querySelector('.roomsel').value, c.querySelector('h3').textContent]`))) === JSON.stringify([KITCHEN, 'Money tree — Kitchen']) &&
+    (await ev(`return Object.values(JSON.parse(localStorage.getItem('__fakedb')).flora_location_history).filter(r=>r.flora_id==='${bromeliad}').map(r=>(r.from_space_id||'-')+'>'+(r.to_space_id||'-')).sort().join(',')`)) === '->' + KITCHEN + ',' + KITCHEN + '>-');
+  // a newer photo (from any device) = new Ongoing care: the completion resets for everyone
+  await ev(`const db=JSON.parse(localStorage.getItem('__fakedb')); const id='00000000-0000-4000-8000-0000000000e1';
+    db.flora_photos[id]={id,flora_id:'${monstera}',photo_url:'../data/img/2670.jpg',source:'user',added_by_name:'Bob',taken_at:new Date(Date.now()+1000).toISOString(),is_current:true,created_at:new Date(Date.now()+1000).toISOString()};
+    localStorage.setItem('__fakedb', JSON.stringify(db))`);
+  await open(as('Amber'));
+  const after = await ev(card(monstera, `return [c.querySelector('.completed').checked, c.querySelector('.completed').disabled, c.querySelector('.donedate').textContent, c.querySelector('.count').textContent]`));
+  ok('(d) a newer photo after the completion resets it: unticked, no date (read back by Amber)', after[0] === false && after[1] === false && after[2] === '' && after[3] === '2 photos', JSON.stringify(after));
   console.log(`\n${results.length} checks passed`);
 } finally { proc.kill(); }

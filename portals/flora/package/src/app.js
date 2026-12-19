@@ -14,6 +14,10 @@
   // fixed for the visit so lists don't jump while they work. null = standard order.
   var firstRoom = null;
   var spaceName = function (id) { var s = S && S.spaces.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
+  function roomName(p) { return spaceName(p.space_id) || 'Unassigned'; }
+  function plantName(p) { return p.name || 'New plant · ' + fmtDay(p.created_at); }
+  // "Bromeliad — Unassigned", "Monstera — Living Room": card titles and the Care notes dropdown
+  function plantLabel(p) { return plantName(p) + ' — ' + roomName(p); }
 
   // ---- rooms / chips --------------------------------------------------------
   var CHIPS = [['Dining', /^Dining Room$/], ['Living', /^Living Room$/], ['Kitchen', /^Kitchen$/], ['Master', /^Master/], ['Skyloft', /^Skyloft/]];
@@ -148,16 +152,31 @@
 
   // ---- cards ----------------------------------------------------------------
   function cardEl(id) { return $('.card[data-id="' + id + '"]'); }
+  // Change a plant's room — from the card's Room select or the Space select under "Space · light ·
+  // watering · history" (same field, same records): a flora_location_history 'moved' row (from/to),
+  // the light note cleared, Ongoing care re-tuned; then every list re-groups.
+  async function moveTo(id, to) {
+    var p = S.byId[id]; to = to || null;
+    if ((p.space_id || null) === to) return;
+    var before = currentOngoing(p), recs = [Flora.make.move(p, to, ctx())];
+    // a move is a new placement: the old light note no longer applies (kept in the log)
+    if (p.light_note) recs.push(Flora.make.log(p, 'light_note', 'Light note cleared — plant moved', { details: { light_note: '', reason: 'moved' } }, ctx()));
+    var res = await write(recs);
+    res = res.concat(await recompute(S.byId[id], 'moved to ' + (spaceName(to) || 'unassigned'), null, before));
+    renderAll(); setStatus($('.st', cardEl(id)), res);
+  }
   function spaceOptions(sel) {
     return '<option value="">Unassigned</option>' + S.spaces.map(function (s) { return '<option value="' + s.id + '"' + (s.id === sel ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('');
   }
   function cardHtml(p) {
     var latest = p.photos[p.photos.length - 1];
-    var name = p.name || 'New plant · ' + fmtDay(p.created_at);
+    var name = plantName(p), done = p.ongoing_done;
     var water = '<option value="">—</option>' + Object.keys(Flora.WATER_WORDS).map(function (k) { return '<option value="' + k + '"' + (k === p.water_frequency ? ' selected' : '') + '>' + Flora.WATER_WORDS[k] + '</option>'; }).join('');
     var LBL = { prescription: 'Prescription updated', ongoing_care: 'Ongoing care updated', general_notes: 'General notes updated' };
     var hist = p.log.filter(function (l) { return l.action !== 'selected'; }).reverse().slice(0, 30).map(function (l) {
-      var t = l.action === 'moved' ? 'Moved to ' + (spaceName(l.to) || 'Unassigned') : LBL[l.action] ? LBL[l.action] + ' (' + esc((l.details || {}).reason || '') + ')' : esc(l.note || l.action);
+      var t = l.action === 'moved' ? 'Moved to ' + (spaceName(l.to) || 'Unassigned')
+        : l.action === 'ongoing_completed' ? 'Ongoing care completed (' + fmtDay((l.details || {}).completed_on || l.at) + ')'
+        : LBL[l.action] ? LBL[l.action] + ' (' + esc((l.details || {}).reason || '') + ')' : esc(l.note || l.action);
       return '<li><time>' + fmtDay(l.at) + '</time> ' + t + '</li>';
     }).join('');
     var health = p.health_status && p.health_status !== 'unknown' ? '<span class="pill ' + p.health_status + '">' + { healthy: 'Healthy', watch: 'Watch', problem: 'Problem' }[p.health_status] + '</span>' : '';
@@ -167,12 +186,17 @@
         '<button type="button" class="snap" aria-label="Add photo of this plant">📷</button>' +
         (p.photos.length > 1 ? '<span class="count">' + p.photos.length + ' photos</span>' : '') + '</div>' +
       '<div class="body">' +
-        '<div class="titlerow"><h3>' + esc(name) + '</h3>' + health + '<button type="button" class="learn">Learn More</button></div>' +
+        '<div class="titlerow"><h3>' + esc(name) + '<span class="roomname"> — ' + esc(roomName(p)) + '</span></h3>' + health + '<button type="button" class="learn">Learn More</button></div>' +
         (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
+        '<label class="roomrow">Room<select class="roomsel" aria-label="Room for ' + esc(name) + '">' + spaceOptions(p.space_id) + '</select></label>' +
         '<div class="rx">' +
           '<section class="oc"><b>Ongoing care</b><p class="octext">' + esc(currentOngoing(p)) + '</p>' +
             '<p class="lastwater">' + lastWatered(p) + '</p>' + (p.next_water_due_on ? '<p class="wmeta">Next due ' + fmtDay(p.next_water_due_on) + '</p>' : '') +
-            '<p class="rxpending">' + (p.rx_pending ? 'Reassessment requested' : '') + '</p></section>' +
+            '<p class="rxpending">' + (p.rx_pending ? 'Reassessment requested' : '') + '</p>' +
+            // ticked + Save (the Care notes Save below) records it; a newer photo / Ongoing care clears it
+            '<div class="done"><label class="wcheck"><input type="checkbox" class="completed"' + (done ? ' checked disabled' : '') + '> Completed</label>' +
+              '<span class="donedate"' + (done ? ' data-on="' + esc(done.on) + '"' : '') + '>' + (done ? 'Completed: ' + fmtDay(done.on) : '') + '</span>' +
+              '<span class="donehint">' + (done ? '' : 'Tick, then Save below') + '</span></div></section>' +
           '<section class="gn"><div class="gnhead"><b>General notes</b><button type="button" class="gnedit ghost">Edit</button></div><p class="gntext">' + esc(currentGeneral(p)) + '</p>' +
             '<div class="gnbox" hidden><textarea class="gnin" rows="4" aria-label="General notes"></textarea><div class="row"><button type="button" class="gnsave" disabled>Save</button></div></div></section>' +
         '</div>' +
@@ -198,13 +222,28 @@
     var p = P(); setImg($('.hero img', el), p.photos.length ? p.photos[p.photos.length - 1].photo_url : null);
     $$('.symimg', el).forEach(function (im) { setImg(im, im.dataset.src); });
     var care = $('.care', el), save = $('.save', el), wbox = $('.watered', el);
-    function canSave() { save.disabled = !care.value.trim() && !wbox.checked; }
+    // Ongoing care "Completed": the date is stamped when ticked (local day), kept only on screen
+    // until this card's Save writes the 'ongoing_completed' row (with or without a note).
+    var cbox = $('.completed', el), cdate = $('.donedate', el), chint = $('.donehint', el), doneOn = null;
+    function pendingDone() { return !P().ongoing_done && cbox.checked && doneOn; }
+    function canSave() { save.disabled = !care.value.trim() && !wbox.checked && !pendingDone(); }
     care.addEventListener('input', canSave); wbox.addEventListener('change', canSave);
-    save.addEventListener('click', async function () {
-      var recs = noteRecords(P(), care.value.trim(), wbox.checked); if (!recs.length) return; save.disabled = true;
-      var res = await write(recs);
-      care.value = ''; wbox.checked = false; refreshCard(id, res);
+    cbox.addEventListener('change', function () {
+      if (P().ongoing_done) return;
+      doneOn = cbox.checked ? Flora.today() : null;
+      cdate.textContent = doneOn ? 'Completed: ' + fmtDay(doneOn) : '';
+      if (doneOn) cdate.dataset.on = doneOn; else delete cdate.dataset.on;
+      chint.textContent = doneOn ? 'not saved yet — press Save' : 'Tick, then Save below';
+      canSave();
     });
+    save.addEventListener('click', async function () {
+      var recs = noteRecords(P(), care.value.trim(), wbox.checked);
+      if (pendingDone()) recs.push(Flora.make.completed(P(), doneOn, ctx()));
+      if (!recs.length) return; save.disabled = true;
+      var res = await write(recs);
+      care.value = ''; wbox.checked = false; doneOn = null; refreshCard(id, res);
+    });
+    $('.roomsel', el).addEventListener('change', function (e) { moveTo(id, e.target.value); });
     var gnedit = $('.gnedit', el), gnbox = $('.gnbox', el), gnin = $('.gnin', el), gnsave = $('.gnsave', el);
     gnedit.addEventListener('click', function () { gnbox.hidden = !gnbox.hidden; if (!gnbox.hidden) { gnin.value = currentGeneral(P()); gnin.focus(); } });
     gnin.addEventListener('input', function () { gnsave.disabled = !gnin.value.trim() || gnin.value.trim() === currentGeneral(P()); });
@@ -228,14 +267,7 @@
       var res = await write([Flora.make.log(P(), 'problem', t, { problem_flag: true, photo_url: symPhoto }, ctx())]);
       symPhoto = null; refreshCard(id, res);
     });
-    $('.space', el).addEventListener('change', async function (e) {
-      var before = currentOngoing(P()), recs = [Flora.make.move(P(), e.target.value || null, ctx())];
-      // a move is a new placement: the old light note no longer applies (kept in the log)
-      if (P().light_note) recs.push(Flora.make.log(P(), 'light_note', 'Light note cleared — plant moved', { details: { light_note: '', reason: 'moved' } }, ctx()));
-      var res = await write(recs);
-      res = res.concat(await recompute(P(), 'moved to ' + (spaceName(e.target.value) || 'unassigned'), null, before));
-      renderAll(); setStatus($('.st', cardEl(id)), res);
-    });
+    $('.space', el).addEventListener('change', function (e) { moveTo(id, e.target.value); });
     var light = $('.light', el), lightsave = $('.lightsave', el);
     light.addEventListener('input', function () { lightsave.disabled = light.value.trim() === (P().light_note || ''); });
     lightsave.addEventListener('click', async function () {
@@ -276,7 +308,7 @@
     var sel = $('#qnPlant'), cur = sel.value, groups = {}, order = [];
     Flora.groups(S.plants).forEach(function (g) { var n = spaceName(g.key) || 'Unassigned'; groups[n] = g.plants; order.push(n); });
     sel.innerHTML = '<option value="">— Which plant? —</option>' + order.map(function (g) {
-      return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { return '<option value="' + p.id + '">' + esc(p.name || 'New plant · ' + fmtDay(p.created_at)) + '</option>'; }).join('') + '</optgroup>';
+      return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { return '<option value="' + p.id + '">' + esc(plantLabel(p)) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
     sel.value = cur;
   }

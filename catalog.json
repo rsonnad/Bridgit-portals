@@ -58,8 +58,8 @@
   {
     "id": "flora",
     "name": "Flora — Plant Care",
-    "version": "0.2.0",
-    "packageVersion": "1.1.0",
+    "version": "0.3.0",
+    "packageVersion": "1.2.0",
     "definition": "package/applet.json"
   },
   {

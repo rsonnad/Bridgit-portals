@@ -221,3 +221,15 @@ The prototype already implements all of this — port it as-is.
 21. **Last watered** comes from recorded waterings only. Care notes get a **Watered** tick. Show
     "Last watered: [date]", or exactly "Last watered: not known" when there is no watering record. Never
     infer it from a photo, a note, the care plan or the seed date.
+
+## Addendum 8 (Rahul, 2026-12-19) — room from the card, room after the name, Ongoing care "Completed"
+22. **Room assignment on each card.** A visible room select on every card (spaces in room order + Unassigned,
+    current room shown). Changing it writes the same `moved` location-history entry as the Space select and
+    re-groups the card, the dropdown and the room chips at once. Works the same for Unassigned plants.
+23. **Room after the plant name** on each card title ("Bromeliad — Unassigned", "Monstera — Living Room") and in
+    the Care notes "Which plant?" labels (room optgroups kept).
+24. **Ongoing care "Completed".** A Completed checkbox in Ongoing care. Ticking stamps the person's local date
+    and shows it ("Completed: Dec 19, 2026"); unticking before saving clears it. Nothing is stored until the
+    card's Save (no second save button; an empty note still records it): a care-log row `ongoing_completed`
+    with the date. It shows ticked while it is newer than the latest photo / Ongoing care update; a newer photo
+    resets it. Never inferred from notes, watering or anything else.

@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS flora_photos (
 CREATE TABLE IF NOT EXISTS flora_care_log (
   id TEXT PRIMARY KEY, flora_id TEXT NOT NULL REFERENCES flora(id),
   action TEXT NOT NULL CHECK (action IN ('note','problem','photo','watered','moved','checked','treated','camera_check',
-    'reassess_requested','prescription','ongoing_care','general_notes','identified','light_note','settings','selected')),
+    'reassess_requested','prescription','ongoing_care','general_notes','identified','light_note','settings','selected',
+    'ongoing_completed')),
   note TEXT, problem_flag INTEGER NOT NULL DEFAULT 0, photo_url TEXT, details TEXT /* JSON */,
   created_by TEXT, created_at TEXT NOT NULL, synced_at TEXT);
 CREATE TABLE IF NOT EXISTS flora_location_history (

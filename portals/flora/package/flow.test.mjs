@@ -175,6 +175,60 @@ test('fold: cloud copies of the seed (old ids, seed photo, seed symptoms) do not
   assert.equal(st.byId[s.id].photos.length, 1);
   assert.equal(st.byId[s.id].symptoms.length, 1);
 });
+// ---- room from the card, room labels, Ongoing care "Completed" -----------------
+test('room assignment: a move from Unassigned regroups the plant and logs a moved entry (from null)', () => {
+  const s = seed.plants.find(p => p.name === 'Bromeliad'), kitchen = spaces.spaces.find(x => x.name === 'Kitchen').id;
+  assert.equal(s.space_id, null);
+  const mv = Flora.make.move({ id: s.id, space_id: null }, kitchen, { by: 'Amber' });
+  assert.deepEqual([mv.table, mv.row.from_space_id, mv.row.to_space_id, mv.row.moved_by], ['flora_location_history', null, kitchen, 'Amber']);
+  const st = Flora.fold(seed, { flora_location_history: [{ ...mv.row, moved_at: '2026-12-19T10:00:00Z' }] }, spaces);
+  assert.equal(st.byId[s.id].space_id, kitchen);
+  assert.deepEqual(roomsOf(st.plants), ['Dining Room', 'Living Room', 'Kitchen', 'Unassigned']);
+  assert.deepEqual(Flora.groups(st.plants).find(g => g.key === kitchen).plants.map(p => p.name), ['Bromeliad']);
+  const l = st.byId[s.id].log.at(-1);
+  assert.deepEqual([l.action, l.from, l.to, l.by], ['moved', null, kitchen, 'Amber']);
+  // and back to Unassigned
+  const back = { ...Flora.make.move(st.byId[s.id], null).row, moved_at: '2026-12-19T11:00:00Z' };
+  assert.equal(back.from_space_id, kitchen);
+  assert.equal(Flora.fold(seed, { flora_location_history: [{ ...mv.row, moved_at: '2026-12-19T10:00:00Z' }, back] }, spaces).byId[s.id].space_id, null);
+});
+test('Ongoing care Completed: only an ongoing_completed row sets it; a newer photo or Ongoing care clears it', () => {
+  const s = seed.plants.find(p => p.name === 'Monstera'), P = { id: s.id, space_id: s.space_id };
+  const at = (r, t) => ({ ...r.row, created_at: t }), rows = { flora_care_log: [], flora_photos: [] };
+  const done = () => Flora.fold(seed, rows, spaces).byId[s.id].ongoing_done;
+  for (const p of Flora.fold(seed, {}, spaces).plants) assert.equal(p.ongoing_done, null, p.name);
+  // notes, waterings never imply a completion
+  rows.flora_care_log.push(at(Flora.make.log(P, 'note', 'Did everything in Ongoing care, completed'), '2026-12-19T09:00:00Z'), at(Flora.make.log(P, 'watered', 'Watered'), '2026-12-19T09:01:00Z'));
+  assert.equal(done(), null);
+  const c = Flora.make.completed(P, '2026-12-19', { by: 'Amber' });
+  assert.deepEqual([c.table, c.row.action, c.row.details], ['flora_care_log', 'ongoing_completed', { completed_on: '2026-12-19' }]);
+  rows.flora_care_log.push(at(c, '2026-12-20T04:31:00Z')); // saved 22:31 Chicago: the recorded day is the tick day, not the UTC day
+  assert.deepEqual(done(), { on: '2026-12-19', at: '2026-12-20T04:31:00Z', by: 'Amber' });
+  rows.flora_care_log.push(at(Flora.make.log(P, 'note', 'misted'), '2026-12-20T05:00:00Z'), at(Flora.make.log(P, 'watered', 'Watered'), '2026-12-20T05:01:00Z'));
+  assert.equal(done().on, '2026-12-19', 'later notes/waterings keep it');
+  // a newer photo = new Ongoing care: cleared
+  rows.flora_photos.push({ ...Flora.make.photo(P, 'x').row, taken_at: '2026-12-20T06:00:00Z' });
+  assert.equal(done(), null);
+  // completed again after that photo, then a newer Ongoing care record (e.g. re-tuned after a move): cleared
+  rows.flora_care_log.push(at(Flora.make.completed(P, '2026-12-20'), '2026-12-20T07:00:00Z'));
+  assert.equal(done().on, '2026-12-20');
+  rows.flora_care_log.push(at(Flora.make.log(P, 'ongoing_care', null, { details: { text: 'new' } }), '2026-12-20T08:00:00Z'));
+  assert.equal(done(), null);
+  // a completion older than the current Ongoing care does not count
+  rows.flora_care_log.push(at(Flora.make.completed(P, '2026-12-18'), '2026-12-18T07:00:00Z'));
+  assert.equal(done(), null);
+});
+test("local day: an evening tick stays on the person's calendar day", () => {
+  const tz = process.env.TZ;
+  try {
+    process.env.TZ = 'America/Chicago';
+    assert.equal(Flora.localDay('2026-12-20T04:30:00Z'), '2026-12-19'); // 22:30 Dec 19 in Chicago
+    const real = Flora.now; Flora.now = () => '2026-12-20T04:30:00.000Z';
+    try { assert.equal(Flora.today(), '2026-12-19'); } finally { Flora.now = real; }
+    process.env.TZ = 'Asia/Tokyo';
+    assert.equal(Flora.localDay('2026-12-19T16:00:00Z'), '2026-12-20'); // 01:00 Dec 20 in Tokyo
+  } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
+});
 test('device SQLite store: new actions accepted, append-only kept, per-person last room read back by SQL', async () => {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');
@@ -188,7 +242,8 @@ test('device SQLite store: new actions accepted, append-only kept, per-person la
     Flora.make.log(calathea, 'watered', 'Watered', null, { by: 'Rahul' }),
     Flora.make.log(monstera, 'ongoing_care', null, { details: { text: 'x' } }, { by: 'Amber' }),
     Flora.make.log(monstera, 'general_notes', null, { details: { text: 'y' } }, { by: 'Amber' }),
-    Flora.make.log(monstera, 'note', 'Wiped leaves', null, { by: 'Rahul' })
+    Flora.make.log(monstera, 'note', 'Wiped leaves', null, { by: 'Rahul' }),
+    Flora.make.completed(monstera, '2026-12-18', { by: 'Amber' })
   ].map((r, i) => ({ ...r.row, created_at: '2026-12-18T1' + i + ':00:00Z' }));
   for (const r of rows) log.run(r.id, r.flora_id, r.action, r.note, JSON.stringify(r.details), r.created_by, r.created_at);
   assert.throws(() => db.exec("UPDATE flora_care_log SET note = 'x'"), /append-only/);
@@ -207,5 +262,7 @@ test('device SQLite store: new actions accepted, append-only kept, per-person la
   assert.equal(Flora.lastRoom(back, 'Rahul', st).space_id, monstera.space_id);
   assert.equal(st.byId[calathea.id].last_watered_on, Flora.localDay('2026-12-18T11:00:00Z'));
   assert.equal(st.byId[monstera.id].last_watered_on, null);
+  assert.equal(st.byId[monstera.id].ongoing_done.on, '2026-12-18'); // ongoing_completed accepted and read back (it is after the ongoing_care row)
+  assert.equal(Flora.lastRoom(back, 'Amber', st).plant_id, calathea.id); // a completion is not a last-room interaction (same rule as the cloud view)
   console.log('    SQLite last-room readback:', JSON.stringify({ Amber: { ...a }, Rahul: { ...r }, Nobody: n ?? null }));
 });

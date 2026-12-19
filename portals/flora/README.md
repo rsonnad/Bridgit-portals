@@ -9,7 +9,7 @@ Product rules: [PROMPT.md](PROMPT.md).
 
 | Path | What |
 |---|---|
-| `portal.json`, `CHANGELOG.md` | Catalog entry (portal version 0.1.0, package 1.0.0) |
+| `portal.json`, `CHANGELOG.md` | Catalog entry (portal version 0.3.0, package 1.2.0) |
 | `package/applet.json` | bridgit-template/1 package, **built**: four append-only tables, permissions, card asset + SHA-256 |
 | `package/card.html` | The Bridgit card, **built** (Bridgit host adapter) |
 | `package/src/` | Source: `store.js` (records + fold), `prescription.js`, `diagrams.js`, `app.js` (UI), `host-bridgit.js`, `host-web.js`, `flora.css`, `template.html` |
@@ -34,7 +34,8 @@ Clients only **insert**. Every id is a UUID made on the device.
 - `flora_care_log`: the ledger. Actions are `note`, `problem` (problem_flag + photo), `photo`, `watered`,
   `reassess_requested`, `checked`, `ongoing_care` and `general_notes` (`details.text` + `details.previous`),
   `prescription` (legacy single care plan, read as history only), `identified`, `light_note`, `settings`,
-  `camera_check`, `selected` (a person picked the plant in Care notes; `details.space_id`).
+  `camera_check`, `selected` (a person picked the plant in Care notes; `details.space_id`),
+  `ongoing_completed` (the Ongoing care **Completed** tick, saved; `details.completed_on` = the local day it was ticked).
 - `flora_location_history`: every space change.
 
 On the device, current state is a fold over the seed and the ledger (`Flora.fold`).
@@ -48,6 +49,24 @@ The same rows arrive from any device in any order and give the same state.
   identification. A reassessment never writes it.
 - Cloud: `flora.ongoing_care` and `flora.general_notes` columns, kept current by the care-log trigger.
   `flora.prescription` is legacy.
+
+### Room on every card
+Each card's title reads `<name> — <room>` ("Bromeliad — Unassigned", "Monstera — Living Room"), and the Care notes
+dropdown labels carry the room too (inside the room optgroups). Under the title, a **Room** select (Unassigned + the
+spaces in room order) changes the plant's room directly. It is the same field as the Space select under
+"Space · light · watering · history": both write a `flora_location_history` row (from/to), clear the light note,
+re-tune Ongoing care, and re-group the cards, the dropdown and the room chips at once.
+
+### Ongoing care "Completed"
+The Ongoing care section has a **Completed** tick. Ticking it stamps the local day on screen
+("Completed: Dec 19, 2026"; an evening tick stays on that day); unticking before saving clears it. Nothing is
+written until the card's Care notes **Save** (a note is not needed). Save writes an `ongoing_completed` row.
+The fold (`p.ongoing_done`) shows it ticked while that row is newer than the latest photo and the latest
+`ongoing_care` row; a newer photo or Ongoing care (new care to do) clears it. Notes, waterings and anything else
+never set or clear it. A saved completion cannot be unticked by hand (the ledger is append-only); it resets
+with the next Ongoing care.
+Cloud: `sql/flora-cloud.sql`'s `flora_care_log_action_check` does not list `ongoing_completed` yet, so the cloud
+rejects those rows until that constraint is migrated (the device SQLite shape already accepts them).
 
 ### Last watered
 `last_watered_on` comes only from `watered` rows: the **💧 Watered** tick in either Care notes box. It is never
