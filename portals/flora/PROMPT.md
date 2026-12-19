@@ -204,3 +204,20 @@ The prototype already implements all of this — port it as-is.
     RESULT.md. If publishing stops at the owner-approval gate
     (202 pending_owner), say so in RESULT.md with the public_id and what
     approval is needed — do not leave the URL unreported.
+
+## Addendum 7 (Rahul, 2026-12-18) — room order, care plan split, last watered
+19. **Plants sorted by room everywhere** (Care notes dropdown with room headings, the card list, the room
+    chips): Dining, Living, Kitchen, Master, Skyloft, then other rooms A–Z, Unassigned last. Plants are A–Z
+    within a room. Keep "— Which plant? —" as the dropdown's empty default.
+    **Per person:** the room of the plant they last interacted with leads on their next visit. An
+    interaction is picking a plant in Care notes, saving a care note, or adding a photo. The rest keep the
+    standard order. Store this in the shared store, not only on the phone. With no history, use the standard
+    order.
+20. **The Prescription for Care becomes two sections, in this order:**
+    **Ongoing care** is what to do now, from the latest photo. A new photo reassesses it, and only it.
+    **General notes** is how this plant is cared for in general. A new photo does not change it; only a
+    manual edit or a new identification does.
+    These are two stored records. Learn More stays separate.
+21. **Last watered** comes from recorded waterings only. Care notes get a **Watered** tick. Show
+    "Last watered: [date]", or exactly "Last watered: not known" when there is no watering record. Never
+    infer it from a photo, a note, the care plan or the seed date.
