@@ -24,33 +24,146 @@ test('rows are insert-only records with device UUIDs', () => {
   assert.match(a.row.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.equal(a.row.flora_id, p.id);
 });
-test('fold: ledger drives current state; old prescription kept in history', () => {
+test('fold: ledger drives current state; old care-plan text kept in history', () => {
   const pid = seed.plants[0].id, P = { id: pid, space_id: null };
   const rows = { flora_care_log: [
     { ...Flora.make.log(P, 'watered').row, created_at: '2026-12-10T10:00:00Z' },
-    { ...Flora.make.log(P, 'prescription', null, { details: { text: 'A', previous: 'base' } }).row, created_at: '2026-12-11T10:00:00Z' },
-    { ...Flora.make.log(P, 'prescription', null, { details: { text: 'B' } }).row, created_at: '2026-12-12T10:00:00Z' },
+    { ...Flora.make.log(P, 'ongoing_care', null, { details: { text: 'A', previous: 'seed now' } }).row, created_at: '2026-12-11T10:00:00Z' },
+    { ...Flora.make.log(P, 'ongoing_care', null, { details: { text: 'B' } }).row, created_at: '2026-12-12T10:00:00Z' },
     { ...Flora.make.log(P, 'problem', 'spots', { problem_flag: true }).row, created_at: '2026-12-12T11:00:00Z' }],
     flora_location_history: [{ ...Flora.make.move(P, spaces.spaces[2].id).row, moved_at: '2026-12-12T09:00:00Z' }] };
   const p = Flora.fold(seed, rows, spaces).byId[pid];
-  assert.equal(p.prescription, 'B');
-  assert.deepEqual(p.rx_history.map(h => h.text), ['base', 'A']);
+  assert.equal(p.ongoing_care, 'B');
+  assert.deepEqual(p.oc_history.map(h => h.text), ['seed now', 'A']);
+  assert.equal(p.general_notes, seed.plants[0].general_notes);
   assert.equal(p.last_watered_on, '2026-12-10');
   assert.equal(p.next_water_due_on, '2026-12-17'); // weekly
   assert.equal(p.space_id, spaces.spaces[2].id);
   assert.equal(p.symptoms.at(-1).note, 'spots');
 });
-test('fold: plants sorted by the room order (Dining, Living, Kitchen, …, unassigned last)', () => {
-  const names = Flora.fold(seed, {}, spaces).plants.map(p => p.space_id);
-  const dining = spaces.spaces[0].id, living = spaces.spaces[1].id;
-  assert.equal(names[0], dining); assert.equal(names.at(-1), null);
-  assert.ok(names.lastIndexOf(dining) < names.indexOf(living));
+
+// ---- (a) room grouping, standard order, A–Z within a room --------------------
+const spaceName = id => (spaces.spaces.find(s => s.id === id) || {}).name || 'Unassigned';
+const STANDARD = ['Dining Room', 'Living Room', 'Kitchen', 'Master Pasture Suite', 'Master Bathroom', 'Skyloft', 'Skyloft Balcony'];
+const roomsOf = list => Flora.groups(list).map(g => spaceName(g.key));
+test('(a) plants grouped by room: Dining, Living, Kitchen, Master, Skyloft, others A–Z, Unassigned last; A–Z within a room', () => {
+  const byName = n => spaces.spaces.find(s => s.name === n).id;
+  const others = spaces.spaces.filter(s => !STANDARD.includes(s.name)).map(s => s.name).sort((a, b) => a.localeCompare(b));
+  const un = seed.plants.filter(p => !p.space_id);
+  // move five unassigned seed plants (via the ledger) so the full order is exercised; one stays Unassigned
+  const moves = [['Skyloft', un[0]], ['Kitchen', un[1]], ['Master Pasture Suite', un[2]], [others[1], un[3]], [others[0], un[4]]]
+    .map(([room, p], i) => ({ ...Flora.make.move({ id: p.id, space_id: null }, byName(room)).row, moved_at: '2026-12-14T0' + i + ':00:00Z' }));
+  const st = Flora.fold(seed, { flora_location_history: moves }, spaces);
+  assert.deepEqual(roomsOf(st.plants), ['Dining Room', 'Living Room', 'Kitchen', 'Master Pasture Suite', 'Skyloft', others[0], others[1], 'Unassigned']);
+  for (const g of Flora.groups(st.plants)) {
+    const names = g.plants.map(p => p.name);
+    assert.deepEqual(names, names.slice().sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })), spaceName(g.key));
+  }
+  // the seed as shipped
+  const plain = Flora.fold(seed, {}, spaces).plants;
+  assert.deepEqual(roomsOf(plain), ['Dining Room', 'Living Room', 'Unassigned']);
+  assert.deepEqual(plain.map(p => p.name), ['Norfolk Island pine', 'Succulents — tray',
+    'Monstera', 'Palm', 'Rubber plant', 'Succulents — pencil cactus mix',
+    'Bromeliad', 'Calathea', 'Christmas cactus', 'Curly spider plant', 'Golden pothos', 'Money tree']);
 });
-test('prescription: specific to light note and photo findings', () => {
+
+// ---- (b) last-interacted room first, per person ------------------------------
+test('(b) last-interacted room leads for that person only; others and no-history people get the standard order', () => {
+  const living = seed.plants.find(p => p.name === 'Monstera'), unassigned = seed.plants.find(p => p.name === 'Calathea');
+  const dining = seed.plants.find(p => p.name === 'Norfolk Island pine');
+  const rows = { flora_care_log: [
+    { ...Flora.make.log(dining, 'note', 'misted', null, { by: 'Amber' }).row, created_at: '2026-12-15T09:00:00Z' },
+    { ...Flora.make.log(unassigned, 'selected', null, { details: { space_id: null } }, { by: 'Amber' }).row, created_at: '2026-12-16T09:00:00Z' },
+    { ...Flora.make.log(living, 'photo', 'Photo of current plant state', null, { by: 'Rahul' }).row, created_at: '2026-12-16T10:00:00Z' },
+    { ...Flora.make.log(living, 'checked', 'x', null, { by: 'Amber' }).row, created_at: '2026-12-17T10:00:00Z' } // not an interaction
+  ] };
+  const base = Flora.fold(seed, rows, spaces);
+  const a = Flora.lastRoom(rows, 'Amber', base), b = Flora.lastRoom(rows, 'Rahul', base), c = Flora.lastRoom(rows, 'Nobody', base);
+  assert.deepEqual([a.space_id, a.plant_id, a.action], ['', unassigned.id, 'selected']); // Amber: Unassigned (Calathea)
+  assert.deepEqual([b.space_id, b.action], [living.space_id, 'photo']);              // Rahul: Living Room
+  assert.equal(c, null);                                                               // no history
+  assert.equal(Flora.lastRoom(rows, null, base), null);
+  assert.deepEqual(roomsOf(Flora.fold(seed, rows, spaces, { firstRoom: a.space_id }).plants), ['Unassigned', 'Dining Room', 'Living Room']);
+  assert.deepEqual(roomsOf(Flora.fold(seed, rows, spaces, { firstRoom: b.space_id }).plants), ['Living Room', 'Dining Room', 'Unassigned']);
+  assert.deepEqual(roomsOf(Flora.fold(seed, rows, spaces, { firstRoom: null }).plants), ['Dining Room', 'Living Room', 'Unassigned']);
+  // a later interaction by Amber in Dining replaces her last room; Rahul unaffected
+  rows.flora_care_log.push({ ...Flora.make.log(dining, 'watered', 'Watered', null, { by: 'Amber' }).row, created_at: '2026-12-18T09:00:00Z' });
+  assert.equal(Flora.lastRoom(rows, 'Amber', base).space_id, dining.space_id);
+  assert.equal(Flora.lastRoom(rows, 'Rahul', base).space_id, living.space_id);
+});
+
+// ---- (c)/(d) care plan split ---------------------------------------------------
+test('(d) every seed plant has non-empty, distinct General notes and Ongoing care after migration', () => {
+  const st = Flora.fold(seed, {}, spaces);
+  for (const s of seed.plants) {
+    assert.equal(s.prescription, undefined, s.name + ': old single field removed');
+    const p = st.byId[s.id], sp = p.space_id ? spaceName(p.space_id) : '';
+    const g = Rx.general(p), o = Rx.ongoing(p, sp, p.last_findings, p.checked);
+    assert.ok(g.length > 40 && o.length > 20, s.name);
+    assert.notEqual(g, o);
+    assert.ok(!/photo/i.test(g), s.name + ': General notes are not about a photo');
+    assert.match(o, /Latest photo/, s.name + ': Ongoing care comes from the latest photo');
+  }
+});
+test('(c) a new photo reassesses Ongoing care and leaves General notes byte-identical', () => {
+  const s = seed.plants.find(p => p.name === 'Rubber plant'), P = { id: s.id, space_id: s.space_id };
+  const before = Flora.fold(seed, {}, spaces).byId[s.id];
+  const g0 = Rx.general(before), o0 = Rx.ongoing(before, 'Living Room', before.last_findings, before.checked);
+  const rows = { flora_photos: [{ ...Flora.make.photo(P, 'data:image/jpeg;base64,xx').row, taken_at: '2026-12-18T10:00:00Z' }],
+    flora_care_log: [{ ...Flora.make.log(P, 'checked', 'Photo check: yellow leaves', { details: { health: 'watch', findings: ['yellowing'] } }).row, created_at: '2026-12-18T10:00:01Z' }] };
+  const mid = Flora.fold(seed, rows, spaces).byId[s.id];
+  const o1 = Rx.ongoing(mid, 'Living Room', mid.last_findings, mid.checked);
+  assert.notEqual(o1, o0); assert.match(o1, /Yellowing leaves seen/);
+  rows.flora_care_log.push({ ...Flora.make.log(P, 'ongoing_care', null, { details: { text: o1, previous: o0, reason: 'new photo' } }).row, created_at: '2026-12-18T10:00:02Z' });
+  const after = Flora.fold(seed, rows, spaces).byId[s.id];
+  assert.equal(after.ongoing_care, o1);
+  assert.ok(Buffer.from(Rx.general(after)).equals(Buffer.from(g0)), 'General notes byte-identical');
+  // General notes change only by their own record (manual edit / re-identification)
+  rows.flora_care_log.push({ ...Flora.make.log(P, 'general_notes', 'General notes edited', { details: { text: 'Edited.', previous: g0, reason: 'edited' } }).row, created_at: '2026-12-18T11:00:00Z' });
+  const edited = Flora.fold(seed, rows, spaces).byId[s.id];
+  assert.equal(Rx.general(edited), 'Edited.'); assert.equal(edited.ongoing_care, o1);
+  assert.deepEqual(edited.gn_history.map(h => h.text), [g0]);
+});
+test('legacy single prescription rows go to history; both current sections stay filled', () => {
+  const s = seed.plants[0], P = { id: s.id, space_id: null };
+  const rows = { flora_care_log: [{ ...Flora.make.log(P, 'prescription', null, { details: { text: 'old combined text' } }).row, created_at: '2026-12-14T00:00:00Z' }] };
+  const p = Flora.fold(seed, rows, spaces).byId[s.id];
+  assert.equal(p.oc_history[0].text, 'old combined text');
+  assert.equal(Rx.general(p), s.general_notes);
+  assert.equal(Rx.ongoing(p, '', p.last_findings, p.checked), s.ongoing_care);
+});
+
+// ---- (e) last watered: recorded waterings only -------------------------------
+test('(e) last watered comes only from recorded waterings', () => {
+  const s = seed.plants.find(p => p.name === 'Monstera'), P = { id: s.id, space_id: s.space_id };
+  const t = seed.plants.find(p => p.name === 'Palm');
+  for (const p of Flora.fold(seed, {}, spaces).plants) assert.equal(p.last_watered_on, null, p.name + ' starts not known');
+  const rows = { flora_care_log: [
+    { ...Flora.make.log(P, 'watered', 'Watered').row, created_at: '2026-12-15T15:00:00Z' },
+    { ...Flora.make.log(t, 'note', 'Watered and misted').row, created_at: '2026-12-16T15:00:00Z' } // words in a note are not a watering
+  ] };
+  let st = Flora.fold(seed, rows, spaces);
+  assert.equal(st.byId[s.id].last_watered_on, '2026-12-15');
+  assert.equal(st.byId[t.id].last_watered_on, null);
+  // a photo (and its photo log / ongoing-care rows) does not touch it
+  rows.flora_photos = [{ ...Flora.make.photo(P, 'x').row, taken_at: '2026-12-17T10:00:00Z' }];
+  rows.flora_care_log.push({ ...Flora.make.log(P, 'photo', 'Photo of current plant state').row, created_at: '2026-12-17T10:00:00Z' },
+    { ...Flora.make.log(P, 'ongoing_care', null, { details: { text: 'Soil looks dry: water today.' } }).row, created_at: '2026-12-17T10:00:01Z' });
+  st = Flora.fold(seed, rows, spaces);
+  assert.equal(st.byId[s.id].last_watered_on, '2026-12-15');
+  // a new recorded watering updates it
+  rows.flora_care_log.push({ ...Flora.make.log(P, 'watered', 'Watered').row, created_at: '2026-12-18T09:00:00Z' });
+  st = Flora.fold(seed, rows, spaces);
+  assert.equal(st.byId[s.id].last_watered_on, '2026-12-18');
+  assert.equal(st.byId[s.id].next_water_due_on, '2027-01-01'); // every 2 weeks
+});
+test('Ongoing care: specific to light note and photo findings', () => {
   const p = { seed: seed.plants[9], identified: true, light_note: 'On the living-room windowsill, direct sun' };
-  const t = Rx.compose(p, 'Living Room', Rx.findingsFromLabels(['drooping leaves', 'dry soil']));
+  const t = Rx.ongoing(p, 'Living Room', Rx.findingsFromLabels(['drooping leaves', 'dry soil']), true);
   assert.match(t, /scorched/); assert.match(t, /Drooping seen/); assert.match(t, /water today/);
-  assert.equal(Rx.compose({ identified: false }, '', []), 'Waiting for identification from the photo.');
+  assert.equal(Rx.general({ identified: false }), 'Waiting for identification from the photo.');
+  assert.equal(Rx.ongoing({ identified: false }, '', [], false), 'Waiting for identification from the photo.');
+  assert.match(Rx.ongoing(p, 'Living Room', [], true), /nothing wrong seen/);
 });
 test('fold: cloud copies of the seed (old ids, seed photo, seed symptoms) do not duplicate', () => {
   const s = seed.plants[0];
@@ -61,4 +174,38 @@ test('fold: cloud copies of the seed (old ids, seed photo, seed symptoms) do not
   assert.equal(st.plants.length, 12);
   assert.equal(st.byId[s.id].photos.length, 1);
   assert.equal(st.byId[s.id].symptoms.length, 1);
+});
+test('device SQLite store: new actions accepted, append-only kept, per-person last room read back by SQL', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../sql/flora-device.sql', import.meta.url), 'utf8'));
+  const ins = db.prepare('INSERT INTO flora (id, name, space_id, created_at) VALUES (?, ?, ?, ?)');
+  const monstera = seed.plants.find(p => p.name === 'Monstera'), calathea = seed.plants.find(p => p.name === 'Calathea');
+  for (const p of [monstera, calathea]) ins.run(p.id, p.name, p.space_id, p.photographed_at);
+  const log = db.prepare('INSERT INTO flora_care_log (id, flora_id, action, note, details, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const rows = [
+    Flora.make.log(calathea, 'selected', null, { details: { space_id: null } }, { by: 'Amber' }),
+    Flora.make.log(calathea, 'watered', 'Watered', null, { by: 'Rahul' }),
+    Flora.make.log(monstera, 'ongoing_care', null, { details: { text: 'x' } }, { by: 'Amber' }),
+    Flora.make.log(monstera, 'general_notes', null, { details: { text: 'y' } }, { by: 'Amber' }),
+    Flora.make.log(monstera, 'note', 'Wiped leaves', null, { by: 'Rahul' })
+  ].map((r, i) => ({ ...r.row, created_at: '2026-12-18T1' + i + ':00:00Z' }));
+  for (const r of rows) log.run(r.id, r.flora_id, r.action, r.note, JSON.stringify(r.details), r.created_by, r.created_at);
+  assert.throws(() => db.exec("UPDATE flora_care_log SET note = 'x'"), /append-only/);
+  assert.throws(() => db.exec('DELETE FROM flora_care_log'), /append-only/);
+  // same rule as Flora.lastRoom / the cloud view flora_user_last_room
+  const q = db.prepare(`SELECT l.created_by AS user_key, COALESCE(f.space_id, '') AS space_id, l.flora_id, l.action FROM flora_care_log l JOIN flora f ON f.id = l.flora_id
+    WHERE l.created_by = ? AND l.action IN ('selected','note','photo','watered') ORDER BY l.created_at DESC LIMIT 1`);
+  const a = q.get('Amber'), r = q.get('Rahul'), n = q.get('Nobody');
+  assert.deepEqual({ ...a }, { user_key: 'Amber', space_id: '', flora_id: calathea.id, action: 'selected' }); // ongoing/general rows are not interactions
+  assert.deepEqual({ ...r }, { user_key: 'Rahul', space_id: monstera.space_id, flora_id: monstera.id, action: 'note' }); // Living Room
+  assert.equal(n, undefined);
+  // and the JS fold reads the same rows back to the same answer
+  const back = { flora_care_log: db.prepare('SELECT * FROM flora_care_log').all().map(x => ({ ...x, details: JSON.parse(x.details) })) };
+  const st = Flora.fold(seed, back, spaces);
+  assert.equal(Flora.lastRoom(back, 'Amber', st).plant_id, calathea.id);
+  assert.equal(Flora.lastRoom(back, 'Rahul', st).space_id, monstera.space_id);
+  assert.equal(st.byId[calathea.id].last_watered_on, Flora.localDay('2026-12-18T11:00:00Z'));
+  assert.equal(st.byId[monstera.id].last_watered_on, null);
+  console.log('    SQLite last-room readback:', JSON.stringify({ Amber: { ...a }, Rahul: { ...r }, Nobody: n ?? null }));
 });

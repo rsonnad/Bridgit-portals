@@ -34,12 +34,14 @@ var Host = (function () {
     return back.data;
   }
   async function flush() {
-    var list = outbox(), keep = [];
+    var list = outbox(), done = {};
     for (var i = 0; i < list.length; i++) {
-      if (shared.ok === false) { keep.push(list[i]); continue; }
-      try { await pushOne(list[i]); shared.ok = true; shared.error = null; }
-      catch (e) { shared.ok = false; shared.error = e.message; keep.push(list[i]); }
+      if (shared.ok === false) continue;
+      try { await pushOne(list[i]); done[list[i].row.id] = 1; shared.ok = true; shared.error = null; }
+      catch (e) { shared.ok = false; shared.error = e.message; }
     }
+    // re-read: rows queued by another write while we awaited the gateway must not be dropped
+    var keep = outbox().filter(function (it) { return !done[it.row.id]; });
     saveOutbox(keep);
     return keep.length;
   }

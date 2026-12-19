@@ -1,6 +1,10 @@
-// Prescription for Care — composed for one plant from its base care (species),
-// where it lives (space + one-time light note) and what the latest look at its
-// photo found. Deterministic: the same inputs give the same prescription.
+// Care plan for one plant, in two separate parts:
+//   General notes — how this plant/species is cared for (light, watering cadence, soil,
+//     humidity, feeding, pruning, threats). Not tied to any photo; changes only on a
+//     manual edit or a change of identification.
+//   Ongoing care — what to do NOW, from the latest photo look (findings) and where the
+//     plant stands (space + one-time light note). Reassessed on every new photo.
+// Deterministic: the same inputs give the same text.
 var Rx = (function () {
   'use strict';
   var FINDINGS = {
@@ -36,16 +40,28 @@ var Rx = (function () {
     if (/window|bright/.test(n)) return 'Here (' + lc(note) + '): good light — rotate a quarter turn weekly so it grows evenly.';
     return 'Here: ' + lc(note) + '.';
   }
-  function compose(plant, spaceName, findings) {
-    var base = (plant.seed && plant.seed.prescription) || plant.base_prescription || '';
-    if (!base && !plant.identified) return 'Waiting for identification from the photo.';
-    var parts = [base];
+  var WAITING = 'Waiting for identification from the photo.';
+  function general(plant) {
+    var g = plant.general_notes || (plant.seed && plant.seed.general_notes) || plant.base_general || '';
+    if (!g && !plant.identified) return WAITING;
+    return g || 'No general notes yet.';
+  }
+  // findings: from the latest photo look; checked: whether any photo look has happened.
+  function ongoing(plant, spaceName, findings, checked) {
+    var parts = [];
+    if (checked) {
+      (findings || []).forEach(function (f) { if (FINDINGS[f]) parts.push(FINDINGS[f]); });
+      if (!parts.length) parts.push('Latest photo: nothing wrong seen — no action needed now beyond the general routine.');
+    } else if (plant.seed && plant.seed.ongoing_care) {
+      parts.push(plant.seed.ongoing_care);
+    } else {
+      parts.push(plant.identified ? 'Waiting for the first photo look.' : WAITING);
+    }
     var ll = lightLine(plant.light_note);
     if (ll) parts.push(ll);
     else if (spaceName) parts.push('Here: ' + spaceName + ' — add a light note (window distance and direction) to tune this.');
-    (findings || []).forEach(function (f) { if (FINDINGS[f]) parts.push(FINDINGS[f]); });
     return parts.filter(Boolean).join(' ');
   }
-  return { compose: compose, findingsFromLabels: findingsFromLabels, FINDINGS: FINDINGS };
+  return { general: general, ongoing: ongoing, findingsFromLabels: findingsFromLabels, FINDINGS: FINDINGS };
 })();
 if (typeof module !== 'undefined') module.exports = Rx;

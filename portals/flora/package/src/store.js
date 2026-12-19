@@ -1,7 +1,8 @@
 // Flora data layer — host-agnostic. Append-only records:
 //   flora                  one creation row per plant (cloud keeps current state via triggers)
 //   flora_photos           every photo ever added (timelapse source)
-//   flora_care_log         every note, symptom, photo add, watering, prescription change
+//   flora_care_log         every note, symptom, photo add, watering, care-plan change,
+//                          and 'selected' (a person picked a plant in Care notes)
 //   flora_location_history every space change
 // Rows are never updated or deleted by the client. Ids are UUIDs made on the
 // device, so rows from any device merge without conflicts. Current plant state
@@ -9,6 +10,8 @@
 var Flora = (function () {
   'use strict';
   var TABLES = ['flora', 'flora_photos', 'flora_care_log', 'flora_location_history'];
+  // care-log actions that count as "this person interacted with this plant" (last-room ordering)
+  var INTERACTIONS = ['selected', 'note', 'photo', 'watered'];
   var WATER_DAYS = { daily: 1, every_2_3_days: 2, weekly: 7, every_2_weeks: 14, when_dry: 7 };
   var WATER_WORDS = { daily: 'Daily', every_2_3_days: 'Every 2–3 days', weekly: 'Weekly', every_2_weeks: 'Every 2 weeks', when_dry: 'When dry' };
 
@@ -23,6 +26,11 @@ var Flora = (function () {
   }
   function now() { return new Date().toISOString(); }
   function day(iso) { return iso ? String(iso).slice(0, 10) : null; }
+  // calendar day where the record was made (the house's local time), not the UTC day
+  function localDay(iso) {
+    if (!iso) return null; var d = new Date(iso); if (isNaN(d)) return day(iso);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
   function addDays(isoDay, n) { var d = new Date(isoDay + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function byTime(k) { return function (a, b) { return String(a[k] || '').localeCompare(String(b[k] || '')); }; }
 
@@ -35,7 +43,10 @@ var Flora = (function () {
   }
 
   // ---- fold seed + ledger into current plant state --------------------------
-  function fold(seed, rows, spacesDoc) {
+  // opts.firstRoom: a space id (or '' for Unassigned) whose group sorts first —
+  // the person's last-interacted room, fixed by the app for the visit (see lastRoom()).
+  function fold(seed, rows, spacesDoc, opts) {
+    opts = opts || {};
     rows = rows || {};
     var plants = {}, order = [];
     function plant(id) { return plants[id]; }
@@ -43,7 +54,9 @@ var Flora = (function () {
       plants[s.id] = {
         id: s.id, seed: s, source_photo: s.source_photo, name: s.name, species: s.species, headline: s.headline,
         space_id: s.space_id, light_note: s.light_note, water_frequency: s.water_frequency, remind_email: null,
-        health_status: s.health_status, prescription: null, rx_pending: false, rx_history: [],
+        health_status: s.health_status, rx_pending: false,
+        general_notes: s.general_notes || null, ongoing_care: null, ongoing_recorded: false, // ongoing_care null = composed (Rx.ongoing)
+        gn_history: [], oc_history: [], last_findings: [], checked: false,
         photos: [{ id: 'seed-' + s.id, photo_url: s.photo_url, taken_at: s.photographed_at, source: 'user', added_by_name: s.photographed_by }],
         symptoms: s.symptoms.map(function (x) { return { note: x.note, at: x.at, photo_url: null }; }),
         notes: [], log: [], last_watered_on: null, next_water_due_on: null, created_at: s.photographed_at, identified: true
@@ -58,7 +71,8 @@ var Flora = (function () {
       plants[r.id] = {
         id: r.id, seed: null, source_photo: r.source_photo || null, name: r.name || null, species: r.species || null, headline: r.headline || null,
         space_id: r.space_id || null, light_note: r.light_note || '', water_frequency: r.water_frequency || null, remind_email: r.remind_email || null,
-        health_status: 'unknown', prescription: null, rx_pending: true, rx_history: [], photos: [], symptoms: [], notes: [], log: [],
+        health_status: 'unknown', rx_pending: true, general_notes: null, ongoing_care: null, ongoing_recorded: false,
+        gn_history: [], oc_history: [], last_findings: [], checked: false, photos: [], symptoms: [], notes: [], log: [],
         last_watered_on: null, next_water_due_on: null, created_at: r.created_at, identified: !!r.name
       };
       order.push(r.id);
@@ -84,13 +98,23 @@ var Flora = (function () {
           if (p.seed && p.seed.symptoms.some(function (x) { return x.note === r.note; })) break; // cloud copy of a seed symptom
           p.symptoms.push({ note: r.note, at: r.created_at, photo_url: r.photo_url || null }); if (p.health_status !== 'problem') p.health_status = 'watch'; break;
         case 'watered':
-          p.last_watered_on = day(r.created_at); break;
+          p.last_watered_on = localDay(r.created_at); break; // only recorded waterings set this
         case 'reassess_requested': p.rx_pending = true; break;
-        case 'prescription':
-          if (p.prescription || d.previous) p.rx_history.push({ text: p.prescription || d.previous, until: r.created_at });
-          p.prescription = d.text || r.note; p.rx_pending = false; break;
+        // Care plan = two separate records. Ongoing care (what to do now, from the latest
+        // photo) is reassessed on every new photo; General notes (species care) change only
+        // on a manual edit or a change of identification.
+        case 'ongoing_care':
+          if (p.ongoing_care || d.previous) p.oc_history.push({ text: p.ongoing_care || d.previous, until: r.created_at });
+          p.ongoing_care = d.text || r.note; p.ongoing_recorded = true; p.rx_pending = false; break;
+        case 'general_notes':
+          if (p.general_notes || d.previous) p.gn_history.push({ text: p.general_notes || d.previous, until: r.created_at });
+          p.general_notes = d.text || r.note; break;
+        case 'prescription': // legacy single-text care plan (before the split): history only
+          p.oc_history.push({ text: d.text || r.note, until: r.created_at, legacy: true }); p.rx_pending = false; break;
         case 'checked': case 'camera_check':
-          if (d.health) p.health_status = d.health; break;
+          if (d.health) p.health_status = d.health;
+          if (r.action === 'checked') { p.checked = true; p.last_findings = d.findings || []; }
+          break;
         case 'identified':
           if (d.name) p.name = d.name; if (d.species) p.species = d.species; if (d.headline) p.headline = d.headline; p.identified = true; break;
         case 'light_note': p.light_note = d.light_note != null ? d.light_note : (r.note || ''); break;
@@ -104,14 +128,52 @@ var Flora = (function () {
       if (p.last_watered_on && p.water_frequency) p.next_water_due_on = addDays(p.last_watered_on, WATER_DAYS[p.water_frequency] || 7);
       p.photos.sort(byTime('taken_at'));
     });
-    var spaces = orderSpaces(spacesDoc), rank = {};
+    var spaces = orderSpaces(spacesDoc);
+    var list = sortPlants(order.map(function (id) { return plants[id]; }), spaces, opts.firstRoom);
+    return { plants: list, byId: plants, spaces: spaces, firstRoom: opts.firstRoom == null ? null : opts.firstRoom };
+  }
+
+  // ---- room order -----------------------------------------------------------
+  // Standard: Dining, Living, Kitchen, Master…, Skyloft…, other rooms A–Z, Unassigned last;
+  // plants A–Z by name within a room (unnamed new plants after, oldest first).
+  // firstRoom (space id, or '' = Unassigned) moves that one room's group to the front.
+  function roomKey(p) { return p.space_id || ''; }
+  function sortPlants(list, spaces, firstRoom) {
+    var rank = {};
     spaces.forEach(function (s, i) { rank[s.id] = i; });
-    var list = order.map(function (id) { return plants[id]; });
-    list.sort(function (a, b) {
-      var ra = a.space_id in rank ? rank[a.space_id] : 1e6, rb = b.space_id in rank ? rank[b.space_id] : 1e6;
-      return ra - rb || String(a.created_at).localeCompare(String(b.created_at));
+    function r(p) {
+      var k = roomKey(p);
+      if (firstRoom != null && k === firstRoom) return -1;
+      return k in rank ? rank[k] : 1e6;
+    }
+    return list.slice().sort(function (a, b) {
+      return r(a) - r(b) ||
+        (a.name ? 0 : 1) - (b.name ? 0 : 1) ||
+        String(a.name || '').localeCompare(String(b.name || ''), 'en', { sensitivity: 'base' }) ||
+        String(a.created_at).localeCompare(String(b.created_at));
     });
-    return { plants: list, byId: plants, spaces: spaces };
+  }
+  // [{ key, plants }] in list order — one group per room
+  function groups(list) {
+    var out = [], at = {};
+    list.forEach(function (p) {
+      var k = roomKey(p);
+      if (!(k in at)) { at[k] = out.length; out.push({ key: k, plants: [] }); }
+      out[at[k]].plants.push(p);
+    });
+    return out;
+  }
+  // The person's last-interacted room, read back from the shared care log: the newest
+  // 'selected' / 'note' / 'photo' / 'watered' row they wrote, and the room that plant is in
+  // now. null = no history for this person (the app then uses the standard order).
+  function lastRoom(rows, user, state) {
+    if (!user) return null;
+    var mine = ((rows && rows.flora_care_log) || []).filter(function (r) {
+      return r.created_by === user && INTERACTIONS.indexOf(r.action) >= 0 && state.byId[r.flora_id];
+    }).sort(byTime('created_at'));
+    var last = mine[mine.length - 1];
+    if (!last) return null;
+    return { space_id: roomKey(state.byId[last.flora_id]), plant_id: last.flora_id, at: last.created_at, action: last.action };
   }
 
   // ---- row builders (the only way the UI makes records) ---------------------
@@ -134,7 +196,7 @@ var Flora = (function () {
     }
   };
 
-  return { TABLES: TABLES, WATER_DAYS: WATER_DAYS, WATER_WORDS: WATER_WORDS, uuid: uuid, now: now, day: day, addDays: addDays,
-    orderSpaces: orderSpaces, fold: fold, make: make };
+  return { TABLES: TABLES, INTERACTIONS: INTERACTIONS, WATER_DAYS: WATER_DAYS, WATER_WORDS: WATER_WORDS, uuid: uuid, now: now, day: day, localDay: localDay, addDays: addDays,
+    orderSpaces: orderSpaces, fold: fold, sortPlants: sortPlants, groups: groups, roomKey: roomKey, lastRoom: lastRoom, make: make };
 })();
 if (typeof module !== 'undefined') module.exports = Flora;

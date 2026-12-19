@@ -39,10 +39,12 @@ label{display:grid;gap:4px;font-size:14px;color:#444}
 .pill.watch{background:#fff3cd;color:var(--warn)}.pill.problem{background:#fbe0dc;color:var(--bad)}
 .headline{margin:-6px 0 0;font-style:italic;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rx{background:var(--g2);border:1px solid #d3e0c2;border-radius:10px;padding:10px;font-size:15px}
-.rx p{margin:4px 0 0}.rxpending{color:var(--warn);font-weight:600}.rxpending:empty{display:none}
+.rx p{margin:4px 0 0}.rx section+section{margin-top:10px;padding-top:10px;border-top:1px solid #d3e0c2}
+.gnhead{display:flex;align-items:center;justify-content:space-between}.gnedit{min-height:36px;padding:0 12px;font-size:14px}
+.gnbox textarea{width:100%;font-size:16px;margin-top:6px}.lastwater{font-weight:600}
+.wcheck{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px;font-size:16px;white-space:nowrap}.wcheck input{width:24px;height:24px}.rxpending{color:var(--warn);font-weight:600}.rxpending:empty{display:none}
 .notebox{background:#fffbe8;border:1px solid #eadf9a;border-radius:10px;padding:8px;display:grid;gap:8px}
 .notebox .row button{flex:1}
-.water{background:#e6f1fa;color:#164a6e;border:1px solid #b9d5ea}
 .wmeta{font-size:13px;color:var(--mut)}
 .sym{border-top:1px solid #e3e8de;padding-top:10px;display:grid;gap:8px}
 .sym ul,details ul{margin:0;padding-left:18px;font-size:15px}.sym li,details li{margin:3px 0}

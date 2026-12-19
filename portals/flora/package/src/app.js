@@ -10,6 +10,9 @@
   var NOTE_PH = 'Describe all nurturing actions — watered, misted, rotated, fed…';
   var rows = { flora: [], flora_photos: [], flora_care_log: [], flora_location_history: [] };
   var S = null, room = '', busy = false;
+  // This person's last-interacted room (read back from the shared care log at boot),
+  // fixed for the visit so lists don't jump while they work. null = standard order.
+  var firstRoom = null;
   var spaceName = function (id) { var s = S && S.spaces.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
 
   // ---- rooms / chips --------------------------------------------------------
@@ -24,8 +27,13 @@
     var extra = [];
     S.plants.forEach(function (p) { var c = chipOf(p); if (CHIPS.every(function (x) { return x[0] !== c; }) && c !== 'Unassigned' && extra.indexOf(c) < 0) extra.push(c); });
     extra.sort();
-    var all = [['', 'All rooms']].concat(CHIPS.map(function (c) { return [c[0], c[0]]; }), extra.map(function (c) { return [c, c]; }));
-    if (S.plants.some(function (p) { return !p.space_id; })) all.push(['Unassigned', 'Unassigned']);
+    var rooms = CHIPS.map(function (c) { return c[0]; }).concat(extra);
+    if (S.plants.some(function (p) { return !p.space_id; })) rooms.push('Unassigned');
+    if (firstRoom != null) { // the person's last room leads
+      var f = chipOf({ space_id: firstRoom || null }), at = rooms.indexOf(f);
+      if (at > 0) { rooms.splice(at, 1); rooms.unshift(f); }
+    }
+    var all = [['', 'All rooms']].concat(rooms.map(function (c) { return [c, c]; }));
     $('#chips').innerHTML = all.map(function (c) {
       var n = c[0] ? S.plants.filter(function (p) { return chipOf(p) === c[0]; }).length : S.plants.length;
       return '<button type="button" class="chip' + (room === c[0] ? ' on' : '') + '" data-room="' + esc(c[0]) + '">' + esc(c[1]) + (n ? ' <i>' + n + '</i>' : '') + '</button>';
@@ -53,22 +61,33 @@
     refold();
     return out;
   }
-  function refold() { S = Flora.fold(SEED, rows, SPACES); }
-  function plantBase(p) {
-    if (p.seed) return p.seed.prescription;
-    var m = p.name && SEED.plants.filter(function (s) { return s.name.toLowerCase() === String(p.name).toLowerCase() || (p.species && s.species === p.species); })[0];
-    return m ? m.prescription : '';
+  function refold() { S = Flora.fold(SEED, rows, SPACES, { firstRoom: firstRoom }); }
+  function seedMatch(p) {
+    if (p.seed) return p.seed;
+    if (!p.name && !p.species) return null;
+    return SEED.plants.filter(function (s) { return (p.name && s.name.toLowerCase() === String(p.name).toLowerCase()) || (p.species && s.species === p.species); })[0] || null;
   }
-  function currentRx(p) { p.base_prescription = plantBase(p); return p.prescription || Flora_rxDefault(p); }
-  function Flora_rxDefault(p) { return Rx.compose(p, spaceName(p.space_id), []); }
+  function currentGeneral(p) { var m = seedMatch(p); p.base_general = m ? m.general_notes : ''; return Rx.general(p); }
+  function currentOngoing(p) { return p.ongoing_care || Rx.ongoing(p, spaceName(p.space_id), p.last_findings, p.checked); }
+  // Reassessment writes Ongoing care only; General notes are never touched here.
   async function recompute(p, reason, findings, before) {
-    var fresh = S.byId[p.id]; fresh.base_prescription = plantBase(fresh);
-    if (before == null) before = currentRx(fresh);
-    var text = Rx.compose(fresh, spaceName(fresh.space_id), findings || []);
+    var fresh = S.byId[p.id], f = findings || fresh.last_findings;
+    if (before == null) before = currentOngoing(fresh);
+    var text = Rx.ongoing(fresh, spaceName(fresh.space_id), f, fresh.checked);
     if (text === before && !fresh.rx_pending) return [];
-    return write([Flora.make.log(fresh, 'prescription', null, { details: { text: text, previous: before, reason: reason, findings: findings || [] } }, ctx())]);
+    return write([Flora.make.log(fresh, 'ongoing_care', null, { details: { text: text, previous: before, reason: reason, findings: f } }, ctx())]);
   }
-  function ctx() { return { by: Host.who() }; }
+  // Who is acting: the host's signed-in person, else a stable id for this device.
+  // (Only the id lives on the device; the interactions themselves are shared care-log rows.)
+  function me() {
+    var w = Host.who(); if (w) return w;
+    try {
+      var k = localStorage.getItem('flora.user.v1');
+      if (!k) { k = 'device:' + Flora.uuid(); localStorage.setItem('flora.user.v1', k); }
+      return k;
+    } catch (e) { return null; }
+  }
+  function ctx() { return { by: me() }; }
 
   // ---- photo ----------------------------------------------------------------
   function pickPhoto() {
@@ -116,6 +135,17 @@
     setStatus(cardEl(p.id) ? $('.st', cardEl(p.id)) : stEl, (prior || []).concat(res));
   }
 
+  // ---- care notes + watering -------------------------------------------------
+  // A watering is recorded only when the person ticks "Watered": its own 'watered' row.
+  function noteRecords(p, text, watered) {
+    var recs = [];
+    if (text) recs.push(Flora.make.log(p, 'note', text, null, ctx()));
+    if (watered) recs.push(Flora.make.log(p, 'watered', 'Watered', null, ctx()));
+    return recs;
+  }
+  // Only from recorded waterings (fold of 'watered' rows) — never a photo, note or seed date.
+  function lastWatered(p) { return 'Last watered: ' + (p.last_watered_on ? fmtDay(p.last_watered_on) : 'not known'); }
+
   // ---- cards ----------------------------------------------------------------
   function cardEl(id) { return $('.card[data-id="' + id + '"]'); }
   function spaceOptions(sel) {
@@ -125,8 +155,9 @@
     var latest = p.photos[p.photos.length - 1];
     var name = p.name || 'New plant · ' + fmtDay(p.created_at);
     var water = '<option value="">—</option>' + Object.keys(Flora.WATER_WORDS).map(function (k) { return '<option value="' + k + '"' + (k === p.water_frequency ? ' selected' : '') + '>' + Flora.WATER_WORDS[k] + '</option>'; }).join('');
-    var hist = p.log.slice().reverse().slice(0, 30).map(function (l) {
-      var t = l.action === 'moved' ? 'Moved to ' + (spaceName(l.to) || 'Unassigned') : l.action === 'prescription' ? 'Prescription updated (' + esc((l.details || {}).reason || '') + ')' : esc(l.note || l.action);
+    var LBL = { prescription: 'Prescription updated', ongoing_care: 'Ongoing care updated', general_notes: 'General notes updated' };
+    var hist = p.log.filter(function (l) { return l.action !== 'selected'; }).reverse().slice(0, 30).map(function (l) {
+      var t = l.action === 'moved' ? 'Moved to ' + (spaceName(l.to) || 'Unassigned') : LBL[l.action] ? LBL[l.action] + ' (' + esc((l.details || {}).reason || '') + ')' : esc(l.note || l.action);
       return '<li><time>' + fmtDay(l.at) + '</time> ' + t + '</li>';
     }).join('');
     var health = p.health_status && p.health_status !== 'unknown' ? '<span class="pill ' + p.health_status + '">' + { healthy: 'Healthy', watch: 'Watch', problem: 'Problem' }[p.health_status] + '</span>' : '';
@@ -138,12 +169,16 @@
       '<div class="body">' +
         '<div class="titlerow"><h3>' + esc(name) + '</h3>' + health + '<button type="button" class="learn">Learn More</button></div>' +
         (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
-        '<div class="rx"><b>Prescription for Care</b><p class="rxtext">' + esc(currentRx(p)) + '</p><p class="rxpending">' + (p.rx_pending ? 'Reassessment requested' : '') + '</p></div>' +
+        '<div class="rx">' +
+          '<section class="oc"><b>Ongoing care</b><p class="octext">' + esc(currentOngoing(p)) + '</p>' +
+            '<p class="lastwater">' + lastWatered(p) + '</p>' + (p.next_water_due_on ? '<p class="wmeta">Next due ' + fmtDay(p.next_water_due_on) + '</p>' : '') +
+            '<p class="rxpending">' + (p.rx_pending ? 'Reassessment requested' : '') + '</p></section>' +
+          '<section class="gn"><div class="gnhead"><b>General notes</b><button type="button" class="gnedit ghost">Edit</button></div><p class="gntext">' + esc(currentGeneral(p)) + '</p>' +
+            '<div class="gnbox" hidden><textarea class="gnin" rows="4" aria-label="General notes"></textarea><div class="row"><button type="button" class="gnsave" disabled>Save</button></div></div></section>' +
+        '</div>' +
         '<div class="notebox"><textarea class="care" rows="2" placeholder="' + NOTE_PH + '" aria-label="Describe all nurturing actions"></textarea>' +
-          '<div class="row"><button type="button" class="save" disabled>Save</button><button type="button" class="photo">📷 Photo</button></div></div>' +
+          '<div class="row"><label class="wcheck"><input type="checkbox" class="watered"> 💧 Watered</label><button type="button" class="save" disabled>Save</button><button type="button" class="photo">📷 Photo</button></div></div>' +
         '<div class="st"></div>' +
-        '<div class="row"><button type="button" class="water">💧 Watered</button><span class="wmeta">' +
-          (p.last_watered_on ? 'Last ' + fmtDay(p.last_watered_on) : '') + (p.next_water_due_on ? ' · Next ' + fmtDay(p.next_water_due_on) : '') + '</span></div>' +
         '<div class="sym"><b>Symptoms</b><ul>' + p.symptoms.slice().reverse().map(function (s) {
           return '<li><time>' + fmtDay(s.at) + '</time> ' + esc(s.note) + (s.photo_url ? '<img class="symimg" data-src="' + esc(s.photo_url) + '" alt="Symptom photo">' : '') + '</li>'; }).join('') + '</ul>' +
           '<div class="row"><input class="symtext" type="text" placeholder="Symptom" aria-label="Symptom"><button type="button" class="symphoto" aria-label="Symptom photo">📷</button><button type="button" class="symadd" disabled>Add</button></div>' +
@@ -162,20 +197,26 @@
     var id = el.dataset.id, P = function () { return S.byId[id]; }, st = $('.st', el), symPhoto = null;
     var p = P(); setImg($('.hero img', el), p.photos.length ? p.photos[p.photos.length - 1].photo_url : null);
     $$('.symimg', el).forEach(function (im) { setImg(im, im.dataset.src); });
-    var care = $('.care', el), save = $('.save', el);
-    care.addEventListener('input', function () { save.disabled = !care.value.trim(); });
+    var care = $('.care', el), save = $('.save', el), wbox = $('.watered', el);
+    function canSave() { save.disabled = !care.value.trim() && !wbox.checked; }
+    care.addEventListener('input', canSave); wbox.addEventListener('change', canSave);
     save.addEventListener('click', async function () {
-      var t = care.value.trim(); if (!t) return; save.disabled = true;
-      var res = await write([Flora.make.log(P(), 'note', t, null, ctx())]);
-      care.value = ''; setStatus(st, res); refreshCard(id, res);
+      var recs = noteRecords(P(), care.value.trim(), wbox.checked); if (!recs.length) return; save.disabled = true;
+      var res = await write(recs);
+      care.value = ''; wbox.checked = false; refreshCard(id, res);
+    });
+    var gnedit = $('.gnedit', el), gnbox = $('.gnbox', el), gnin = $('.gnin', el), gnsave = $('.gnsave', el);
+    gnedit.addEventListener('click', function () { gnbox.hidden = !gnbox.hidden; if (!gnbox.hidden) { gnin.value = currentGeneral(P()); gnin.focus(); } });
+    gnin.addEventListener('input', function () { gnsave.disabled = !gnin.value.trim() || gnin.value.trim() === currentGeneral(P()); });
+    gnsave.addEventListener('click', async function () {
+      var t = gnin.value.trim(); if (!t) return; gnsave.disabled = true;
+      var res = await write([Flora.make.log(P(), 'general_notes', 'General notes edited', { details: { text: t, previous: currentGeneral(P()), reason: 'edited' } }, ctx())]);
+      refreshCard(id, res);
     });
     $('.photo', el).addEventListener('click', function () { addPhoto(P(), st); });
     $('.snap', el).addEventListener('click', function () { addPhoto(P(), st); });
     var play = $('.play', el); if (play) play.addEventListener('click', function () { timelapse(P()); });
     $('.learn', el).addEventListener('click', function () { learnMore(P()); });
-    $('.water', el).addEventListener('click', async function () {
-      var res = await write([Flora.make.log(P(), 'watered', 'Watered', null, ctx())]); refreshCard(id, res);
-    });
     var symtext = $('.symtext', el), symadd = $('.symadd', el), prev = $('.sympreview', el);
     symtext.addEventListener('input', function () { symadd.disabled = !symtext.value.trim(); });
     $('.symphoto', el).addEventListener('click', async function () {
@@ -188,19 +229,19 @@
       symPhoto = null; refreshCard(id, res);
     });
     $('.space', el).addEventListener('change', async function (e) {
-      var before = currentRx(P()), recs = [Flora.make.move(P(), e.target.value || null, ctx())];
+      var before = currentOngoing(P()), recs = [Flora.make.move(P(), e.target.value || null, ctx())];
       // a move is a new placement: the old light note no longer applies (kept in the log)
       if (P().light_note) recs.push(Flora.make.log(P(), 'light_note', 'Light note cleared — plant moved', { details: { light_note: '', reason: 'moved' } }, ctx()));
       var res = await write(recs);
-      res = res.concat(await recompute(P(), 'moved to ' + (spaceName(e.target.value) || 'unassigned'), [], before));
+      res = res.concat(await recompute(P(), 'moved to ' + (spaceName(e.target.value) || 'unassigned'), null, before));
       renderAll(); setStatus($('.st', cardEl(id)), res);
     });
     var light = $('.light', el), lightsave = $('.lightsave', el);
     light.addEventListener('input', function () { lightsave.disabled = light.value.trim() === (P().light_note || ''); });
     lightsave.addEventListener('click', async function () {
-      var before = currentRx(P());
+      var before = currentOngoing(P());
       var res = await write([Flora.make.log(P(), 'light_note', light.value.trim(), { details: { light_note: light.value.trim() } }, ctx())]);
-      res = res.concat(await recompute(P(), 'light note set', [], before));
+      res = res.concat(await recompute(P(), 'light note set', null, before));
       refreshCard(id, res);
     });
     $('.waterfreq', el).addEventListener('change', async function (e) {
@@ -233,8 +274,8 @@
   }
   function renderTop() {
     var sel = $('#qnPlant'), cur = sel.value, groups = {}, order = [];
-    S.plants.forEach(function (p) { var g = spaceName(p.space_id) || 'Unassigned'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
-    sel.innerHTML = '<option value="">Which plant?</option>' + order.map(function (g) {
+    Flora.groups(S.plants).forEach(function (g) { var n = spaceName(g.key) || 'Unassigned'; groups[n] = g.plants; order.push(n); });
+    sel.innerHTML = '<option value="">— Which plant? —</option>' + order.map(function (g) {
       return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { return '<option value="' + p.id + '">' + esc(p.name || 'New plant · ' + fmtDay(p.created_at)) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
     sel.value = cur;
@@ -243,15 +284,24 @@
 
   // ---- top quick note + CTA -------------------------------------------------
   function wireTop() {
-    var sel = $('#qnPlant'), txt = $('#qnText'), save = $('#qnSave'), st = $('#qnStatus');
+    var sel = $('#qnPlant'), txt = $('#qnText'), save = $('#qnSave'), st = $('#qnStatus'), wbox = $('#qnWatered');
     txt.placeholder = NOTE_PH;
-    txt.addEventListener('input', function () { save.disabled = !txt.value.trim(); });
+    function canSave() { save.disabled = !txt.value.trim() && !wbox.checked; }
+    txt.addEventListener('input', canSave); wbox.addEventListener('change', canSave);
     save.addEventListener('click', async function () {
-      var t = txt.value.trim(); if (!t) return;
+      var t = txt.value.trim(); if (!t && !wbox.checked) return;
       if (!sel.value) { setStatus(st, 'Pick the plant first.'); sel.focus(); return; }
       save.disabled = true;
-      var res = await write([Flora.make.log(S.byId[sel.value], 'note', t, null, ctx())]);
-      txt.value = ''; renderCard(sel.value); setStatus(st, res);
+      var res = await write(noteRecords(S.byId[sel.value], t, wbox.checked));
+      txt.value = ''; wbox.checked = false; renderCard(sel.value); setStatus(st, res);
+    });
+    // picking a plant is an interaction: record it (shared care log) unless it is already
+    // this person's last-interacted plant
+    sel.addEventListener('change', function () {
+      var p = sel.value && S.byId[sel.value], u = me(); if (!p || !u) return;
+      var last = Flora.lastRoom(rows, u, S);
+      if (last && last.plant_id === p.id && last.space_id === Flora.roomKey(p)) return;
+      write([Flora.make.log(p, 'selected', null, { details: { space_id: p.space_id || null } }, ctx())]).then(renderStatusLine);
     });
     function photoForSelected() {
       if (!sel.value) { setStatus(st, 'Pick the plant first.'); sel.focus(); return; }
@@ -281,7 +331,10 @@
     var id = null;
     try { id = await Host.assess(url, p, 'identify'); } catch (e) { id = null; }
     if (id && id.name) {
+      var before = currentGeneral(S.byId[p.id]);
       await write([Flora.make.log(S.byId[p.id], 'identified', 'Identified from photo: ' + id.name, { details: { name: id.name, species: id.species || null, by: id.model || null } }, ctx())]);
+      var gm = seedMatch(S.byId[p.id]); // a change of identification is the other thing that sets General notes
+      if (gm && gm.general_notes !== before) await write([Flora.make.log(S.byId[p.id], 'general_notes', 'General notes from identification', { details: { text: gm.general_notes, previous: before, reason: 'identified' } }, ctx())]);
       renderCard(p.id); renderTop();
     }
     await reassess(S.byId[p.id], url, $('.st', cardEl(p.id)), res);
@@ -295,18 +348,22 @@
     $('#lmBody').innerHTML =
       '<h2>' + esc(p.name || 'New plant') + '</h2>' + (p.headline ? '<p class="headline">' + esc(p.headline) + '</p>' : '') +
       '<img class="lmphoto" alt="">' +
-      '<section class="rx"><b>Prescription for Care</b><p>' + esc(currentRx(p)) + '</p></section>' +
+      '<section class="rx"><b>Ongoing care</b><p>' + esc(currentOngoing(p)) + '</p><p class="lastwater">' + lastWatered(p) + '</p></section>' +
+      '<section class="rx"><b>General notes</b><p>' + esc(currentGeneral(p)) + '</p></section>' +
       (s ? '<section><h3>Scientific classification</h3><table class="cls">' + rank + '</table></section>' +
         '<section><h3>Diagram</h3>' + Diagrams.plate(s.diagram, c.species) + '</section>' +
         '<section><h3>Origin</h3><p>' + esc(s.origin) + '</p></section>' +
         '<section><h3>Interesting facts</h3><ul>' + s.facts.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>' +
         '<section><h3>Biggest threats &amp; care problems</h3><ul>' + s.threats.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>'
         : '<section><p>Details appear once the plant is identified from its photo.</p></section>') +
-      (p.rx_history.length ? '<section><h3>Earlier prescriptions</h3><ul>' + p.rx_history.slice().reverse().map(function (h) { return '<li><time>until ' + fmtDay(h.until) + '</time> ' + esc(h.text) + '</li>'; }).join('') + '</ul></section>' : '') +
+      histList('Earlier ongoing care', p.oc_history) + histList('Earlier general notes', p.gn_history) +
       (s ? '<p class="fine">Identification is tentative, from photos.</p>' : '');
     setImg($('.lmphoto', o), p.photos.length ? p.photos[p.photos.length - 1].photo_url : null);
     o.hidden = false; o.scrollTop = 0; document.body.classList.add('noscroll');
     $('#lmClose').focus();
+  }
+  function histList(title, h) {
+    return h.length ? '<section><h3>' + title + '</h3><ul>' + h.slice().reverse().map(function (x) { return '<li><time>until ' + fmtDay(x.until) + '</time> ' + esc(x.text) + '</li>'; }).join('') + '</ul></section>' : '';
   }
   function closeLm() { $('#lm').hidden = true; document.body.classList.remove('noscroll'); }
 
@@ -343,8 +400,11 @@
       var got = await Host.load();
       Flora.TABLES.forEach(function (t) { rows[t] = got.rows[t] || []; });
     } catch (e) { /* status line reports it */ }
+    refold();
+    var lr = Flora.lastRoom(rows, me(), S); // this person's last room leads every plant list this visit
+    firstRoom = lr ? lr.space_id : null;
     refold(); renderAll();
   }
-  window.FloraApp = { boot: boot, _state: function () { return { S: S, rows: rows }; } };
+  window.FloraApp = { boot: boot, _state: function () { return { S: S, rows: rows, firstRoom: firstRoom, me: me() }; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
