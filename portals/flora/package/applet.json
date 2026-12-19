@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "flora",
- "version": "1.0.0",
+ "version": "1.1.0",
  "kind": "applet",
  "name": "Flora — Plant Care",
  "summary": "Look after the houseplants while you walk around: a photo and a note, in seconds, one-handed. Each plant gets Ongoing care that is reassessed from every new photo and General notes for its species, a last-watered date from recorded waterings, a timelapse of its photos, and a Learn More page. Every note, symptom, photo, watering and move is kept as an append-only record.",

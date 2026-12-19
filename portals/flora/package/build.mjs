@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const dir = new URL('.', import.meta.url);
 const src = n => readFileSync(new URL('src/' + n, dir), 'utf8');
 const data = n => readFileSync(new URL('../data/' + n, dir), 'utf8');
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const seed = JSON.parse(data('plants.json'));
 const spaces = JSON.parse(data('spaces.json'));

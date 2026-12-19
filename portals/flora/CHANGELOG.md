@@ -1,6 +1,8 @@
 # Flora — Plant Care
 
-## Unreleased (branch flora-room-sort-prescription-watered)
+## 0.2.0
+
+Package 1.1.0.
 
 - Plant lists grouped by room, in standard order, A–Z within a room. A person's last-interacted room leads,
   read back per person from the shared care log (`selected` / `note` / `photo` / `watered` rows).
@@ -8,7 +10,6 @@
   **General notes** (species care, changes only on edit or re-identification). Seed and cloud are migrated.
 - **Last watered** comes from recorded waterings only (new 💧 Watered tick in Care notes). Otherwise the card
   shows "not known". Watering dates now use the local day, not the UTC day.
-- Needs a version bump (portal 0.2.0 / package 1.1.0) and a regenerated catalog at merge.
 
 ## 0.1.0
 
