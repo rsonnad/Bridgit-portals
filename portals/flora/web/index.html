@@ -792,7 +792,7 @@ var Host = (function () {
     var res = await write([
       Flora.make.photo(p, url, source || 'user', ctx()),
       Flora.make.log(p, 'photo', 'Photo of current plant state', { photo_url: url }, ctx()),
-      Flora.make.log(p, 'reassess_requested', 'New photo — reassess the Prescription for Care', null, ctx())
+      Flora.make.log(p, 'reassess_requested', 'New photo — reassess the Ongoing care plan', null, ctx())
     ]);
     renderCard(p.id); renderTop();
     setStatus(stEl, res);
@@ -1004,7 +1004,7 @@ var Host = (function () {
     res = res.concat(await write([
       Flora.make.photo(p, url, 'user', ctx()),
       Flora.make.log(p, 'photo', 'First photo', { photo_url: url }, ctx()),
-      Flora.make.log(p, 'reassess_requested', 'New plant — identify and write the Prescription for Care', null, ctx())
+      Flora.make.log(p, 'reassess_requested', 'New plant — identify and write the Ongoing care plan', null, ctx())
     ]));
     room = ''; renderAll(); setStatus(st, res);
     cardEl(p.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
