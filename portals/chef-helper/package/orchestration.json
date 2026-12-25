@@ -1,0 +1,375 @@
+{
+ "format": "chef-orchestration/1",
+ "timing": {
+  "check_every_s": 10,
+  "session_s": 3600,
+  "tip_gap_s": 45,
+  "stale_after_s": 45,
+  "queue_every_s": 30,
+  "read_limit_s": 120
+ },
+ "session": {
+  "state_in": "activity (newest row of kind settings): watching, started_at, goals, camera, muted",
+  "states": [
+   {
+    "id": "blocked",
+    "label": "Not ready",
+    "means": "A required device or part is missing or off."
+   },
+   {
+    "id": "ready",
+    "label": "Ready",
+    "means": "No session. Nothing is captured."
+   },
+   {
+    "id": "starting",
+    "label": "Starting",
+    "means": "Session on, first check not back yet."
+   },
+   {
+    "id": "waiting",
+    "label": "Watching",
+    "means": "Checks arrive; no cooking seen yet."
+   },
+   {
+    "id": "cooking",
+    "label": "Cooking",
+    "means": "The last check saw cooking."
+   },
+   {
+    "id": "stalled",
+    "label": "No fresh check",
+    "means": "Session on, but no check came back for 45 seconds."
+   },
+   {
+    "id": "expired",
+    "label": "Session over",
+    "means": "The hour is up; capture has stopped and the session is being closed."
+   }
+  ],
+  "transitions": [
+   {
+    "from": [
+     "ready"
+    ],
+    "to": "starting",
+    "on": "start",
+    "by": "you or an agent, on the cooking phone",
+    "guard": "every required part of the topology is available"
+   },
+   {
+    "from": [
+     "starting",
+     "waiting",
+     "stalled"
+    ],
+    "to": "cooking",
+    "on": "a check sees cooking",
+    "by": "watch"
+   },
+   {
+    "from": [
+     "starting",
+     "cooking",
+     "stalled"
+    ],
+    "to": "waiting",
+    "on": "a check sees no cooking",
+    "by": "watch"
+   },
+   {
+    "from": [
+     "starting",
+     "waiting",
+     "cooking"
+    ],
+    "to": "stalled",
+    "on": "45 seconds without a check",
+    "by": "time"
+   },
+   {
+    "from": [
+     "starting",
+     "waiting",
+     "cooking",
+     "stalled"
+    ],
+    "to": "ready",
+    "on": "stop",
+    "by": "you or an agent, from any device"
+   },
+   {
+    "from": [
+     "starting",
+     "waiting",
+     "cooking",
+     "stalled"
+    ],
+    "to": "expired",
+    "on": "one hour",
+    "by": "time"
+   },
+   {
+    "from": [
+     "expired"
+    ],
+    "to": "ready",
+    "on": "the session is closed",
+    "by": "close"
+   }
+  ]
+ },
+ "flows": [
+  {
+   "id": "read",
+   "name": "Read kitchen photo",
+   "purpose": "Turn one kitchen photo into ingredients.",
+   "trigger": "You tap Read kitchen photos on the cooking phone; one run per unread photo.",
+   "gate": null,
+   "limits": {
+    "max_paid_per_day": 200
+   },
+   "steps": [
+    {
+     "id": "claim",
+     "label": "Mark the photo as being read",
+     "runs_on": "cooking_phone.tables",
+     "needs": [
+      "the photo row"
+     ],
+     "writes": "photos.status",
+     "on_failure": "The run stops before anything is sent."
+    },
+    {
+     "id": "look",
+     "label": "List the ingredients in the photo",
+     "runs_on": "kitchen_analysis",
+     "needs": [
+      "the kept photo",
+      "internet",
+      "budget",
+      "the published edition"
+     ],
+     "writes": null,
+     "on_failure": "Refused: the photo is marked failed and can be read again. No answer or a server error: the run stops and is never repeated by itself, because it may have been charged."
+    },
+    {
+     "id": "unread",
+     "label": "Mark the photo failed",
+     "runs_on": "cooking_phone.tables",
+     "only_when": "the analysis was refused",
+     "needs": [],
+     "writes": "photos.status",
+     "on_failure": "The photo stays marked as being read and counts as interrupted after 2 minutes."
+    },
+    {
+     "id": "halt",
+     "label": "Stop here",
+     "runs_on": "cooking_phone.engine",
+     "only_when": "the analysis was refused",
+     "needs": [],
+     "writes": null,
+     "on_failure": null
+    },
+    {
+     "id": "save",
+     "label": "Save the ingredients",
+     "runs_on": "cooking_phone.tables",
+     "needs": [
+      "the analysis answer"
+     ],
+     "writes": "ingredients",
+     "on_failure": "The run stops; the photo counts as interrupted and can be read again."
+    },
+    {
+     "id": "done",
+     "label": "Mark the photo read",
+     "runs_on": "cooking_phone.tables",
+     "needs": [],
+     "writes": "photos.status",
+     "on_failure": "The ingredients are kept; the photo counts as interrupted."
+    }
+   ]
+  },
+  {
+   "id": "queue",
+   "name": "Read queued photos",
+   "purpose": "Read photos asked for from another device or by an agent, one at a time.",
+   "trigger": "Every 30 seconds, only while a photo is marked queued.",
+   "gate": "At least one photo is queued.",
+   "limits": {
+    "max_paid_per_day": 100
+   },
+   "steps": [
+    {
+     "id": "next",
+     "label": "Take the newest queued photo",
+     "runs_on": "cooking_phone.tables",
+     "needs": [
+      "a queued photo"
+     ],
+     "writes": null,
+     "on_failure": "The run stops; the photo stays queued for the next turn."
+    },
+    {
+     "id": "claim",
+     "label": "Mark the photo as being read",
+     "runs_on": "cooking_phone.tables",
+     "needs": [],
+     "writes": "photos.status",
+     "on_failure": "The run stops before anything is sent; the photo stays queued."
+    },
+    {
+     "id": "look",
+     "label": "List the ingredients in the photo",
+     "runs_on": "kitchen_analysis",
+     "needs": [
+      "the kept photo",
+      "internet",
+      "budget",
+      "the published edition"
+     ],
+     "writes": null,
+     "on_failure": "Refused: the photo is marked failed and can be read again. No answer or a server error: the run stops and is never repeated by itself, because it may have been charged."
+    },
+    {
+     "id": "unread",
+     "label": "Mark the photo failed",
+     "runs_on": "cooking_phone.tables",
+     "only_when": "the analysis was refused",
+     "needs": [],
+     "writes": "photos.status",
+     "on_failure": "The photo stays marked as being read and counts as interrupted after 2 minutes."
+    },
+    {
+     "id": "halt",
+     "label": "Stop here",
+     "runs_on": "cooking_phone.engine",
+     "only_when": "the analysis was refused",
+     "needs": [],
+     "writes": null,
+     "on_failure": null
+    },
+    {
+     "id": "save",
+     "label": "Save the ingredients",
+     "runs_on": "cooking_phone.tables",
+     "needs": [
+      "the analysis answer"
+     ],
+     "writes": "ingredients",
+     "on_failure": "The run stops; the photo counts as interrupted and can be read again."
+    },
+    {
+     "id": "done",
+     "label": "Mark the photo read",
+     "runs_on": "cooking_phone.tables",
+     "needs": [],
+     "writes": "photos.status",
+     "on_failure": "The ingredients are kept; the photo counts as interrupted."
+    }
+   ]
+  },
+  {
+   "id": "watch",
+   "name": "Watch cooking",
+   "purpose": "Look at the worktop and offer a timely suggestion.",
+   "trigger": "Every 10 seconds, only during a cooking session.",
+   "gate": "A session was started in the last hour and has not been stopped.",
+   "limits": {
+    "max_paid_per_day": 500
+   },
+   "steps": [
+    {
+     "id": "look",
+     "label": "Check the worktop",
+     "runs_on": "cooking_phone.engine",
+     "needs": [
+      "an active session",
+      "camera",
+      "internet",
+      "budget",
+      "the published edition"
+     ],
+     "writes": "activity",
+     "on_failure": "Refused or no camera: the check is skipped and the next one runs 10 seconds later. No answer: the run stops there. Nothing is repeated.",
+     "stages": [
+      {
+       "id": "gate",
+       "label": "Session still on?",
+       "runs_on": "cooking_phone.tables",
+       "does": "Reads the newest settings; stops quietly if the session ended or changed."
+      },
+      {
+       "id": "capture",
+       "label": "Take a frame",
+       "runs_on": "cooking_phone.camera",
+       "does": "One frame from the chosen lens, kept in memory only."
+      },
+      {
+       "id": "analyse",
+       "label": "Look at the frame",
+       "runs_on": "kitchen_analysis",
+       "does": "Sends the frame, goals, ingredients and last tip; gets back what is happening and perhaps a tip."
+      },
+      {
+       "id": "record",
+       "label": "Write it down",
+       "runs_on": "cooking_phone.tables",
+       "does": "Saves the action and tip as text. A tip less than 45 seconds after the last, or the same tip again, is dropped."
+      },
+      {
+       "id": "speak",
+       "label": "Say the tip",
+       "runs_on": "cooking_phone.speaker",
+       "does": "Speaks a new tip, unless muted or stopped in the meantime."
+      }
+     ]
+    },
+    {
+     "id": "problem",
+     "label": "Note a failed check",
+     "runs_on": "cooking_phone.tables",
+     "only_when": "the check was refused or had no camera",
+     "needs": [],
+     "writes": "activity",
+     "on_failure": "Nothing is noted; the page still shows that no fresh check arrived."
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "name": "Close an expired session",
+   "purpose": "End a session nobody stopped after one hour, and say so in the history.",
+   "trigger": "Every 60 seconds, only while an expired session is still open.",
+   "gate": "A session is still open and it started more than an hour ago.",
+   "limits": {},
+   "steps": [
+    {
+     "id": "open",
+     "label": "Find the open session",
+     "runs_on": "cooking_phone.tables",
+     "needs": [],
+     "writes": null,
+     "on_failure": "Tried again a minute later."
+    },
+    {
+     "id": "end",
+     "label": "Close it",
+     "runs_on": "cooking_phone.tables",
+     "needs": [],
+     "writes": "activity.watching",
+     "on_failure": "Tried again a minute later. No capture happens either way."
+    },
+    {
+     "id": "note",
+     "label": "Add it to the history",
+     "runs_on": "cooking_phone.tables",
+     "needs": [],
+     "writes": "activity",
+     "on_failure": "The session is closed without a history line."
+    }
+   ]
+  }
+ ]
+}

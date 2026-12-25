@@ -1,517 +1,895 @@
 {
-  "format": "bridgit-template/1",
-  "id": "chef-helper",
-  "version": "1.0.6",
-  "kind": "applet",
-  "name": "Chef’s Helper",
-  "summary": "Photograph your fridge, cupboards and spices. Choose your cooking goals, place the phone facing your workspace, and get occasional spoken suggestions as you cook. Ingredients are listed automatically; edits are optional.",
-  "runtime": {
-    "adapter": "bridgit.package.v1",
-    "applet_key": "chef-helper",
-    "supports_dynamic_execution": false
-  },
-  "config_schema": {
-    "type": "object",
-    "properties": {},
-    "required": [],
-    "additionalProperties": false
-  },
-  "defaults": {},
-  "processing": {
-    "tables": [
-      {
-        "id": "photos",
-        "label": "Kitchen photos",
-        "keep_days": 30,
-        "max_rows": 200,
-        "columns": {
-          "photo": {
-            "type": "photo",
-            "label": "Photo"
-          },
-          "status": {
-            "type": "choice",
-            "label": "Status",
-            "options": [
-              "new",
-              "done",
-              "failed"
-            ]
-          },
-          "area": {
-            "type": "text",
-            "label": "Area"
-          },
-          "items": {
-            "type": "integer",
-            "label": "Ingredients"
-          }
-        }
-      },
-      {
-        "id": "ingredients",
-        "label": "Ingredients",
-        "keep_days": 30,
-        "max_rows": 200,
-        "columns": {
-          "label": {
-            "type": "text",
-            "label": "Ingredient"
-          },
-          "category": {
-            "type": "text",
-            "label": "Location"
-          },
-          "note": {
-            "type": "text",
-            "label": "Note"
-          },
-          "photo": {
-            "type": "photo",
-            "label": "Photo"
-          }
-        }
-      },
-      {
-        "id": "activity",
-        "label": "Cooking session",
-        "keep_days": 7,
-        "max_rows": 1000,
-        "columns": {
-          "kind": {
-            "type": "choice",
-            "label": "Kind",
-            "options": [
-              "settings",
-              "observation",
-              "tip"
-            ]
-          },
-          "goals": {
-            "type": "text",
-            "label": "Cooking goals"
-          },
-          "watching": {
-            "type": "boolean",
-            "label": "Watching"
-          },
-          "muted": {
-            "type": "boolean",
-            "label": "Muted"
-          },
-          "started_at": {
-            "type": "number",
-            "label": "Session start"
-          },
-          "cooking": {
-            "type": "boolean",
-            "label": "Cooking detected"
-          },
-          "action": {
-            "type": "text",
-            "label": "What is happening"
-          },
-          "tip": {
-            "type": "text",
-            "label": "Suggestion"
-          },
-          "camera": {
-            "type": "choice",
-            "label": "Camera",
-            "options": [
-              "rear",
-              "front"
-            ]
-          }
-        }
-      }
-    ],
-    "flows": [
-      {
-        "id": "read",
-        "name": "Read kitchen photo",
-        "max_paid_per_day": 200,
-        "trigger": {
-          "type": "called",
-          "with": {
-            "row": "text",
-            "photo": "text",
-            "area": "text"
-          }
-        },
-        "steps": [
-          {
-            "id": "look",
-            "type": "service",
-            "service": "chef.signed-edition-budget.v2",
-            "operation": "scan",
-            "photo": {
-              "$trigger": "with.photo"
-            }
-          },
-          {
-            "id": "save",
-            "type": "record",
-            "table": "ingredients",
-            "for_each": {
-              "$step": "look.items"
-            },
-            "row": {
-              "label": {
-                "$item": "label"
-              },
-              "category": {
-                "$item": "category"
-              },
-              "note": {
-                "$item": "note"
-              },
-              "photo": {
-                "$trigger": "with.photo"
-              }
-            }
-          },
-          {
-            "type": "update",
-            "table": "photos",
-            "row": {
-              "$trigger": "with.row"
-            },
-            "set": {
-              "status": "done",
-              "items": {
-                "$step": "save.count"
-              }
-            }
-          }
-        ]
-      },
-      {
-        "id": "watch",
-        "name": "Watch cooking",
-        "trigger": {
-          "type": "interval",
-          "seconds": 10
-        },
-        "max_paid_per_day": 500,
-        "steps": [
-          {
-            "id": "look",
-            "type": "service",
-            "service": "chef.signed-edition-budget.v2",
-            "operation": "observe"
-          }
-        ]
-      }
-    ]
-  },
-  "permissions": {
-    "required": [
-      "camera",
-      "interactions",
-      "workflows",
-      "decisions",
-      "speaker",
-      "camera.snapshot",
-      "audio.speak"
-    ],
-    "optional": [],
-    "remote": [
-      "Kitchen photos go to a cloud AI model (GLM 5.3 Flash via OpenRouter) when you tap Read kitchen photos. While cooking observation is on, camera frames, your dietary goals, pantry entries and the previous tip go to it too."
-    ],
-    "automatic_grants": false
-  },
-  "ui": {
-    "inputs": {},
-    "portal": {
-      "include": "always",
-      "tables": [
-        "photos",
-        "ingredients",
-        "activity"
-      ],
-      "actions": [
-        "fridge",
-        "cupboards",
-        "spices",
-        "scan"
+ "format": "bridgit-template/1",
+ "id": "chef-helper",
+ "version": "1.1.0",
+ "kind": "applet",
+ "name": "Chef’s Helper",
+ "summary": "Photograph your fridge, cupboards and spices. Choose your cooking goals, place the phone facing your workspace, and get occasional spoken suggestions as you cook. Ingredients are listed automatically; edits are optional.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "chef-helper",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+ },
+ "defaults": {},
+ "processing": {
+  "tables": [
+   {
+    "id": "photos",
+    "label": "Kitchen photos",
+    "keep_days": 30,
+    "max_rows": 200,
+    "columns": {
+     "photo": {
+      "type": "photo",
+      "label": "Photo"
+     },
+     "status": {
+      "type": "choice",
+      "label": "Status",
+      "options": [
+       "new",
+       "queued",
+       "reading",
+       "done",
+       "failed"
       ]
-    },
-    "card": {
-      "title": "Chef’s Helper",
-      "sources": {
-        "photos": {
-          "table": "photos",
-          "limit": 200
-        },
-        "ingredients": {
-          "table": "ingredients",
-          "limit": 200
-        },
-        "activity": {
-          "table": "activity",
-          "limit": 100
-        },
-        "reading": {
-          "batch": "scan"
-        }
-      },
-      "pieces": [
-        {
-          "type": "header",
-          "text": "Your kitchen. A little inspiration.",
-          "eyebrow": "Chef’s Helper"
-        },
-        {
-          "type": "buttons",
-          "items": [
-            {
-              "id": "fridge",
-              "label": "Photograph fridge",
-              "do": {
-                "camera": {
-                  "table": "photos",
-                  "photo": "photo",
-                  "row": {
-                    "status": "new",
-                    "area": "Fridge"
-                  },
-                  "size": "large",
-                  "lens": "back"
-                }
-              }
-            },
-            {
-              "id": "cupboards",
-              "label": "Photograph cupboards",
-              "do": {
-                "camera": {
-                  "table": "photos",
-                  "photo": "photo",
-                  "row": {
-                    "status": "new",
-                    "area": "Cupboard"
-                  },
-                  "size": "large",
-                  "lens": "back"
-                }
-              }
-            },
-            {
-              "id": "spices",
-              "label": "Photograph spices",
-              "do": {
-                "camera": {
-                  "table": "photos",
-                  "photo": "photo",
-                  "row": {
-                    "status": "new",
-                    "area": "Spices"
-                  },
-                  "size": "large",
-                  "lens": "back"
-                }
-              }
-            },
-            {
-              "id": "scan",
-              "label": "Read kitchen photos",
-              "style": "primary",
-              "do": {
-                "flow": {
-                  "$flow": "read"
-                },
-                "for_each": {
-                  "$source": "photos"
-                },
-                "only_if": {
-                  "item": "status",
-                  "is_not": "done"
-                },
-                "with": {
-                  "row": {
-                    "$item": "id"
-                  },
-                  "photo": {
-                    "$item": "photo"
-                  },
-                  "area": {
-                    "$item": "area"
-                  }
-                },
-                "max": 200,
-                "progress": "Reading your kitchen"
-              }
-            }
-          ]
-        },
-        {
-          "type": "table",
-          "rows": {
-            "$source": "ingredients"
-          },
-          "columns": [
-            {
-              "key": "label",
-              "label": "Ingredient"
-            },
-            {
-              "key": "category",
-              "label": "Location"
-            },
-            {
-              "key": "note",
-              "label": "Note"
-            }
-          ],
-          "group_by": "category",
-          "owner_edit": true,
-          "owner_delete": true,
-          "empty": "Your ingredients appear here as photos are read."
-        },
-        {
-          "type": "note",
-          "text": "Cooking photos are checked about every 10 seconds while a session is active, and are not saved. GLM 5.3 Flash receives images and kitchen context. Spoken tips are spaced at least 45 seconds apart. Sessions end after one hour; Mute and Stop are always available in the portal."
-        }
-      ]
-    },
-    "library": {
-      "slug": "chef-helper",
-      "eyebrow": "Your kitchen companion",
-      "headline": "Your kitchen. New possibilities.",
-      "intro": "Show your fridge, cupboards and spice rack. Choose what matters to you, then let a little timely inspiration find you as you cook.",
-      "highlights": [
-        {
-          "title": "Scan what you have",
-          "description": "Several photos become an editable ingredient list. Corrections are optional.",
-          "metrics": []
-        },
-        {
-          "title": "Cook toward your goals",
-          "description": "Exotic tastes, protein, fiber, gluten-free, vegan and your own goals shape each suggestion.",
-          "metrics": []
-        },
-        {
-          "title": "Watch and suggest",
-          "description": "The phone checks your worktop about every 10 seconds and offers occasional spoken tips when cooking is visible.",
-          "metrics": []
-        },
-        {
-          "title": "Stay in control",
-          "description": "Large Mute and Stop controls, written tip history, and one-hour sessions.",
-          "metrics": []
-        }
-      ],
-      "scope": "Front or rear phone camera; no microphone.",
-      "setup": "Install the current Bridgit app, approve the applet and its portal, select goals, photograph your kitchen, read the photos and tap Start watching. Keep the listener active.",
-      "privacy": "Kitchen photos and ingredients go to GLM 5.3 Flash for analysis with your approval. Cooking frames are not saved. Your portal’s ingredients and tips are private to this device instance and invited viewers.",
-      "actions": {
-        "primary": "Open My applets",
-        "secondary": "Customize the template"
-      },
-      "illustration_alt": "Kitchen ingredients and timely cooking inspiration.",
-      "visual_caption": "Scan · Discover · Cook",
-      "visual_icon": "tiles"
-    },
-    "practices": {
-      "contract": "bridgit-practices/1",
-      "catalog": "1.0.0",
-      "review": {
-        "decision": "no-new-practice",
-        "reason": "The selected kitchen image and cooking context go to a hosted model. The package declares the transfer and a per-applet budget. Keep those disclosures and existing photo records on update.",
-        "practice_ids": [
-          "GOV-001",
-          "DATA-003",
-          "STATE-001",
-          "UPGRADE-001",
-          "visible-review",
-          "capture-when-ready",
-          "frame-guidance",
-          "choose-before-work",
-          "prepare-before-presenting",
-          "stop-on-close",
-          "recover-save-failures",
-          "one-primary-action",
-          "UI-002",
-          "UI-003",
-          "A11Y-002",
-          "LAYOUT-001",
-          "UPGRADE-003"
-        ]
-      }
+     },
+     "area": {
+      "type": "text",
+      "label": "Area"
+     },
+     "items": {
+      "type": "integer",
+      "label": "Ingredients"
+     },
+     "read_at": {
+      "type": "time",
+      "label": "Reading started"
+     }
     }
-  },
-  "observation_schema": {
-    "type": "object",
-    "properties": {
-      "cooking": {
-        "type": "boolean"
+   },
+   {
+    "id": "ingredients",
+    "label": "Ingredients",
+    "keep_days": 30,
+    "max_rows": 200,
+    "columns": {
+     "label": {
+      "type": "text",
+      "label": "Ingredient"
+     },
+     "category": {
+      "type": "text",
+      "label": "Location"
+     },
+     "note": {
+      "type": "text",
+      "label": "Note"
+     },
+     "photo": {
+      "type": "photo",
+      "label": "Photo"
+     }
+    }
+   },
+   {
+    "id": "activity",
+    "label": "Cooking session",
+    "keep_days": 7,
+    "max_rows": 1000,
+    "columns": {
+     "kind": {
+      "type": "choice",
+      "label": "Kind",
+      "options": [
+       "settings",
+       "observation",
+       "tip",
+       "event",
+       "problem"
+      ]
+     },
+     "goals": {
+      "type": "text",
+      "label": "Cooking goals"
+     },
+     "watching": {
+      "type": "boolean",
+      "label": "Watching"
+     },
+     "muted": {
+      "type": "boolean",
+      "label": "Muted"
+     },
+     "started_at": {
+      "type": "number",
+      "label": "Session start"
+     },
+     "cooking": {
+      "type": "boolean",
+      "label": "Cooking detected"
+     },
+     "action": {
+      "type": "text",
+      "label": "What is happening"
+     },
+     "tip": {
+      "type": "text",
+      "label": "Suggestion"
+     },
+     "camera": {
+      "type": "choice",
+      "label": "Camera",
+      "options": [
+       "rear",
+       "front"
+      ]
+     }
+    }
+   }
+  ],
+  "flows": [
+   {
+    "id": "read",
+    "name": "Read kitchen photo",
+    "trigger": {
+     "type": "called",
+     "with": {
+      "row": "text",
+      "photo": "text",
+      "area": "text"
+     }
+    },
+    "max_paid_per_day": 200,
+    "steps": [
+     {
+      "id": "claim",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$trigger": "with.row"
       },
-      "tip": {
-        "type": "string",
-        "maxLength": 400
+      "set": {
+       "status": "reading",
+       "read_at": {
+        "$trigger": "at"
+       }
       }
+     },
+     {
+      "id": "look",
+      "type": "service",
+      "service": "chef.signed-edition-budget.v2",
+      "operation": "scan",
+      "photo": {
+       "$trigger": "with.photo"
+      },
+      "on_error": "skip"
+     },
+     {
+      "id": "unread",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$trigger": "with.row"
+      },
+      "only_if": {
+       "step": "look.items",
+       "exists": false
+      },
+      "set": {
+       "status": "failed"
+      }
+     },
+     {
+      "id": "halt",
+      "type": "stop",
+      "only_if": {
+       "step": "look.items",
+       "exists": false
+      }
+     },
+     {
+      "id": "save",
+      "type": "record",
+      "table": "ingredients",
+      "for_each": {
+       "$step": "look.items"
+      },
+      "row": {
+       "label": {
+        "$item": "label"
+       },
+       "category": {
+        "$item": "category"
+       },
+       "note": {
+        "$item": "note"
+       },
+       "photo": {
+        "$trigger": "with.photo"
+       }
+      }
+     },
+     {
+      "id": "done",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$trigger": "with.row"
+      },
+      "set": {
+       "status": "done",
+       "items": {
+        "$step": "save.count"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "queue",
+    "name": "Read queued photos",
+    "trigger": {
+     "type": "interval",
+     "seconds": 30
     },
-    "required": [],
-    "additionalProperties": false
-  },
-  "metrics": [],
-  "lifecycle": {
-    "states": [
-      "ready",
-      "watching",
-      "stopped"
-    ],
-    "start": "The owner taps Start watching in the portal.",
-    "stop": "Stop or one-hour session expiry prevents further captures.",
-    "delete": "Uninstall removes the applet’s tables and portal."
-  },
-  "migration": {
-    "strategy": "explicit_owner_opt_in",
-    "from": "1.0.5",
-    "rules": [],
-    "rollback": "Remove this version and install an earlier approved package."
-  },
-  "assets": {},
-  "data_policy": {
-    "backend_default": "device_only",
-    "scope": [
-      "device_id",
-      "applet_instance_id"
-    ],
-    "device_only": {
-      "server_registration": false,
-      "uploads": false,
-      "remote_models": true,
-      "derived_telemetry": false,
-      "queue": false
+    "only_if": {
+     "count": {
+      "table": "photos",
+      "where": {
+       "column": "status",
+       "is": "queued"
+      }
+     },
+     "at_least": 1
     },
-    "enable": "Owner approval of this applet’s portal and model permissions enables kitchen analysis. Start watching is a separate explicit action.",
-    "disable": "Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.",
-    "sharing": {
-      "creation": "explicit_owner_invitation",
-      "scope": [
-        "device_id",
-        "applet_instance_id"
-      ],
-      "role": "viewer",
-      "acceptance": "matching verified Google identity and explicit acceptance",
-      "revocation": "every request rechecks active membership; private no-store images; resend invalidates prior token",
-      "expires_days": 7
+    "max_paid_per_day": 100,
+    "steps": [
+     {
+      "id": "next",
+      "type": "lookup",
+      "table": "photos",
+      "where": {
+       "column": "status",
+       "is": "queued"
+      },
+      "limit": 1
+     },
+     {
+      "id": "claim",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$step": "next.row.id"
+      },
+      "set": {
+       "status": "reading",
+       "read_at": {
+        "$trigger": "at"
+       }
+      }
+     },
+     {
+      "id": "look",
+      "type": "service",
+      "service": "chef.signed-edition-budget.v2",
+      "operation": "scan",
+      "photo": {
+       "$step": "next.row.photo"
+      },
+      "on_error": "skip"
+     },
+     {
+      "id": "unread",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$step": "next.row.id"
+      },
+      "only_if": {
+       "step": "look.items",
+       "exists": false
+      },
+      "set": {
+       "status": "failed"
+      }
+     },
+     {
+      "id": "halt",
+      "type": "stop",
+      "only_if": {
+       "step": "look.items",
+       "exists": false
+      }
+     },
+     {
+      "id": "save",
+      "type": "record",
+      "table": "ingredients",
+      "for_each": {
+       "$step": "look.items"
+      },
+      "row": {
+       "label": {
+        "$item": "label"
+       },
+       "category": {
+        "$item": "category"
+       },
+       "note": {
+        "$item": "note"
+       },
+       "photo": {
+        "$step": "next.row.photo"
+       }
+      }
+     },
+     {
+      "id": "done",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$step": "next.row.id"
+      },
+      "set": {
+       "status": "done",
+       "items": {
+        "$step": "save.count"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "watch",
+    "name": "Watch cooking",
+    "trigger": {
+     "type": "interval",
+     "seconds": 10
     },
-    "retention": {
-      "days": 30,
-      "image_max_bytes": 102400,
-      "image_max_edge_px": 640,
-      "image_min_interval_ms": 30000,
-      "storage_default_bytes_per_account": 1000000000,
-      "storage_scope": "account",
-      "full_behavior": "pause_new_history_keep_monitoring"
+    "only_if": {
+     "count": {
+      "table": "activity",
+      "hours": 1,
+      "where": {
+       "column": "watching",
+       "is": true
+      }
+     },
+     "at_least": 1
     },
-    "execution": "Native workflows on the phone; GLM 5.3 Flash on OpenRouter reads kitchen photos. Cooking frames are transient and not retained. No microphone is used."
+    "max_paid_per_day": 500,
+    "steps": [
+     {
+      "id": "look",
+      "type": "service",
+      "service": "chef.signed-edition-budget.v2",
+      "operation": "observe",
+      "session_s": 3600,
+      "tip_gap_s": 45,
+      "on_error": "skip"
+     },
+     {
+      "id": "problem",
+      "type": "record",
+      "table": "activity",
+      "row": {
+       "kind": "problem",
+       "action": "A check did not finish. Look at the camera, the connection and the budget."
+      },
+      "only_if": {
+       "all": [
+        {
+         "step": "look.cooking",
+         "exists": false
+        },
+        {
+         "step": "look.skipped",
+         "exists": false
+        },
+        {
+         "count": {
+          "table": "activity",
+          "hours": 1,
+          "where": {
+           "column": "kind",
+           "is": "problem"
+          }
+         },
+         "below": 12
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "name": "Close an expired session",
+    "trigger": {
+     "type": "interval",
+     "seconds": 60
+    },
+    "only_if": {
+     "all": [
+      {
+       "count": {
+        "table": "activity",
+        "where": {
+         "column": "watching",
+         "is": true
+        }
+       },
+       "at_least": 1
+      },
+      {
+       "count": {
+        "table": "activity",
+        "hours": 1,
+        "where": {
+         "column": "watching",
+         "is": true
+        }
+       },
+       "below": 1
+      }
+     ]
+    },
+    "steps": [
+     {
+      "id": "open",
+      "type": "lookup",
+      "table": "activity",
+      "where": {
+       "column": "watching",
+       "is": true
+      },
+      "limit": 1
+     },
+     {
+      "id": "end",
+      "type": "update",
+      "table": "activity",
+      "row": {
+       "$step": "open.row.id"
+      },
+      "set": {
+       "watching": false
+      }
+     },
+     {
+      "id": "note",
+      "type": "record",
+      "table": "activity",
+      "row": {
+       "kind": "event",
+       "action": "Session ended after one hour"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "permissions": {
+  "required": [
+   "camera",
+   "interactions",
+   "workflows",
+   "decisions",
+   "speaker",
+   "camera.snapshot",
+   "audio.speak"
+  ],
+  "optional": [],
+  "remote": [
+   "Kitchen photos go to a cloud AI model (GLM 5.3 Flash via OpenRouter) when you tap Read kitchen photos, or when you or an agent you have paired queues them to be read. While cooking observation is on, camera frames, your dietary goals, pantry entries and the previous tip go to it too."
+  ],
+  "automatic_grants": false
+ },
+ "ui": {
+  "inputs": {},
+  "portal": {
+   "include": "always",
+   "tables": [
+    "photos",
+    "ingredients",
+    "activity"
+   ],
+   "actions": [
+    "fridge",
+    "cupboards",
+    "spices",
+    "scan"
+   ]
   },
-  "budget": {
-    "day_usd": 1,
-    "month_usd": 10
+  "card": {
+   "title": "Chef’s Helper",
+   "sources": {
+    "photos": {
+     "table": "photos",
+     "limit": 200
+    },
+    "ingredients": {
+     "table": "ingredients",
+     "limit": 200
+    },
+    "activity": {
+     "table": "activity",
+     "limit": 100
+    },
+    "reading": {
+     "batch": "scan"
+    }
+   },
+   "pieces": [
+    {
+     "type": "header",
+     "text": "Your kitchen. A little inspiration.",
+     "eyebrow": "Chef’s Helper"
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "fridge",
+       "label": "Photograph fridge",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "area": "Fridge"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      },
+      {
+       "id": "cupboards",
+       "label": "Photograph cupboards",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "area": "Cupboard"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      },
+      {
+       "id": "spices",
+       "label": "Photograph spices",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "area": "Spices"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      },
+      {
+       "id": "scan",
+       "label": "Read kitchen photos",
+       "style": "primary",
+       "do": {
+        "flow": {
+         "$flow": "read"
+        },
+        "for_each": {
+         "$source": "photos"
+        },
+        "only_if": {
+         "item": "status",
+         "is_not": "done"
+        },
+        "with": {
+         "row": {
+          "$item": "id"
+         },
+         "photo": {
+          "$item": "photo"
+         },
+         "area": {
+          "$item": "area"
+         }
+        },
+        "max": 200,
+        "progress": "Reading your kitchen"
+       }
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "ingredients"
+     },
+     "columns": [
+      {
+       "key": "label",
+       "label": "Ingredient"
+      },
+      {
+       "key": "category",
+       "label": "Location"
+      },
+      {
+       "key": "note",
+       "label": "Note"
+      }
+     ],
+     "group_by": "category",
+     "owner_edit": true,
+     "owner_delete": true,
+     "empty": "Your ingredients appear here as photos are read."
+    },
+    {
+     "type": "header",
+     "text": "Latest from the kitchen"
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "activity"
+     },
+     "limit": 8,
+     "empty": "Checks, tips and sessions appear here.",
+     "columns": [
+      {
+       "key": "at",
+       "label": "When",
+       "format": "ago"
+      },
+      {
+       "key": "kind",
+       "label": "What",
+       "format": "words",
+       "words": {
+        "settings": "Settings",
+        "observation": "Check",
+        "tip": "Tip",
+        "event": "Session",
+        "problem": "Problem"
+       }
+      },
+      {
+       "key": "action",
+       "label": "Seen"
+      },
+      {
+       "key": "tip",
+       "label": "Tip"
+      }
+     ]
+    },
+    {
+     "type": "header",
+     "text": "Devices"
+    },
+    {
+     "type": "text",
+     "text": "Cooking phone: Runs every flow, takes the frames, keeps the tables and speaks the tips."
+    },
+    {
+     "type": "text",
+     "text": "Kitchen analysis: Lists ingredients in a photo; describes a cooking frame and may suggest a tip. Keeps no frames."
+    },
+    {
+     "type": "text",
+     "text": "Portal copy (optional): A copy of the tables for your other devices, and changes waiting for the phone."
+    },
+    {
+     "type": "text",
+     "text": "Another device (optional): Shows the session. The owner can also stop, mute, change goals and queue photos."
+    },
+    {
+     "type": "text",
+     "text": "Your agent (optional): Sets up the applet, reads its state and starts, stops or steers a session."
+    },
+    {
+     "type": "note",
+     "text": "On the cooking phone: flows, camera, tables, speaker (optional)."
+    },
+    {
+     "type": "header",
+     "text": "What runs"
+    },
+    {
+     "type": "text",
+     "text": "Read kitchen photo: You tap Read kitchen photos on the cooking phone; one run per unread photo."
+    },
+    {
+     "type": "text",
+     "text": "Read queued photos: Every 30 seconds, only while a photo is marked queued."
+    },
+    {
+     "type": "text",
+     "text": "Watch cooking: Every 10 seconds, only during a cooking session."
+    },
+    {
+     "type": "text",
+     "text": "Close an expired session: Every 60 seconds, only while an expired session is still open."
+    },
+    {
+     "type": "note",
+     "text": "Cooking photos are checked about every 10 seconds while a session is active, and are not saved. GLM 5.3 Flash receives images and kitchen context. Spoken tips are spaced at least 45 seconds apart. Sessions end after one hour; Mute and Stop are always available in the portal."
+    }
+   ]
+  },
+  "library": {
+   "slug": "chef-helper",
+   "eyebrow": "Your kitchen companion",
+   "headline": "Your kitchen. New possibilities.",
+   "intro": "Show your fridge, cupboards and spice rack. Choose what matters to you, then let a little timely inspiration find you as you cook.",
+   "highlights": [
+    {
+     "title": "Scan what you have",
+     "description": "Several photos become an editable ingredient list. Corrections are optional.",
+     "metrics": []
+    },
+    {
+     "title": "Cook toward your goals",
+     "description": "Exotic tastes, protein, fiber, gluten-free, vegan and your own goals shape each suggestion.",
+     "metrics": []
+    },
+    {
+     "title": "Watch and suggest",
+     "description": "The phone checks your worktop about every 10 seconds and offers occasional spoken tips when cooking is visible.",
+     "metrics": []
+    },
+    {
+     "title": "Stay in control",
+     "description": "Large Mute and Stop controls, written tip history, and one-hour sessions.",
+     "metrics": []
+    }
+   ],
+   "scope": "Front or rear phone camera; no microphone.",
+   "setup": "Install the current Bridgit app, approve the applet and its portal, select goals, photograph your kitchen, read the photos and tap Start watching. Keep the listener active.",
+   "privacy": "Kitchen photos and ingredients go to GLM 5.3 Flash for analysis with your approval. Cooking frames are not saved. Your portal’s ingredients and tips are private to this device instance and invited viewers.",
+   "actions": {
+    "primary": "Open My applets",
+    "secondary": "Customize the template"
+   },
+   "illustration_alt": "Kitchen ingredients and timely cooking inspiration.",
+   "visual_caption": "Scan · Discover · Cook",
+   "visual_icon": "tiles"
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "The selected kitchen image and cooking context go to a hosted model. The package declares the transfer and a per-applet budget. Keep those disclosures and existing photo records on update.",
+    "practice_ids": [
+     "GOV-001",
+     "DATA-003",
+     "STATE-001",
+     "UPGRADE-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "recover-save-failures",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
+    ]
+   }
   }
+ },
+ "observation_schema": {
+  "type": "object",
+  "properties": {
+   "cooking": {
+    "type": "boolean"
+   },
+   "tip": {
+    "type": "string",
+    "maxLength": 400
+   }
+  },
+  "required": [],
+  "additionalProperties": false
+ },
+ "metrics": [],
+ "lifecycle": {
+  "states": [
+   "blocked",
+   "ready",
+   "starting",
+   "waiting",
+   "cooking",
+   "stalled",
+   "expired"
+  ],
+  "start": "The owner taps Start watching in the portal, or a paired agent starts a session. Refused while a required part of the topology is missing.",
+  "stop": "Stop, or the end of the hour, prevents further captures. The close flow ends a session nobody stopped.",
+  "delete": "Uninstall removes the applet’s tables and portal."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": "1.0.6",
+  "rules": [
+   "Existing photos, ingredients, settings and tips are kept. New columns and states are only added.",
+   "A photo that was waiting to be read is still waiting.",
+   "A cooking session that is on during the update is closed by the close flow within an hour of its start."
+  ],
+  "rollback": "Remove this version and install an earlier approved package."
+ },
+ "assets": {
+  "orchestration.json": {
+   "media_type": "application/json",
+   "text": "{\n \"format\": \"chef-orchestration/1\",\n \"timing\": {\n  \"check_every_s\": 10,\n  \"session_s\": 3600,\n  \"tip_gap_s\": 45,\n  \"stale_after_s\": 45,\n  \"queue_every_s\": 30,\n  \"read_limit_s\": 120\n },\n \"session\": {\n  \"state_in\": \"activity (newest row of kind settings): watching, started_at, goals, camera, muted\",\n  \"states\": [\n   {\n    \"id\": \"blocked\",\n    \"label\": \"Not ready\",\n    \"means\": \"A required device or part is missing or off.\"\n   },\n   {\n    \"id\": \"ready\",\n    \"label\": \"Ready\",\n    \"means\": \"No session. Nothing is captured.\"\n   },\n   {\n    \"id\": \"starting\",\n    \"label\": \"Starting\",\n    \"means\": \"Session on, first check not back yet.\"\n   },\n   {\n    \"id\": \"waiting\",\n    \"label\": \"Watching\",\n    \"means\": \"Checks arrive; no cooking seen yet.\"\n   },\n   {\n    \"id\": \"cooking\",\n    \"label\": \"Cooking\",\n    \"means\": \"The last check saw cooking.\"\n   },\n   {\n    \"id\": \"stalled\",\n    \"label\": \"No fresh check\",\n    \"means\": \"Session on, but no check came back for 45 seconds.\"\n   },\n   {\n    \"id\": \"expired\",\n    \"label\": \"Session over\",\n    \"means\": \"The hour is up; capture has stopped and the session is being closed.\"\n   }\n  ],\n  \"transitions\": [\n   {\n    \"from\": [\n     \"ready\"\n    ],\n    \"to\": \"starting\",\n    \"on\": \"start\",\n    \"by\": \"you or an agent, on the cooking phone\",\n    \"guard\": \"every required part of the topology is available\"\n   },\n   {\n    \"from\": [\n     \"starting\",\n     \"waiting\",\n     \"stalled\"\n    ],\n    \"to\": \"cooking\",\n    \"on\": \"a check sees cooking\",\n    \"by\": \"watch\"\n   },\n   {\n    \"from\": [\n     \"starting\",\n     \"cooking\",\n     \"stalled\"\n    ],\n    \"to\": \"waiting\",\n    \"on\": \"a check sees no cooking\",\n    \"by\": \"watch\"\n   },\n   {\n    \"from\": [\n     \"starting\",\n     \"waiting\",\n     \"cooking\"\n    ],\n    \"to\": \"stalled\",\n    \"on\": \"45 seconds without a check\",\n    \"by\": \"time\"\n   },\n   {\n    \"from\": [\n     \"starting\",\n     \"waiting\",\n     \"cooking\",\n     \"stalled\"\n    ],\n    \"to\": \"ready\",\n    \"on\": \"stop\",\n    \"by\": \"you or an agent, from any device\"\n   },\n   {\n    \"from\": [\n     \"starting\",\n     \"waiting\",\n     \"cooking\",\n     \"stalled\"\n    ],\n    \"to\": \"expired\",\n    \"on\": \"one hour\",\n    \"by\": \"time\"\n   },\n   {\n    \"from\": [\n     \"expired\"\n    ],\n    \"to\": \"ready\",\n    \"on\": \"the session is closed\",\n    \"by\": \"close\"\n   }\n  ]\n },\n \"flows\": [\n  {\n   \"id\": \"read\",\n   \"name\": \"Read kitchen photo\",\n   \"purpose\": \"Turn one kitchen photo into ingredients.\",\n   \"trigger\": \"You tap Read kitchen photos on the cooking phone; one run per unread photo.\",\n   \"gate\": null,\n   \"limits\": {\n    \"max_paid_per_day\": 200\n   },\n   \"steps\": [\n    {\n     \"id\": \"claim\",\n     \"label\": \"Mark the photo as being read\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [\n      \"the photo row\"\n     ],\n     \"writes\": \"photos.status\",\n     \"on_failure\": \"The run stops before anything is sent.\"\n    },\n    {\n     \"id\": \"look\",\n     \"label\": \"List the ingredients in the photo\",\n     \"runs_on\": \"kitchen_analysis\",\n     \"needs\": [\n      \"the kept photo\",\n      \"internet\",\n      \"budget\",\n      \"the published edition\"\n     ],\n     \"writes\": null,\n     \"on_failure\": \"Refused: the photo is marked failed and can be read again. No answer or a server error: the run stops and is never repeated by itself, because it may have been charged.\"\n    },\n    {\n     \"id\": \"unread\",\n     \"label\": \"Mark the photo failed\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"only_when\": \"the analysis was refused\",\n     \"needs\": [],\n     \"writes\": \"photos.status\",\n     \"on_failure\": \"The photo stays marked as being read and counts as interrupted after 2 minutes.\"\n    },\n    {\n     \"id\": \"halt\",\n     \"label\": \"Stop here\",\n     \"runs_on\": \"cooking_phone.engine\",\n     \"only_when\": \"the analysis was refused\",\n     \"needs\": [],\n     \"writes\": null,\n     \"on_failure\": null\n    },\n    {\n     \"id\": \"save\",\n     \"label\": \"Save the ingredients\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [\n      \"the analysis answer\"\n     ],\n     \"writes\": \"ingredients\",\n     \"on_failure\": \"The run stops; the photo counts as interrupted and can be read again.\"\n    },\n    {\n     \"id\": \"done\",\n     \"label\": \"Mark the photo read\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [],\n     \"writes\": \"photos.status\",\n     \"on_failure\": \"The ingredients are kept; the photo counts as interrupted.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"queue\",\n   \"name\": \"Read queued photos\",\n   \"purpose\": \"Read photos asked for from another device or by an agent, one at a time.\",\n   \"trigger\": \"Every 30 seconds, only while a photo is marked queued.\",\n   \"gate\": \"At least one photo is queued.\",\n   \"limits\": {\n    \"max_paid_per_day\": 100\n   },\n   \"steps\": [\n    {\n     \"id\": \"next\",\n     \"label\": \"Take the newest queued photo\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [\n      \"a queued photo\"\n     ],\n     \"writes\": null,\n     \"on_failure\": \"The run stops; the photo stays queued for the next turn.\"\n    },\n    {\n     \"id\": \"claim\",\n     \"label\": \"Mark the photo as being read\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [],\n     \"writes\": \"photos.status\",\n     \"on_failure\": \"The run stops before anything is sent; the photo stays queued.\"\n    },\n    {\n     \"id\": \"look\",\n     \"label\": \"List the ingredients in the photo\",\n     \"runs_on\": \"kitchen_analysis\",\n     \"needs\": [\n      \"the kept photo\",\n      \"internet\",\n      \"budget\",\n      \"the published edition\"\n     ],\n     \"writes\": null,\n     \"on_failure\": \"Refused: the photo is marked failed and can be read again. No answer or a server error: the run stops and is never repeated by itself, because it may have been charged.\"\n    },\n    {\n     \"id\": \"unread\",\n     \"label\": \"Mark the photo failed\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"only_when\": \"the analysis was refused\",\n     \"needs\": [],\n     \"writes\": \"photos.status\",\n     \"on_failure\": \"The photo stays marked as being read and counts as interrupted after 2 minutes.\"\n    },\n    {\n     \"id\": \"halt\",\n     \"label\": \"Stop here\",\n     \"runs_on\": \"cooking_phone.engine\",\n     \"only_when\": \"the analysis was refused\",\n     \"needs\": [],\n     \"writes\": null,\n     \"on_failure\": null\n    },\n    {\n     \"id\": \"save\",\n     \"label\": \"Save the ingredients\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [\n      \"the analysis answer\"\n     ],\n     \"writes\": \"ingredients\",\n     \"on_failure\": \"The run stops; the photo counts as interrupted and can be read again.\"\n    },\n    {\n     \"id\": \"done\",\n     \"label\": \"Mark the photo read\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [],\n     \"writes\": \"photos.status\",\n     \"on_failure\": \"The ingredients are kept; the photo counts as interrupted.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"watch\",\n   \"name\": \"Watch cooking\",\n   \"purpose\": \"Look at the worktop and offer a timely suggestion.\",\n   \"trigger\": \"Every 10 seconds, only during a cooking session.\",\n   \"gate\": \"A session was started in the last hour and has not been stopped.\",\n   \"limits\": {\n    \"max_paid_per_day\": 500\n   },\n   \"steps\": [\n    {\n     \"id\": \"look\",\n     \"label\": \"Check the worktop\",\n     \"runs_on\": \"cooking_phone.engine\",\n     \"needs\": [\n      \"an active session\",\n      \"camera\",\n      \"internet\",\n      \"budget\",\n      \"the published edition\"\n     ],\n     \"writes\": \"activity\",\n     \"on_failure\": \"Refused or no camera: the check is skipped and the next one runs 10 seconds later. No answer: the run stops there. Nothing is repeated.\",\n     \"stages\": [\n      {\n       \"id\": \"gate\",\n       \"label\": \"Session still on?\",\n       \"runs_on\": \"cooking_phone.tables\",\n       \"does\": \"Reads the newest settings; stops quietly if the session ended or changed.\"\n      },\n      {\n       \"id\": \"capture\",\n       \"label\": \"Take a frame\",\n       \"runs_on\": \"cooking_phone.camera\",\n       \"does\": \"One frame from the chosen lens, kept in memory only.\"\n      },\n      {\n       \"id\": \"analyse\",\n       \"label\": \"Look at the frame\",\n       \"runs_on\": \"kitchen_analysis\",\n       \"does\": \"Sends the frame, goals, ingredients and last tip; gets back what is happening and perhaps a tip.\"\n      },\n      {\n       \"id\": \"record\",\n       \"label\": \"Write it down\",\n       \"runs_on\": \"cooking_phone.tables\",\n       \"does\": \"Saves the action and tip as text. A tip less than 45 seconds after the last, or the same tip again, is dropped.\"\n      },\n      {\n       \"id\": \"speak\",\n       \"label\": \"Say the tip\",\n       \"runs_on\": \"cooking_phone.speaker\",\n       \"does\": \"Speaks a new tip, unless muted or stopped in the meantime.\"\n      }\n     ]\n    },\n    {\n     \"id\": \"problem\",\n     \"label\": \"Note a failed check\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"only_when\": \"the check was refused or had no camera\",\n     \"needs\": [],\n     \"writes\": \"activity\",\n     \"on_failure\": \"Nothing is noted; the page still shows that no fresh check arrived.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"close\",\n   \"name\": \"Close an expired session\",\n   \"purpose\": \"End a session nobody stopped after one hour, and say so in the history.\",\n   \"trigger\": \"Every 60 seconds, only while an expired session is still open.\",\n   \"gate\": \"A session is still open and it started more than an hour ago.\",\n   \"limits\": {},\n   \"steps\": [\n    {\n     \"id\": \"open\",\n     \"label\": \"Find the open session\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [],\n     \"writes\": null,\n     \"on_failure\": \"Tried again a minute later.\"\n    },\n    {\n     \"id\": \"end\",\n     \"label\": \"Close it\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [],\n     \"writes\": \"activity.watching\",\n     \"on_failure\": \"Tried again a minute later. No capture happens either way.\"\n    },\n    {\n     \"id\": \"note\",\n     \"label\": \"Add it to the history\",\n     \"runs_on\": \"cooking_phone.tables\",\n     \"needs\": [],\n     \"writes\": \"activity\",\n     \"on_failure\": \"The session is closed without a history line.\"\n    }\n   ]\n  }\n ]\n}\n",
+   "sha256": "a4aa13fe1084bffafca41d244f57af5070ebbfd643178109b33fc38cc15282e2"
+  },
+  "topology.json": {
+   "media_type": "application/json",
+   "text": "{\n \"format\": \"chef-topology/1\",\n \"nodes\": [\n  {\n   \"id\": \"cooking_phone\",\n   \"label\": \"Cooking phone\",\n   \"kind\": \"phone\",\n   \"where\": \"In the kitchen, facing the worktop\",\n   \"required\": true,\n   \"platform\": \"Android phone or tablet with Bridgit\",\n   \"count\": 1,\n   \"role\": \"Runs every flow, takes the frames, keeps the tables and speaks the tips.\",\n   \"parts\": [\n    {\n     \"id\": \"engine\",\n     \"label\": \"Flows\",\n     \"required\": true,\n     \"runs\": \"All four flows, in Bridgit’s workflow engine, with the page open or closed.\"\n    },\n    {\n     \"id\": \"camera\",\n     \"label\": \"Camera\",\n     \"required\": true,\n     \"options\": [\n      \"rear\",\n      \"front\"\n     ],\n     \"runs\": \"One frame per check, from the lens you choose.\"\n    },\n    {\n     \"id\": \"tables\",\n     \"label\": \"Tables\",\n     \"required\": true,\n     \"runs\": \"Photos, ingredients and the session. The master copy.\"\n    },\n    {\n     \"id\": \"speaker\",\n     \"label\": \"Speaker\",\n     \"required\": false,\n     \"runs\": \"Says new tips.\",\n     \"without\": \"Tips are still written on the page.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"kitchen_analysis\",\n   \"label\": \"Kitchen analysis\",\n   \"kind\": \"hosted service\",\n   \"where\": \"Bridgit’s cloud\",\n   \"required\": true,\n   \"platform\": \"GLM 5.3 Flash through OpenRouter\",\n   \"count\": 1,\n   \"role\": \"Lists ingredients in a photo; describes a cooking frame and may suggest a tip. Keeps no frames.\"\n  },\n  {\n   \"id\": \"portal_copy\",\n   \"label\": \"Portal copy\",\n   \"kind\": \"hosted service\",\n   \"where\": \"Your Bridgit account\",\n   \"required\": false,\n   \"platform\": \"Bridgit portal\",\n   \"count\": 1,\n   \"role\": \"A copy of the tables for your other devices, and changes waiting for the phone.\",\n   \"without\": \"everything still works on the cooking phone.\"\n  },\n  {\n   \"id\": \"viewer\",\n   \"label\": \"Another device\",\n   \"kind\": \"browser\",\n   \"where\": \"Anywhere you are signed in\",\n   \"required\": false,\n   \"platform\": \"Any web browser\",\n   \"count\": \"any\",\n   \"role\": \"Shows the session. The owner can also stop, mute, change goals and queue photos.\",\n   \"without\": \"use the cooking phone.\"\n  },\n  {\n   \"id\": \"agent\",\n   \"label\": \"Your agent\",\n   \"kind\": \"agent\",\n   \"where\": \"Anywhere it can reach the phone\",\n   \"required\": false,\n   \"platform\": \"Any agent paired with the phone\",\n   \"count\": \"any\",\n   \"role\": \"Sets up the applet, reads its state and starts, stops or steers a session.\",\n   \"without\": \"use the page.\"\n  }\n ],\n \"links\": [\n  {\n   \"id\": \"analysis\",\n   \"from\": \"cooking_phone\",\n   \"to\": \"kitchen_analysis\",\n   \"required\": true,\n   \"over\": \"Internet (HTTPS)\",\n   \"carries\": \"Up: a photo or frame, goals, ingredients, last tip. Down: ingredients, or the action and a tip.\",\n   \"if_down\": \"The check is skipped; the next one runs 10 seconds later.\"\n  },\n  {\n   \"id\": \"sync\",\n   \"from\": \"cooking_phone\",\n   \"to\": \"portal_copy\",\n   \"required\": false,\n   \"over\": \"Internet (HTTPS)\",\n   \"carries\": \"Up: table rows and kitchen photos. Down: your changes from other devices.\",\n   \"if_down\": \"Rows wait on the phone and changes wait in the account.\"\n  },\n  {\n   \"id\": \"view\",\n   \"from\": \"viewer\",\n   \"to\": \"portal_copy\",\n   \"required\": false,\n   \"over\": \"Internet (HTTPS, signed in)\",\n   \"carries\": \"The copied tables, and changes for the phone.\",\n   \"if_down\": \"The page says when it last heard from the phone.\"\n  },\n  {\n   \"id\": \"control\",\n   \"from\": \"agent\",\n   \"to\": \"cooking_phone\",\n   \"required\": false,\n   \"over\": \"The phone’s Bridgit API (local network, private network or relay)\",\n   \"carries\": \"Settings, state, topology and commands.\",\n   \"if_down\": \"The session carries on without the agent.\"\n  }\n ]\n}\n",
+   "sha256": "ec27b82179312948dbcaea3e7a9a4af070efd76c6604ae65a707de113d41d593"
+  }
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": true,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "enable": "Owner approval of this applet’s portal and model permissions enables kitchen analysis. Start watching is a separate explicit action.",
+  "disable": "Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.",
+  "sharing": {
+   "creation": "explicit_owner_invitation",
+   "scope": [
+    "device_id",
+    "applet_instance_id"
+   ],
+   "role": "viewer",
+   "acceptance": "matching verified Google identity and explicit acceptance",
+   "revocation": "every request rechecks active membership; private no-store images; resend invalidates prior token",
+   "expires_days": 7
+  },
+  "retention": {
+   "days": 30,
+   "image_max_bytes": 102400,
+   "image_max_edge_px": 640,
+   "image_min_interval_ms": 30000,
+   "storage_default_bytes_per_account": 1000000000,
+   "storage_scope": "account",
+   "full_behavior": "pause_new_history_keep_monitoring"
+  },
+  "execution": "Native workflows on the phone; GLM 5.3 Flash on OpenRouter reads kitchen photos. Cooking frames are transient and not retained. No microphone is used."
+ },
+ "budget": {
+  "day_usd": 1,
+  "month_usd": 10
+ }
 }

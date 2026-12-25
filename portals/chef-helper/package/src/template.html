@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Chef’s Helper</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="top">
+  <h1>Chef’s Helper</h1>
+  <p id="where"></p>
+</header>
+<nav class="tabs" role="tablist" aria-label="Chef’s Helper">
+  <button role="tab" id="tab-cook" aria-controls="cook" aria-selected="true">Cook</button>
+  <button role="tab" id="tab-kitchen" aria-controls="kitchen" aria-selected="false" tabindex="-1">Kitchen</button>
+  <button role="tab" id="tab-setup" aria-controls="setup" aria-selected="false" tabindex="-1">Setup</button>
+  <button role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1">History</button>
+</nav>
+<p id="message" role="status" aria-live="polite"></p>
+
+<main>
+  <section id="cook" role="tabpanel" aria-labelledby="tab-cook">
+    <div class="live" id="live" data-state="ready">
+      <div id="state"></div>
+      <img id="preview" alt="The worktop as the phone sees it now" hidden>
+      <div class="controls">
+        <button id="start" class="primary">Start watching</button>
+        <button id="stop" class="stop" hidden>Stop</button>
+        <button id="mute" aria-pressed="false">Mute tips</button>
+      </div>
+    </div>
+    <div id="tip"></div>
+    <h2>What’s running</h2>
+    <div id="flows"></div>
+    <h2>Devices</h2>
+    <div id="map"></div>
+  </section>
+
+  <section id="kitchen" role="tabpanel" aria-labelledby="tab-kitchen" hidden>
+    <h2>Photograph your kitchen</h2>
+    <p class="hint" id="photo-hint"></p>
+    <div class="areas" id="areas">
+      <button data-area="Fridge">Fridge</button>
+      <button data-area="Cupboard">Cupboards</button>
+      <button data-area="Spices">Spices</button>
+    </div>
+    <div id="photos"></div>
+    <button id="read" class="primary">Read kitchen photos</button>
+    <h2>Ingredients</h2>
+    <div id="ingredients"></div>
+  </section>
+
+  <section id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+    <form id="goals-form">
+      <h2>Cooking goals</h2>
+      <fieldset id="goals"><legend class="sr">Cooking goals</legend></fieldset>
+      <label for="other">Anything else?</label>
+      <input id="other" maxlength="700" placeholder="Less salt, quick meals, use what I have">
+      <button class="primary" id="save-goals">Save goals</button>
+    </form>
+    <h2>Cooking phone</h2>
+    <fieldset id="camera" class="choice">
+      <legend>Camera facing the worktop</legend>
+      <label><input type="radio" name="camera" value="rear"> <span>Rear</span></label>
+      <label><input type="radio" name="camera" value="front"> <span>Front</span></label>
+    </fieldset>
+    <label class="switch"><input type="checkbox" id="speak"> <span>Say tips aloud</span></label>
+    <p class="hint">Prop the phone where it can see your hands and the pan, away from heat and water.</p>
+    <h2>Ready to cook?</h2>
+    <div id="checklist"></div>
+  </section>
+
+  <section id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <h2>Sessions</h2>
+    <div id="sessions"></div>
+    <p class="hint">Kept for 7 days, or the last 1,000 checks if that is sooner. Cooking frames are never saved.</p>
+  </section>
+</main>
+
+<dialog id="edit" aria-labelledby="edit-title">
+  <form id="edit-form" method="dialog">
+    <h2 id="edit-title">Edit ingredient</h2>
+    <label for="edit-label">Ingredient</label><input id="edit-label" maxlength="80" required>
+    <label for="edit-category">Location</label>
+    <select id="edit-category"><option>Fridge</option><option>Cupboard</option><option>Spices</option></select>
+    <label for="edit-note">Note</label><input id="edit-note" maxlength="160">
+    <p id="edit-message" role="alert"></p>
+    <div class="controls">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="edit-remove" class="stop">Remove</button>
+      <button type="button" id="edit-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<script>/*JS*/</script>
+</body>
+</html>
