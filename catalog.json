@@ -151,6 +151,27 @@
     "installable": true
   },
   {
+    "id": "front-door-monitor",
+    "name": "Front Door Monitor",
+    "version": "0.1.0",
+    "packageVersion": "1.0.0",
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "Not run on a phone yet. The package needs a Bridgit client with connections, workflows and cards. Detection, history and greeting run on a Linux computer in the house (service/), which also serves the portal as a web page."
+    },
+    "hostedServices": [
+      "Optional: a look at a changed camera picture (Clef), sent by the house service and off until the owner sets it up"
+    ],
+    "cloudOff": {
+      "works": "partly",
+      "note": "UniFi Protect detections, live view, history, greeting and phone notices stay in the house. Counting vehicles, and packages where the camera can't recognise them, need the vision service."
+    },
+    "budget": "none declared",
+    "installable": true
+  },
+  {
     "id": "insurance-inventory",
     "name": "Insurance inventory",
     "version": "0.3.0",

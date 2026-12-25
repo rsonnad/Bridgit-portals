@@ -1,0 +1,10 @@
+{
+  "settings": {
+    "timezone": "America/Chicago",
+    "go2rtc_url": "http://192.0.2.10:1984",
+    "greeting": { "sonos_url": "http://192.0.2.10:5005", "room": "Front Speaker" }
+  },
+  "cameras": [
+    { "id": "porch", "name": "Front porch", "role": "porch", "source": { "type": "go2rtc", "stream": "front-med" } }
+  ]
+}

@@ -23,6 +23,15 @@
       "kind": "device permission",
       "doc": "https://bridgit.cc/learn/capabilities/v1.captures.json"
     },
+    "connections": {
+      "kind": "device permission",
+      "doc": "https://bridgit.cc/learn/capabilities/v1.connections.json"
+    },
+    "connections.send": {
+      "kind": "workflow scope",
+      "doc": "https://bridgit.cc/learn/control.md",
+      "note": "The send device action: a message to one of the owner's connections."
+    },
     "decisions": {
       "kind": "workflow scope",
       "doc": "https://bridgit.cc/learn/control.md",
