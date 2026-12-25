@@ -174,23 +174,12 @@ This definition declares no settings.
 | Default budget a day | $1.00 |
 | Default budget a month | $10.00 |
 
-## Kitchen cleanliness monitor
+## Kitchen Cleaning Monitor
 
 | Setting | Key | Default | Allowed |
 |---|---|---|---|
-| Camera | `camera` | rear | rear, front |
-| Seconds between photos | `interval_s` | 600 | 60 to 3600 |
-| Paid photo checks an hour, at most | `max_paid_per_hour` | 6 | 1 to 60 |
-| Clean-up notices | `cleanup_notices` | On | On, Off |
-| Bedtime notices | `bedtime_notices` | On | On, Off |
-
-| Fixed by the package | Value |
-|---|---|
-| Rule not-clean-by-night | By 22:00 |
-| Kitchen people spotting | Every 30 seconds |
-| Camera photos kept | 3 days |
-| Default budget a day | $1.00 |
-| Default budget a month | $10.00 |
+| Connection to the house monitor | `connection` | kitchen-cleaning-monitor | Up to 64 characters |
+| Seconds between checks for notices | `check_every_s` | 600 | 300 to 3600 |
 
 ## Night Watchman for Plants
 

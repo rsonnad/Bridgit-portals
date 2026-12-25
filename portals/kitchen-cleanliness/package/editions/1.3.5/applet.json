@@ -1,0 +1,401 @@
+{
+ "format": "bridgit-template/1",
+ "id": "kitchen-cleanliness",
+ "version": "1.3.5",
+ "kind": "applet",
+ "name": "Kitchen cleanliness monitor",
+ "summary": "Checks the kitchen counter and sink from a mounted phone, nudges when it stays messy, and helps you see who was in the kitchen before it got messy.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "kitchen-cleanliness",
+  "status": "installable_package",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "properties": {
+   "camera": {
+    "type": "string",
+    "enum": [
+     "rear",
+     "front"
+    ]
+   },
+   "interval_s": {
+    "type": "integer",
+    "minimum": 60,
+    "maximum": 3600
+   },
+   "max_paid_per_hour": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 60
+   },
+   "cleanup_notices": {
+    "type": "boolean"
+   },
+   "bedtime_notices": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "camera",
+   "interval_s",
+   "max_paid_per_hour",
+   "cleanup_notices",
+   "bedtime_notices"
+  ],
+  "additionalProperties": false
+ },
+ "defaults": {
+  "camera": "rear",
+  "interval_s": 600,
+  "max_paid_per_hour": 6,
+  "cleanup_notices": true,
+  "bedtime_notices": true
+ },
+ "observation_schema": {
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+ },
+ "metrics": [],
+ "processing": {
+  "watches": [
+   {
+    "id": "main",
+    "request": {
+     "label": "Kitchen cleanliness",
+     "data": [
+      "camera"
+     ],
+     "camera": {
+      "$input": "camera"
+     },
+     "questions": {
+      "visible": {
+       "type": "noul",
+       "instructions": "Is a kitchen counter, sink or stove top clearly visible in this photo, with the lights on and the camera not blocked?"
+      },
+      "state": {
+       "type": "choice",
+       "instructions": "Rate how tidy the visible kitchen surfaces are. Judge only counters, sink and stove top. Ignore people, appliances that live on the counter, and lighting.",
+       "criteria": {
+        "clean": "Surfaces clear or neatly arranged; sink empty or nearly empty; no visible spills or food left out.",
+        "messy": "A few items out of place: some dishes in the sink, a cutting board or a couple of items left on the counter.",
+        "dirty": "Clearly needs cleaning: piles of dishes, food or packaging left out, visible spills or crumbs on the surfaces.",
+        "unclear": "The surfaces can't be judged: too dark, blurry, blocked, or no kitchen in view."
+       }
+      }
+     },
+     "model": "clef",
+     "interval_s": {
+      "$input": "interval_s"
+     },
+     "window": 1,
+     "min_readings": 1,
+     "expires_in_s": 604800,
+     "repeat": true,
+     "local": {
+      "change_check": true,
+      "sensitivity": "normal",
+      "learn_noise": true,
+      "max_reuse_s": 3600
+     },
+     "max_paid_per_hour": {
+      "$input": "max_paid_per_hour"
+     },
+     "tally": {
+      "track": "state",
+      "labels": [
+       "clean",
+       "messy",
+       "dirty"
+      ],
+      "min_confidence": 0.2,
+      "gap_s": 1800,
+      "keep_days": 30,
+      "seen": {
+       "answer": "visible",
+       "min": 0.6
+      }
+     },
+     "rules": [
+      {
+       "id": "dirty-twice",
+       "when": {
+        "at_least": 2,
+        "of": "dirty",
+        "within_s": 3600
+       },
+       "cooldown_s": 10800,
+       "do": {
+        "flow": {
+         "$flow": "cleanup"
+        }
+       }
+      },
+      {
+       "id": "not-clean-by-night",
+       "when": {
+        "fewer_than": 1,
+        "of": "clean",
+        "by": "22:00"
+       },
+       "do": {
+        "flow": {
+         "$flow": "bedtime"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "people",
+    "request": {
+     "label": "Kitchen people spotting",
+     "data": [
+      "camera"
+     ],
+     "camera": {
+      "$input": "camera"
+     },
+     "model": "none",
+     "interval_s": 30,
+     "repeat": true,
+     "expires_in_s": 86400,
+     "local": {
+      "change_check": true,
+      "sensitivity": "normal",
+      "learn_noise": true,
+      "max_reuse_s": 3600
+     },
+     "people": {
+      "burst": 3,
+      "burst_gap_ms": 800,
+      "battery_floor": 50,
+      "max_bursts_per_hour": 20,
+      "min_face_share": 0.01
+     }
+    }
+   }
+  ],
+  "flows": [
+   {
+    "id": "cleanup",
+    "name": "Kitchen needs a clean-up",
+    "trigger": {
+     "type": "called"
+    },
+    "steps": [
+     {
+      "type": "notice",
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "cleanup_notices"
+       }
+      },
+      "title": "Kitchen needs a clean-up",
+      "text": [
+       "The kitchen has looked dirty for a while. ",
+       {
+        "$trigger": "message"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "bedtime",
+    "name": "Kitchen not clean yet today",
+    "trigger": {
+     "type": "called"
+    },
+    "steps": [
+     {
+      "type": "notice",
+      "only_if": {
+       "trigger": "at",
+       "exists": {
+        "$input": "bedtime_notices"
+       }
+      },
+      "title": "Kitchen not clean yet today",
+      "text": [
+       "No clean kitchen seen today. A quick tidy before bed? ",
+       {
+        "$trigger": "message"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "permissions": {
+  "required": [
+   "camera",
+   "interactions",
+   "watches",
+   "find_crop",
+   "people_seen",
+   "workflows"
+  ],
+  "optional": [],
+  "remote": [
+   "A paid cleanliness check sends a kitchen photo to a cloud AI model (Clef) for a rating. Opening the card can send a photo to a cloud AI model (Gemini 3.1 Flash-Lite via OpenRouter) to locate items.",
+   "When the private web portal is enabled, it receives face photos, face fingerprints and sighting times. The portal retains them for 30 days."
+  ],
+  "automatic_grants": false
+ },
+ "lifecycle": {
+  "states": [
+   "awaiting_owner",
+   "active",
+   "paused",
+   "removed"
+  ],
+  "start": "The owner approves the package once on the phone; the phone creates every part.",
+  "stop": "Pause stops every part and keeps counts; Remove deletes every part and its permissions.",
+  "delete": "Remove deletes everything the applet created on the phone."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": "1.3.4",
+  "rules": [
+   "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
+  ],
+  "rollback": "Install the earlier revision as an update."
+ },
+ "ui": {
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "An honest data policy, a budget and notice switches; the custom card is unchanged. Existing disclosure, data, budget and upgrade practices cover this change.",
+    "practice_ids": [
+     "GOV-001",
+     "GOV-002",
+     "UI-001",
+     "DATA-003",
+     "UPGRADE-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
+    ]
+   },
+   "exceptions": [
+    {
+     "id": "preserved-html-7c775d93d2a26916",
+     "practice": "UI-001",
+     "target": "/assets/card.html",
+     "reason": "Preserve the previously released custom kitchen card while updating its permission disclosures.",
+     "alternative": "Migrate the kitchen card to managed controls in a separately reviewed UI change.",
+     "acceptance": [
+      "The card bytes and watch definitions match revision 2."
+     ],
+     "review_on": "next card change"
+    }
+   ]
+  },
+  "inputs": {
+   "camera": {
+    "label": "Camera",
+    "help": "The phone camera that faces the counter and sink."
+   },
+   "interval_s": {
+    "label": "Seconds between photos",
+    "help": "60 to 3600. Unchanged pictures cost nothing."
+   },
+   "max_paid_per_hour": {
+    "label": "Paid photo checks an hour, at most",
+    "help": "Unchanged pictures reuse the last answer for free."
+   },
+   "cleanup_notices": {
+    "label": "Clean-up notices"
+   },
+   "bedtime_notices": {
+    "label": "Bedtime notices"
+   }
+  },
+  "card": {
+   "asset": "card.html",
+   "title": "Kitchen cleanliness monitor",
+   "data": {
+    "resource_id": {
+     "$watch": "main"
+    },
+    "camera": {
+     "$input": "camera"
+    },
+    "interval_s": {
+     "$input": "interval_s"
+    },
+    "people_watch": {
+     "$watch": "people"
+    }
+   }
+  }
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": true,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "sharing": {
+   "role": "none",
+   "people": "Only you see the People page. You decide who gets emails; a person gets an introduction first, can stop emails or delete their photos from any email without an account, and is emailed at most once a day."
+  },
+  "retention": {
+   "local": "Counts stay on the phone until the applet is removed. Kitchen photos are dropped on the phone unless the kitchen looked dirty twice in an hour; that photo is kept at most 3 days; face photos wait in memory (at most 6 hours) until they reach your portal.",
+   "server": "While your web portal for this applet is on: face photos, the times each person was seen and their face fingerprints (numbers made on the phone) are kept in your private storage for 30 days, then deleted. Delete a person on the portal to remove all of theirs at once."
+  },
+  "enable": "Owner approval on the phone.",
+  "disable": "Pause or Remove on the phone.",
+  "execution": "Runs on the phone with no agent. The watch's photos go to Clef for the rating; when the card is open, its photo goes through Bridgit to Gemini 3.1 Flash-Lite (via OpenRouter) to box what's left out. A second watch compares a small photo every 30 seconds on the phone for free; when the picture changes it takes up to 3 photos, finds faces on the phone, and sends face photos to your private portal. No cloud model looks at faces. People spotting runs only while the phone is charging or above 50% battery."
+ },
+ "privacy": {
+  "camera": {
+   "purpose": "Show which check made the kitchen look dirty, so you can trust the clean-up nudge.",
+   "keep_when": [
+    {
+     "rule": "dirty-twice"
+    }
+   ],
+   "retention_days": 3,
+   "never_kept": "Kitchen photos are dropped on the phone after the Clef check unless the kitchen looked dirty twice in an hour. Face photos stay in memory until they reach your portal."
+  }
+ },
+ "assets": {
+  "card.html": {
+   "media_type": "text/html",
+   "text": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Kitchen</title>\n<style>\n:root{--ink:#1f2a24;--paper:#f6f3ec;--card:#fff;--line:#e4ded2;--muted:#6b7068;--clean:#2f8f5b;--clean-bg:#e3f3e9;--messy:#c98a12;--messy-bg:#fbf0d6;--dirty:#c2412d;--dirty-bg:#fbe3de;--none:#8a8f88;--none-bg:#ecebe6}\n*{box-sizing:border-box}[hidden]{display:none!important}\nbody{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}\nmain{max-width:440px;margin:auto;padding:14px 14px 22px}\n.photo{position:relative;border-radius:18px;overflow:hidden;background:#d9d5cb;aspect-ratio:4/5;box-shadow:0 6px 20px #1f2a2418}\n.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}\n.photo .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:24px}\n.photo .shot{position:absolute;left:10px;bottom:10px;background:#000a;color:#fff;font-size:12px;padding:4px 9px;border-radius:99px}\n.photo .snap{position:absolute;right:10px;bottom:10px;border:0;border-radius:99px;background:#fffe;color:var(--ink);font:600 13px system-ui;padding:8px 13px;min-height:0;box-shadow:0 2px 8px #0003}\n.boxes{position:absolute;inset:0;pointer-events:none}\n.boxes b{position:absolute;border:2.5px solid #ffcf3f;border-radius:7px;box-shadow:0 0 0 1px #0006}\n.boxes b span{position:absolute;left:-2px;top:-21px;background:#ffcf3f;color:#1f2a24;font:700 11px system-ui;padding:2px 6px;border-radius:5px;white-space:nowrap}\n.out{display:flex;flex-wrap:wrap;gap:7px}.out span{background:var(--messy-bg);color:#7a5208;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600}\n.out.none span{background:var(--clean-bg);color:var(--clean)}\n.status{display:flex;align-items:center;gap:14px;margin:16px 2px 4px}\n.badge{flex:none;width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--none-bg)}\n.status h1{margin:0;font:700 26px/1.1 system-ui}\n.status p{margin:3px 0 0;color:var(--muted);font-size:13px}\nbody[data-tone=clean] .badge{background:var(--clean-bg)}body[data-tone=clean] h1{color:var(--clean)}\nbody[data-tone=messy] .badge{background:var(--messy-bg)}body[data-tone=messy] h1{color:var(--messy)}\nbody[data-tone=dirty] .badge{background:var(--dirty-bg)}body[data-tone=dirty] h1{color:var(--dirty)}\n.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-top:14px}\n.panel h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}\n.odds{display:grid;gap:7px}\n.odd{display:grid;grid-template-columns:58px 1fr 40px;align-items:center;gap:8px;font-size:13px}\n.odd .bar{height:10px;border-radius:99px;background:var(--none-bg);overflow:hidden}.odd .bar i{display:block;height:100%;border-radius:99px}\n.odd b{text-align:right;font-weight:600}\n.split{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--none-bg)}\n.split i{display:block;height:100%}\n.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:13px;color:var(--muted)}\n.legend span:before{content:\"\";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--c)}\n.legend b{color:var(--ink)}\n.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-items:end;height:92px}\n.day{display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}\n.col{flex:1;width:100%;max-width:26px;border-radius:7px;overflow:hidden;display:flex;flex-direction:column-reverse;background:var(--none-bg)}\n.col i{display:block}\n.day small{font-size:11px;color:var(--muted)}\n.day.today small{color:var(--ink);font-weight:700}\n.c-clean{background:var(--clean)}.c-messy{background:var(--messy)}.c-dirty{background:var(--dirty)}\n.row{display:flex;gap:9px;margin-top:14px}\nbutton{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 14px system-ui;padding:12px 8px;min-height:46px;cursor:pointer}\nbutton:disabled{opacity:.5;cursor:default}\nbutton:focus-visible{outline:3px solid var(--messy);outline-offset:2px}\n.msg{margin:10px 2px 0;font-size:13px;color:var(--dirty)}\np.people{margin:12px 2px 0;font-size:13px;color:var(--muted)}\nfooter{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}\n</style></head>\n<body data-tone=\"none\">\n<main>\n  <div class=\"photo\">\n    <img id=\"img\" alt=\"Latest photo of the kitchen\" hidden>\n    <div class=\"empty\" id=\"empty\">Getting a fresh photo…</div>\n    <div class=\"boxes\" id=\"boxes\"></div>\n    <span class=\"shot\" id=\"shot\" hidden></span>\n    <button class=\"snap\" id=\"snap\" type=\"button\">↻ New photo</button>\n  </div>\n\n  <div class=\"status\">\n    <div class=\"badge\" id=\"badge\" aria-hidden=\"true\">…</div>\n    <div><h1 id=\"label\">Checking…</h1><p id=\"sub\">Reading the latest check</p></div>\n  </div>\n\n  <section class=\"panel\" id=\"outPanel\" hidden>\n    <h2 id=\"outTitle\">Left out</h2>\n    <div class=\"out\" id=\"out\"></div>\n  </section>\n\n  <section class=\"panel\" id=\"oddsPanel\" hidden>\n    <h2>Last check</h2>\n    <div class=\"odds\" id=\"odds\"></div>\n  </section>\n\n  <section class=\"panel\">\n    <h2>Today</h2>\n    <div class=\"split\" id=\"split\"></div>\n    <div class=\"legend\" id=\"legend\"></div>\n  </section>\n\n  <section class=\"panel\">\n    <h2>Last 7 days</h2>\n    <div class=\"week\" id=\"week\"></div>\n  </section>\n\n  <p class=\"people\" id=\"people\" hidden></p>\n  <div class=\"row\">\n    <button id=\"refresh\" type=\"button\">Refresh</button>\n    <button id=\"pause\" type=\"button\">Pause checks</button>\n  </div>\n  <p class=\"msg\" id=\"msg\" hidden></p>\n  <footer id=\"foot\">Checks the counter and sink every 10 minutes. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.</footer>\n</main>\n<script>\nvar RECIPE = /*RECIPE*/{}/*END RECIPE*/;\nvar bridge = window.Bridgit || window.Bridget;\nvar LABELS = ['clean','messy','dirty'];\nvar WORDS = {clean:'Clean',messy:'A bit messy',dirty:'Needs a clean',unclear:'Can’t see clearly'};\nvar ICONS = {clean:'✨',messy:'🍽️',dirty:'🧽',unclear:'🌙'};\nvar paused = false, busy = false;\nfunction $(id){return document.getElementById(id)}\nfunction esc(v){return String(v==null?'':v).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}\nfunction clock(v){var n=typeof v==='number'?v:Date.parse(v);return isFinite(n)?new Date(n).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}\nfunction ago(v){var n=typeof v==='number'?v:Date.parse(v);if(!isFinite(n))return '';var m=Math.round((Date.now()-n)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}\nasync function act(req){\n  if(!bridge||typeof bridge.act!=='function')throw Error('Open this card in Bridgit.');\n  var r=await bridge.act(req);\n  if(!r||!r.ok)throw Error((r&&r.body&&r.body.message)||(r&&r.error)||'The phone didn’t answer.');\n  return r.body;\n}\nfunction note(text){$('msg').hidden=!text;$('msg').textContent=text||''}\nfunction watchPath(s){if(!RECIPE.resource_id)throw Error('The kitchen watch isn’t running yet.');return '/v1/watches/'+encodeURIComponent(RECIPE.resource_id)+(s||'')}\n\nfunction showStatus(w){\n  var c=w&&w.last_check, a=c&&c.answers, st=a&&a.state, vis=a&&a.visible;\n  paused=!!(w&&w.user_paused); $('pause').textContent=paused?'Resume checks':'Pause checks';\n  if(!st){document.body.dataset.tone='none';$('badge').textContent='⏳';$('label').textContent=paused?'Paused':'No check yet';$('sub').textContent=paused?'Checks are paused':'The first check runs within 10 minutes';$('oddsPanel').hidden=true;return}\n  var hidden=vis&&typeof vis.noul==='number'&&vis.noul<0.6;\n  var key=hidden?'unclear':st.choice;\n  document.body.dataset.tone=LABELS.indexOf(key)>=0?key:'none';\n  $('badge').textContent=ICONS[key]||'•';\n  $('label').textContent=WORDS[key]||key;\n  $('sub').textContent=(paused?'Paused · ':'')+'Checked '+ago(c.at)+(c.at?' ('+clock(c.at)+')':'');\n  var p=st.probabilities||{};\n  $('odds').innerHTML=LABELS.map(function(l){var v=Math.round((p[l]||0)*100);return '<div class=\"odd\"><span>'+esc(WORDS[l].replace('Needs a clean','Dirty').replace('A bit messy','Messy'))+'</span><span class=\"bar\"><i class=\"c-'+l+'\" style=\"width:'+v+'%\"></i></span><b>'+v+'%</b></div>'}).join('');\n  $('oddsPanel').hidden=false;\n}\nfunction counts(day){var out={},labels=(day&&day.labels)||{};LABELS.forEach(function(l){out[l]=(labels[l]&&labels[l].readings)||0});return out}\nfunction showTally(t){\n  var today=counts(t&&t.today), total=LABELS.reduce(function(s,l){return s+today[l]},0);\n  $('split').innerHTML=total?LABELS.map(function(l){return today[l]?'<i class=\"c-'+l+'\" style=\"width:'+(today[l]/total*100)+'%\"></i>':''}).join(''):'';\n  $('legend').innerHTML=LABELS.map(function(l){return '<span style=\"--c:var(--'+l+')\">'+esc(l.charAt(0).toUpperCase()+l.slice(1))+' <b>'+today[l]+'</b></span>'}).join('')+(total?'':'<span style=\"--c:var(--none)\">No counted checks yet</span>');\n  var days=(t&&t.days)||[], byDate={};days.forEach(function(d){byDate[d.date]=d});\n  var cols=[],max=1,now=new Date();\n  for(var i=6;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var c=counts(byDate[iso]);var s=c.clean+c.messy+c.dirty;max=Math.max(max,s);cols.push({d:d,c:c,s:s,today:i===0})}\n  $('week').innerHTML=cols.map(function(x){var h=x.s/max*100;return '<div class=\"day'+(x.today?' today':'')+'\"><div class=\"col\" title=\"'+x.s+' checks\">'+(x.s?LABELS.map(function(l){return x.c[l]?'<i class=\"c-'+l+'\" style=\"height:'+(x.c[l]/max*100)+'%\"></i>':''}).join(''):'')+'</div><small>'+esc(x.d.toLocaleDateString([], {weekday:'narrow'}))+'</small></div>'}).join('');\n}\nfunction showPeople(w){\n  var p=w&&w.people,el=$('people');if(!p){el.hidden=true;return}\n  var t;\n  if(p.state==='battery_low')t='People spotting: paused, battery below '+(p.battery_floor||50)+'% and not charging. Plug the phone in to turn it back on.';\n  else if(p.state==='cap_reached')t='People spotting: resting until next hour (hourly limit reached).';\n  else if(p.state==='off')t='People spotting: off.';\n  else t='People spotting: on'+(p.faces_today?' · '+p.faces_today+' face photo'+(p.faces_today===1?'':'s')+' today':'')+(p.last_burst_at?' · last '+ago(p.last_burst_at):'')+'. Name people on your web portal.';\n  el.textContent=t;el.hidden=false;\n}\nasync function load(){\n  if(busy)return;busy=true;$('refresh').disabled=true;note('');\n  try{var w=await act({method:'GET',path:watchPath()});showStatus(w)}catch(e){note(e.message)}\n  try{showTally(await act({method:'GET',path:watchPath('/tally')}))}catch(e){showTally(null)}\n  if(RECIPE.people_watch)try{showPeople(await act({method:'GET',path:'/v1/watches/'+encodeURIComponent(RECIPE.people_watch)}))}catch(e){showPeople(null)}\n  busy=false;$('refresh').disabled=false;\n}\nasync function snap(){\n  var b=$('snap');b.disabled=true;b.textContent='Taking…';\n  try{\n    // Cards get replies up to 64 KB, so ask for a small photo; retry smaller if a busy scene doesn't fit.\n    var r=null,tries=[[800,60],[640,50],[480,45]];\n    for(var i=0;i<tries.length&&!(r&&r.data_base64);i++)r=await act({method:'POST',path:'/v1/camera/snapshot',body:{camera:RECIPE.camera||'rear',max_edge_px:tries[i][0],quality:tries[i][1]}});\n    if(!r||!r.data_base64)throw Error('the photo was too large to show.');\n    var img=$('img');img.style.opacity=.3;img.onload=function(){img.style.opacity=1};\n    $('boxes').innerHTML='';lastPhoto=r.data_base64;img.onload=function(){img.style.opacity=1;findOut()};\n    img.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.data_base64;img.hidden=false;$('empty').hidden=true;\n    $('shot').textContent='Photo '+clock(r.captured_at||Date.now());$('shot').hidden=false;\n  }catch(e){$('empty').textContent='Couldn’t get a photo: '+e.message;$('empty').hidden=false}\n  b.disabled=false;b.textContent='↻ New photo';\n}\nvar lastPhoto=null;\nasync function findOut(){\n  if(!lastPhoto)return;\n  $('outPanel').hidden=false;$('outTitle').textContent='Looking for things left out…';$('out').innerHTML='';\n  try{\n    var r=await act({method:'POST',path:'/v1/images/find',body:{data_base64:lastPhoto,mode:'cloud',max_items:20,\n      query:'each item left out to wash or put away: dishes, cups, cutlery in the sink or on the counter; pans or pots on the stove; food, packaging or trash. Not mugs on the wall rail, appliances, sponge, soap, sink or dish rack.'}});\n    var items=(r&&r.items)||[];drawBoxes(items);\n    var n=items.length;$('outTitle').textContent=n?('Left out · '+n):'Left out';\n    $('out').className='out'+(n?'':' none');\n    $('out').innerHTML=n?items.map(function(i){return '<span>'+esc(i.label)+'</span>'}).join(''):'<span>Nothing left out ✓</span>';\n  }catch(e){$('outTitle').textContent='Left out';$('out').innerHTML='<span>Couldn’t check: '+esc(e.message)+'</span>'}\n}\nfunction drawBoxes(items){\n  var img=$('img'),box=$('boxes'),W=img.naturalWidth,H=img.naturalHeight,cw=box.clientWidth,ch=box.clientHeight;\n  if(!W||!H||!cw){box.innerHTML='';return}\n  var k=Math.max(cw/W,ch/H),dx=(cw-W*k)/2,dy=(ch-H*k)/2;\n  box.innerHTML=items.map(function(i){var b=i.box||{};var l=dx+b.x0*W*k,t=dy+b.y0*H*k,w=(b.x1-b.x0)*W*k,h=(b.y1-b.y0)*H*k;\n    return '<b style=\"left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px\"><span>'+esc(i.label)+'</span></b>'}).join('');\n}\nasync function togglePause(){\n  var b=$('pause');b.disabled=true;\n  try{var w=await act({method:'POST',path:watchPath('/pause'),body:{paused:!paused}});paused=!paused;$('pause').textContent=paused?'Resume checks':'Pause checks';await load()}catch(e){note(e.message)}\n  b.disabled=false;\n}\n$('refresh').addEventListener('click',function(){load();snap()});\n$('snap').addEventListener('click',snap);\n$('pause').addEventListener('click',togglePause);\nif(RECIPE.interval_s)$('foot').textContent='Checks the counter and sink every '+Math.round(RECIPE.interval_s/60)+' minutes. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.';\nload();snap();\n// Keep the rating current while the card is open (reads only; no photo, no AI call).\nsetInterval(function(){if(!document.hidden)load()},60000);\n</script>\n</body>\n</html>\n",
+   "sha256": "7c775d93d2a269162f72184c1f593e98e05d3216a3ecb073c2d6241c5a68c76f"
+  }
+ },
+ "budget": {
+  "day_usd": 1,
+  "month_usd": 10
+ }
+}

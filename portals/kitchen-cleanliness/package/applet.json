@@ -1,235 +1,74 @@
 {
  "format": "bridgit-template/1",
  "id": "kitchen-cleanliness",
- "version": "1.3.6",
+ "version": "2.0.0",
  "kind": "applet",
- "name": "Kitchen cleanliness monitor",
- "summary": "Checks the kitchen counter and sink from a mounted phone, nudges when it stays messy, and helps you see who was in the kitchen before it got messy.",
+ "name": "Kitchen Cleaning Monitor",
+ "summary": "Watches the kitchen with a Tapo camera and says what needs cleaning: counters, sink, stove and floor. It keeps a history of checks with pictures. It runs on a computer in the house; this applet is its screen and its notices on the phone.",
  "runtime": {
   "adapter": "bridgit.package.v1",
   "applet_key": "kitchen-cleanliness",
-  "status": "installable_package",
   "supports_dynamic_execution": false
  },
  "config_schema": {
   "type": "object",
-  "properties": {
-   "camera": {
-    "type": "string",
-    "enum": [
-     "rear",
-     "front"
-    ]
-   },
-   "interval_s": {
-    "type": "integer",
-    "minimum": 60,
-    "maximum": 3600
-   },
-   "max_paid_per_hour": {
-    "type": "integer",
-    "minimum": 1,
-    "maximum": 60
-   },
-   "cleanup_notices": {
-    "type": "boolean"
-   },
-   "bedtime_notices": {
-    "type": "boolean"
-   }
-  },
+  "additionalProperties": false,
   "required": [
-   "camera",
-   "interval_s",
-   "max_paid_per_hour",
-   "cleanup_notices",
-   "bedtime_notices"
+   "connection",
+   "check_every_s"
   ],
-  "additionalProperties": false
+  "properties": {
+   "connection": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64
+   },
+   "check_every_s": {
+    "type": "integer",
+    "minimum": 300,
+    "maximum": 3600
+   }
+  }
  },
  "defaults": {
-  "camera": "rear",
-  "interval_s": 600,
-  "max_paid_per_hour": 6,
-  "cleanup_notices": true,
-  "bedtime_notices": true
+  "connection": "kitchen-cleaning-monitor",
+  "check_every_s": 600
  },
- "observation_schema": {
-  "type": "object",
-  "properties": {},
-  "required": [],
-  "additionalProperties": false
- },
- "metrics": [],
  "processing": {
-  "watches": [
-   {
-    "id": "main",
-    "request": {
-     "label": "Kitchen cleanliness",
-     "data": [
-      "camera"
-     ],
-     "camera": {
-      "$input": "camera"
-     },
-     "questions": {
-      "visible": {
-       "type": "noul",
-       "instructions": "Is a kitchen counter, sink or stove top clearly visible in this photo, with the lights on and the camera not blocked?"
-      },
-      "state": {
-       "type": "choice",
-       "instructions": "Rate how tidy the visible kitchen surfaces are. Judge only counters, sink and stove top. Ignore people, appliances that live on the counter, and lighting.",
-       "criteria": {
-        "clean": "Surfaces clear or neatly arranged; sink empty or nearly empty; no visible spills or food left out.",
-        "messy": "A few items out of place: some dishes in the sink, a cutting board or a couple of items left on the counter.",
-        "dirty": "Clearly needs cleaning: piles of dishes, food or packaging left out, visible spills or crumbs on the surfaces.",
-        "unclear": "The surfaces can't be judged: too dark, blurry, blocked, or no kitchen in view."
-       }
-      }
-     },
-     "model": "clef",
-     "interval_s": {
-      "$input": "interval_s"
-     },
-     "window": 1,
-     "min_readings": 1,
-     "expires_in_s": 604800,
-     "repeat": true,
-     "local": {
-      "change_check": true,
-      "sensitivity": "normal",
-      "learn_noise": true,
-      "max_reuse_s": 3600
-     },
-     "max_paid_per_hour": {
-      "$input": "max_paid_per_hour"
-     },
-     "tally": {
-      "track": "state",
-      "labels": [
-       "clean",
-       "messy",
-       "dirty"
-      ],
-      "min_confidence": 0.2,
-      "gap_s": 1800,
-      "keep_days": 30,
-      "seen": {
-       "answer": "visible",
-       "min": 0.6
-      }
-     },
-     "rules": [
-      {
-       "id": "dirty-twice",
-       "when": {
-        "at_least": 2,
-        "of": "dirty",
-        "within_s": 3600
-       },
-       "cooldown_s": 10800,
-       "do": {
-        "flow": {
-         "$flow": "cleanup"
-        }
-       }
-      },
-      {
-       "id": "not-clean-by-night",
-       "when": {
-        "fewer_than": 1,
-        "of": "clean",
-        "by": "22:00"
-       },
-       "do": {
-        "flow": {
-         "$flow": "bedtime"
-        }
-       }
-      }
-     ]
-    }
-   },
-   {
-    "id": "people",
-    "request": {
-     "label": "Kitchen people spotting",
-     "data": [
-      "camera"
-     ],
-     "camera": {
-      "$input": "camera"
-     },
-     "model": "none",
-     "interval_s": 30,
-     "repeat": true,
-     "expires_in_s": 86400,
-     "local": {
-      "change_check": true,
-      "sensitivity": "normal",
-      "learn_noise": true,
-      "max_reuse_s": 3600
-     },
-     "people": {
-      "burst": 3,
-      "burst_gap_ms": 800,
-      "battery_floor": 50,
-      "max_bursts_per_hour": 20,
-      "min_face_share": 0.01
-     }
-    }
-   }
-  ],
   "flows": [
    {
-    "id": "cleanup",
-    "name": "Kitchen needs a clean-up",
+    "id": "news",
+    "name": "Show kitchen notices",
     "trigger": {
-     "type": "called"
-    },
-    "steps": [
-     {
-      "type": "notice",
-      "only_if": {
-       "trigger": "at",
-       "exists": {
-        "$input": "cleanup_notices"
-       }
-      },
-      "title": "Kitchen needs a clean-up",
-      "text": [
-       "The kitchen has looked dirty for a while. ",
-       {
-        "$trigger": "message"
-       }
-      ]
+     "type": "interval",
+     "seconds": {
+      "$input": "check_every_s"
      }
-    ]
-   },
-   {
-    "id": "bedtime",
-    "name": "Kitchen not clean yet today",
-    "trigger": {
-     "type": "called"
     },
     "steps": [
      {
-      "type": "notice",
-      "only_if": {
-       "trigger": "at",
-       "exists": {
-        "$input": "bedtime_notices"
-       }
+      "id": "ask",
+      "type": "send",
+      "to": {
+       "$input": "connection"
       },
-      "title": "Kitchen not clean yet today",
-      "text": [
-       "No clean kitchen seen today. A quick tidy before bed? ",
-       {
-        "$trigger": "message"
-       }
-      ]
+      "data": {
+       "op": "news"
+      },
+      "wait_reply": true
+     },
+     {
+      "type": "notice",
+      "title": {
+       "$step": "ask.reply.result.title"
+      },
+      "text": {
+       "$step": "ask.reply.result.text"
+      },
+      "only_if": {
+       "step": "ask.reply.result.has_news",
+       "is": true
+      }
      }
     ]
    }
@@ -237,17 +76,14 @@
  },
  "permissions": {
   "required": [
-   "camera",
+   "connections",
+   "connections.send",
    "interactions",
-   "watches",
-   "find_crop",
-   "people_seen",
    "workflows"
   ],
   "optional": [],
   "remote": [
-   "A paid cleanliness check sends a kitchen photo to a cloud AI model (Clef) for a rating. Opening the card can send a photo to a cloud AI model (Gemini 3.1 Flash-Lite via OpenRouter) to locate items.",
-   "When the private web portal is enabled, it receives face photos, face fingerprints and sighting times. The portal retains them for 30 days."
+   "The phone asks the monitor in your house for its status, small pictures and new notices, through the connection you choose. The house sends a kitchen picture to the vision service you set up there when the picture changed or the last answer is old, at most the hourly limit. That picture can show people. That use is billed to the vision service’s own account, not to this applet."
   ],
   "automatic_grants": false
  },
@@ -258,105 +94,87 @@
    "paused",
    "removed"
   ],
-  "start": "The owner approves the package once on the phone; the phone creates every part.",
-  "stop": "Pause stops every part and keeps counts; Remove deletes every part and its permissions.",
-  "delete": "Remove deletes everything the applet created on the phone."
+  "start": "The owner installs the house service, adds a connection to it on the phone, picks that connection and approves the package.",
+  "stop": "Pause stops the phone’s checks and notices. The house service goes on checking the kitchen.",
+  "delete": "Remove deletes the card and the check from the phone. The history stays in the house until the house service is removed."
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
   "from": "1.3.5",
   "rules": [
-   "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
+   "Version 1 used the phone’s own camera. Version 2 uses a Tapo camera and a computer in the house, so the owner reviews the change. Approving it removes the two phone watches and their counts.",
+   "People spotting and its web portal belong to version 1 and are not part of version 2.",
+   "The house service and the package share a version; a newer service still answers an older card."
   ],
-  "rollback": "Install the earlier revision as an update."
+  "rollback": "Install editions/1.3.5/applet.json as an update to use the phone’s camera again. The counts removed by the change to version 2 don’t come back."
  },
  "ui": {
+  "inputs": {
+   "connection": {
+    "label": "Connection to the house monitor",
+    "help": "The id of the connection you made for it on this phone (type “Any JSON webhook”). GET /v1/connections lists the ids."
+   },
+   "check_every_s": {
+    "label": "Seconds between checks for notices",
+    "help": "300 to 3600. The phone allows 60 requests an hour, shared with the card."
+   }
+  },
+  "card": {
+   "title": "Kitchen",
+   "asset": "card.html",
+   "data": {
+    "connection": {
+     "$input": "connection"
+    }
+   }
+  },
   "practices": {
    "contract": "bridgit-practices/1",
    "catalog": "1.0.0",
    "review": {
     "decision": "no-new-practice",
-    "reason": "The custom card now shows the saved settings. Watches, permissions and data policy are unchanged, so the existing disclosure, data, budget and upgrade practices cover this change.",
+    "reason": "The checks and questions of version 1, moved to a house service with a Tapo camera. It uses the shipped connection with a reply, a named flow and one card; agents read and set everything through the same checks as the card. The card takes no photo, plays no sound and generates nothing, so the capture and presentation practices were reviewed and have nothing to act on.",
     "practice_ids": [
      "GOV-001",
-     "GOV-002",
-     "UI-001",
+     "STATE-001",
+     "STATE-003",
+     "DATA-001",
+     "DATA-002",
      "DATA-003",
+     "API-001",
+     "API-002",
+     "UI-001",
+     "UI-002",
      "UPGRADE-001",
+     "A11Y-001",
+     "A11Y-002",
+     "LAYOUT-001",
+     "PERF-001",
+     "one-primary-action",
+     "recover-save-failures",
      "visible-review",
      "capture-when-ready",
      "frame-guidance",
      "choose-before-work",
      "prepare-before-presenting",
      "stop-on-close",
-     "one-primary-action",
-     "UI-002",
      "UI-003",
-     "A11Y-002",
-     "LAYOUT-001",
      "UPGRADE-003"
     ]
    },
    "exceptions": [
     {
-     "id": "kitchen-custom-card-1-3-6",
+     "id": "kitchen-cleaning-monitor-custom-card-2-0-0",
      "practice": "UI-001",
      "target": "/assets/card.html",
-     "reason": "The custom card draws the photo with marked items and the week chart, which managed pieces do not support.",
-     "alternative": "Migrate the kitchen card to managed controls in a separately reviewed UI change.",
+     "reason": "The card shows pictures, history and settings that live on a computer in the house. Managed components read only the phone’s own tables and watches.",
+     "alternative": "Move to managed components when they can read a connection’s reply.",
      "acceptance": [
-      "The Settings panel shows the values the card was opened with and leaves out a setting the package does not have."
+      "The card and the house page are built from the same source and pass the same browser test."
      ],
-     "review_on": "next card change"
+     "review_on": "next change to the custom card"
     }
    ]
-  },
-  "inputs": {
-   "camera": {
-    "label": "Camera",
-    "help": "The phone camera that faces the counter and sink."
-   },
-   "interval_s": {
-    "label": "Seconds between photos",
-    "help": "60 to 3600. Unchanged pictures cost nothing."
-   },
-   "max_paid_per_hour": {
-    "label": "Paid photo checks an hour, at most",
-    "help": "Unchanged pictures reuse the last answer for free."
-   },
-   "cleanup_notices": {
-    "label": "Clean-up notices"
-   },
-   "bedtime_notices": {
-    "label": "Bedtime notices"
-   }
-  },
-  "card": {
-   "asset": "card.html",
-   "title": "Kitchen cleanliness monitor",
-   "data": {
-    "resource_id": {
-     "$watch": "main"
-    },
-    "camera": {
-     "$input": "camera"
-    },
-    "interval_s": {
-     "$input": "interval_s"
-    },
-    "people_watch": {
-     "$watch": "people"
-    },
-    "max_paid_per_hour": {
-     "$input": "max_paid_per_hour"
-    },
-    "cleanup_notices": {
-     "$input": "cleanup_notices"
-    },
-    "bedtime_notices": {
-     "$input": "bedtime_notices"
-    }
-   }
   }
  },
  "data_policy": {
@@ -372,39 +190,21 @@
    "device_id",
    "applet_instance_id"
   ],
+  "enable": "Owner approval on the phone enables the card and the notices. The vision service and notifications are switched on separately in Setup.",
+  "disable": "Pause or Remove on the phone stops its requests. Removing its access key on the monitor shuts it out at once.",
   "sharing": {
-   "role": "none",
-   "people": "Only you see the People page. You decide who gets emails; a person gets an introduction first, can stop emails or delete their photos from any email without an account, and is emailed at most once a day."
+   "role": "none"
   },
   "retention": {
-   "local": "Counts stay on the phone until the applet is removed. Kitchen photos are dropped on the phone unless the kitchen looked dirty twice in an hour; that photo is kept at most 3 days; face photos wait in memory (at most 6 hours) until they reach your portal.",
-   "server": "While your web portal for this applet is on: face photos, the times each person was seen and their face fingerprints (numbers made on the phone) are kept in your private storage for 30 days, then deleted. Delete a person on the portal to remove all of theirs at once."
+   "local": "The phone keeps no checks or pictures, only the notices it showed. The house keeps verdicts for 30 days and pictures for 14 days unless changed in Setup. A picture that may show a person is never kept."
   },
-  "enable": "Owner approval on the phone.",
-  "disable": "Pause or Remove on the phone.",
-  "execution": "Runs on the phone with no agent. The watch's photos go to Clef for the rating; when the card is open, its photo goes through Bridgit to Gemini 3.1 Flash-Lite (via OpenRouter) to box what's left out. A second watch compares a small photo every 30 seconds on the phone for free; when the picture changes it takes up to 3 photos, finds faces on the phone, and sends face photos to your private portal. No cloud model looks at faces. People spotting runs only while the phone is charging or above 50% battery."
- },
- "privacy": {
-  "camera": {
-   "purpose": "Show which check made the kitchen look dirty, so you can trust the clean-up nudge.",
-   "keep_when": [
-    {
-     "rule": "dirty-twice"
-    }
-   ],
-   "retention_days": 3,
-   "never_kept": "Kitchen photos are dropped on the phone after the Clef check unless the kitchen looked dirty twice in an hour. Face photos stay in memory until they reach your portal."
-  }
+  "execution": "Pictures, checks, history and settings stay on a computer in the house, except the pictures the vision service rates. The phone runs the card and one check for notices."
  },
  "assets": {
   "card.html": {
    "media_type": "text/html",
-   "text": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Kitchen</title>\n<style>\n:root{--ink:#1f2a24;--paper:#f6f3ec;--card:#fff;--line:#e4ded2;--muted:#6b7068;--clean:#2f8f5b;--clean-bg:#e3f3e9;--messy:#c98a12;--messy-bg:#fbf0d6;--dirty:#c2412d;--dirty-bg:#fbe3de;--none:#8a8f88;--none-bg:#ecebe6}\n*{box-sizing:border-box}[hidden]{display:none!important}\nbody{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}\nmain{max-width:440px;margin:auto;padding:14px 14px 22px}\n.photo{position:relative;border-radius:18px;overflow:hidden;background:#d9d5cb;aspect-ratio:4/5;box-shadow:0 6px 20px #1f2a2418}\n.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}\n.photo .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:24px}\n.photo .shot{position:absolute;left:10px;bottom:10px;background:#000a;color:#fff;font-size:12px;padding:4px 9px;border-radius:99px}\n.photo .snap{position:absolute;right:10px;bottom:10px;border:0;border-radius:99px;background:#fffe;color:var(--ink);font:600 13px system-ui;padding:8px 13px;min-height:0;box-shadow:0 2px 8px #0003}\n.boxes{position:absolute;inset:0;pointer-events:none}\n.boxes b{position:absolute;border:2.5px solid #ffcf3f;border-radius:7px;box-shadow:0 0 0 1px #0006}\n.boxes b span{position:absolute;left:-2px;top:-21px;background:#ffcf3f;color:#1f2a24;font:700 11px system-ui;padding:2px 6px;border-radius:5px;white-space:nowrap}\n.out{display:flex;flex-wrap:wrap;gap:7px}.out span{background:var(--messy-bg);color:#7a5208;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600}\n.out.none span{background:var(--clean-bg);color:var(--clean)}\n.status{display:flex;align-items:center;gap:14px;margin:16px 2px 4px}\n.badge{flex:none;width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--none-bg)}\n.status h1{margin:0;font:700 26px/1.1 system-ui}\n.status p{margin:3px 0 0;color:var(--muted);font-size:13px}\nbody[data-tone=clean] .badge{background:var(--clean-bg)}body[data-tone=clean] h1{color:var(--clean)}\nbody[data-tone=messy] .badge{background:var(--messy-bg)}body[data-tone=messy] h1{color:var(--messy)}\nbody[data-tone=dirty] .badge{background:var(--dirty-bg)}body[data-tone=dirty] h1{color:var(--dirty)}\n.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-top:14px}\n.panel h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}\n.odds{display:grid;gap:7px}\n.odd{display:grid;grid-template-columns:58px 1fr 40px;align-items:center;gap:8px;font-size:13px}\n.odd .bar{height:10px;border-radius:99px;background:var(--none-bg);overflow:hidden}.odd .bar i{display:block;height:100%;border-radius:99px}\n.odd b{text-align:right;font-weight:600}\n.split{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--none-bg)}\n.split i{display:block;height:100%}\n.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:13px;color:var(--muted)}\n.legend span:before{content:\"\";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--c)}\n.legend b{color:var(--ink)}\n.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-items:end;height:92px}\n.day{display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}\n.col{flex:1;width:100%;max-width:26px;border-radius:7px;overflow:hidden;display:flex;flex-direction:column-reverse;background:var(--none-bg)}\n.col i{display:block}\n.day small{font-size:11px;color:var(--muted)}\n.day.today small{color:var(--ink);font-weight:700}\n.c-clean{background:var(--clean)}.c-messy{background:var(--messy)}.c-dirty{background:var(--dirty)}\n.row{display:flex;gap:9px;margin-top:14px}\nbutton{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 14px system-ui;padding:12px 8px;min-height:46px;cursor:pointer}\nbutton:disabled{opacity:.5;cursor:default}\nbutton:focus-visible{outline:3px solid var(--messy);outline-offset:2px}\n.msg{margin:10px 2px 0;font-size:13px;color:var(--dirty)}\np.people{margin:12px 2px 0;font-size:13px;color:var(--muted)}\n.set{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:14px}.set dt{color:var(--muted)}.set dd{margin:0;text-align:right;font-weight:600}\nfooter{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}\n</style></head>\n<body data-tone=\"none\">\n<main>\n  <div class=\"photo\">\n    <img id=\"img\" alt=\"Latest photo of the kitchen\" hidden>\n    <div class=\"empty\" id=\"empty\">Getting a fresh photo…</div>\n    <div class=\"boxes\" id=\"boxes\"></div>\n    <span class=\"shot\" id=\"shot\" hidden></span>\n    <button class=\"snap\" id=\"snap\" type=\"button\">↻ New photo</button>\n  </div>\n\n  <div class=\"status\">\n    <div class=\"badge\" id=\"badge\" aria-hidden=\"true\">…</div>\n    <div><h1 id=\"label\">Checking…</h1><p id=\"sub\">Reading the latest check</p></div>\n  </div>\n\n  <section class=\"panel\" id=\"outPanel\" hidden>\n    <h2 id=\"outTitle\">Left out</h2>\n    <div class=\"out\" id=\"out\"></div>\n  </section>\n\n  <section class=\"panel\" id=\"oddsPanel\" hidden>\n    <h2>Last check</h2>\n    <div class=\"odds\" id=\"odds\"></div>\n  </section>\n\n  <section class=\"panel\">\n    <h2>Today</h2>\n    <div class=\"split\" id=\"split\"></div>\n    <div class=\"legend\" id=\"legend\"></div>\n  </section>\n\n  <section class=\"panel\">\n    <h2>Last 7 days</h2>\n    <div class=\"week\" id=\"week\"></div>\n  </section>\n\n  <section class=\"panel\" id=\"setPanel\" hidden>\n    <h2>Settings</h2>\n    <dl class=\"set\" id=\"set\"></dl>\n  </section>\n\n  <p class=\"people\" id=\"people\" hidden></p>\n  <div class=\"row\">\n    <button id=\"refresh\" type=\"button\">Refresh</button>\n    <button id=\"pause\" type=\"button\">Pause checks</button>\n  </div>\n  <p class=\"msg\" id=\"msg\" hidden></p>\n  <footer id=\"foot\">Checks the counter and sink every 10 minutes. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.</footer>\n</main>\n<script>\nvar RECIPE = /*RECIPE*/{}/*END RECIPE*/;\nvar bridge = window.Bridgit || window.Bridget;\nvar LABELS = ['clean','messy','dirty'];\nvar WORDS = {clean:'Clean',messy:'A bit messy',dirty:'Needs a clean',unclear:'Can’t see clearly'};\nvar ICONS = {clean:'✨',messy:'🍽️',dirty:'🧽',unclear:'🌙'};\nvar paused = false, busy = false;\nfunction $(id){return document.getElementById(id)}\nfunction esc(v){return String(v==null?'':v).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}\nfunction clock(v){var n=typeof v==='number'?v:Date.parse(v);return isFinite(n)?new Date(n).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}\nfunction ago(v){var n=typeof v==='number'?v:Date.parse(v);if(!isFinite(n))return '';var m=Math.round((Date.now()-n)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}\nasync function act(req){\n  if(!bridge||typeof bridge.act!=='function')throw Error('Open this card in Bridgit.');\n  var r=await bridge.act(req);\n  if(!r||!r.ok)throw Error((r&&r.body&&r.body.message)||(r&&r.error)||'The phone didn’t answer.');\n  return r.body;\n}\nfunction note(text){$('msg').hidden=!text;$('msg').textContent=text||''}\nfunction watchPath(s){if(!RECIPE.resource_id)throw Error('The kitchen watch isn’t running yet.');return '/v1/watches/'+encodeURIComponent(RECIPE.resource_id)+(s||'')}\n\nfunction showStatus(w){\n  var c=w&&w.last_check, a=c&&c.answers, st=a&&a.state, vis=a&&a.visible;\n  paused=!!(w&&w.user_paused); $('pause').textContent=paused?'Resume checks':'Pause checks';\n  if(!st){document.body.dataset.tone='none';$('badge').textContent='⏳';$('label').textContent=paused?'Paused':'No check yet';$('sub').textContent=paused?'Checks are paused':'The first check runs within '+within(RECIPE.interval_s||600);$('oddsPanel').hidden=true;return}\n  var hidden=vis&&typeof vis.noul==='number'&&vis.noul<0.6;\n  var key=hidden?'unclear':st.choice;\n  document.body.dataset.tone=LABELS.indexOf(key)>=0?key:'none';\n  $('badge').textContent=ICONS[key]||'•';\n  $('label').textContent=WORDS[key]||key;\n  $('sub').textContent=(paused?'Paused · ':'')+'Checked '+ago(c.at)+(c.at?' ('+clock(c.at)+')':'');\n  var p=st.probabilities||{};\n  $('odds').innerHTML=LABELS.map(function(l){var v=Math.round((p[l]||0)*100);return '<div class=\"odd\"><span>'+esc(WORDS[l].replace('Needs a clean','Dirty').replace('A bit messy','Messy'))+'</span><span class=\"bar\"><i class=\"c-'+l+'\" style=\"width:'+v+'%\"></i></span><b>'+v+'%</b></div>'}).join('');\n  $('oddsPanel').hidden=false;\n}\n// How long a whole number of seconds is, exactly: 600 is \"10 minutes\", 90 is \"90 seconds\".\nfunction span(s){return s%3600===0?(s===3600?'hour':s/3600+' hours'):s%60===0?(s===60?'minute':s/60+' minutes'):s+' seconds'}\nfunction within(s){return s===3600?'an hour':s===60?'a minute':span(s)}\n// The saved settings this card was opened with. A setting the package doesn't have is left out, never guessed.\nfunction settingRows(r){\n  var on=function(v){return v?'On':'Off'};\n  return [['Camera',{rear:'Rear',front:'Front'}[r.camera]||r.camera],['Photo check',r.interval_s&&'Every '+span(r.interval_s)],\n    ['Paid checks',r.max_paid_per_hour&&'At most '+r.max_paid_per_hour+' an hour'],\n    ['Clean-up notices',typeof r.cleanup_notices==='boolean'&&on(r.cleanup_notices)],['Bedtime notices',typeof r.bedtime_notices==='boolean'&&on(r.bedtime_notices)]\n  ].filter(function(x){return x[1]});\n}\nfunction showSettings(){\n  var rows=settingRows(RECIPE);$('setPanel').hidden=!rows.length;\n  $('set').innerHTML=rows.map(function(x){return '<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('');\n}\nfunction counts(day){var out={},labels=(day&&day.labels)||{};LABELS.forEach(function(l){out[l]=(labels[l]&&labels[l].readings)||0});return out}\nfunction showTally(t){\n  var today=counts(t&&t.today), total=LABELS.reduce(function(s,l){return s+today[l]},0);\n  $('split').innerHTML=total?LABELS.map(function(l){return today[l]?'<i class=\"c-'+l+'\" style=\"width:'+(today[l]/total*100)+'%\"></i>':''}).join(''):'';\n  $('legend').innerHTML=LABELS.map(function(l){return '<span style=\"--c:var(--'+l+')\">'+esc(l.charAt(0).toUpperCase()+l.slice(1))+' <b>'+today[l]+'</b></span>'}).join('')+(total?'':'<span style=\"--c:var(--none)\">No counted checks yet</span>');\n  var days=(t&&t.days)||[], byDate={};days.forEach(function(d){byDate[d.date]=d});\n  var cols=[],max=1,now=new Date();\n  for(var i=6;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var c=counts(byDate[iso]);var s=c.clean+c.messy+c.dirty;max=Math.max(max,s);cols.push({d:d,c:c,s:s,today:i===0})}\n  $('week').innerHTML=cols.map(function(x){var h=x.s/max*100;return '<div class=\"day'+(x.today?' today':'')+'\"><div class=\"col\" title=\"'+x.s+' checks\">'+(x.s?LABELS.map(function(l){return x.c[l]?'<i class=\"c-'+l+'\" style=\"height:'+(x.c[l]/max*100)+'%\"></i>':''}).join(''):'')+'</div><small>'+esc(x.d.toLocaleDateString([], {weekday:'narrow'}))+'</small></div>'}).join('');\n}\nfunction showPeople(w){\n  var p=w&&w.people,el=$('people');if(!p){el.hidden=true;return}\n  var t;\n  if(p.state==='battery_low')t='People spotting: paused, battery below '+(p.battery_floor||50)+'% and not charging. Plug the phone in to turn it back on.';\n  else if(p.state==='cap_reached')t='People spotting: resting until next hour (hourly limit reached).';\n  else if(p.state==='off')t='People spotting: off.';\n  else t='People spotting: on'+(p.faces_today?' · '+p.faces_today+' face photo'+(p.faces_today===1?'':'s')+' today':'')+(p.last_burst_at?' · last '+ago(p.last_burst_at):'')+'. Name people on your web portal.';\n  el.textContent=t;el.hidden=false;\n}\nasync function load(){\n  if(busy)return;busy=true;$('refresh').disabled=true;note('');\n  try{var w=await act({method:'GET',path:watchPath()});showStatus(w)}catch(e){note(e.message)}\n  try{showTally(await act({method:'GET',path:watchPath('/tally')}))}catch(e){showTally(null)}\n  if(RECIPE.people_watch)try{showPeople(await act({method:'GET',path:'/v1/watches/'+encodeURIComponent(RECIPE.people_watch)}))}catch(e){showPeople(null)}\n  busy=false;$('refresh').disabled=false;\n}\nasync function snap(){\n  var b=$('snap');b.disabled=true;b.textContent='Taking…';\n  try{\n    // Cards get replies up to 64 KB, so ask for a small photo; retry smaller if a busy scene doesn't fit.\n    var r=null,tries=[[800,60],[640,50],[480,45]];\n    for(var i=0;i<tries.length&&!(r&&r.data_base64);i++)r=await act({method:'POST',path:'/v1/camera/snapshot',body:{camera:RECIPE.camera||'rear',max_edge_px:tries[i][0],quality:tries[i][1]}});\n    if(!r||!r.data_base64)throw Error('the photo was too large to show.');\n    var img=$('img');img.style.opacity=.3;img.onload=function(){img.style.opacity=1};\n    $('boxes').innerHTML='';lastPhoto=r.data_base64;img.onload=function(){img.style.opacity=1;findOut()};\n    img.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.data_base64;img.hidden=false;$('empty').hidden=true;\n    $('shot').textContent='Photo '+clock(r.captured_at||Date.now());$('shot').hidden=false;\n  }catch(e){$('empty').textContent='Couldn’t get a photo: '+e.message;$('empty').hidden=false}\n  b.disabled=false;b.textContent='↻ New photo';\n}\nvar lastPhoto=null;\nasync function findOut(){\n  if(!lastPhoto)return;\n  $('outPanel').hidden=false;$('outTitle').textContent='Looking for things left out…';$('out').innerHTML='';\n  try{\n    var r=await act({method:'POST',path:'/v1/images/find',body:{data_base64:lastPhoto,mode:'cloud',max_items:20,\n      query:'each item left out to wash or put away: dishes, cups, cutlery in the sink or on the counter; pans or pots on the stove; food, packaging or trash. Not mugs on the wall rail, appliances, sponge, soap, sink or dish rack.'}});\n    var items=(r&&r.items)||[];drawBoxes(items);\n    var n=items.length;$('outTitle').textContent=n?('Left out · '+n):'Left out';\n    $('out').className='out'+(n?'':' none');\n    $('out').innerHTML=n?items.map(function(i){return '<span>'+esc(i.label)+'</span>'}).join(''):'<span>Nothing left out ✓</span>';\n  }catch(e){$('outTitle').textContent='Left out';$('out').innerHTML='<span>Couldn’t check: '+esc(e.message)+'</span>'}\n}\nfunction drawBoxes(items){\n  var img=$('img'),box=$('boxes'),W=img.naturalWidth,H=img.naturalHeight,cw=box.clientWidth,ch=box.clientHeight;\n  if(!W||!H||!cw){box.innerHTML='';return}\n  var k=Math.max(cw/W,ch/H),dx=(cw-W*k)/2,dy=(ch-H*k)/2;\n  box.innerHTML=items.map(function(i){var b=i.box||{};var l=dx+b.x0*W*k,t=dy+b.y0*H*k,w=(b.x1-b.x0)*W*k,h=(b.y1-b.y0)*H*k;\n    return '<b style=\"left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px\"><span>'+esc(i.label)+'</span></b>'}).join('');\n}\nasync function togglePause(){\n  var b=$('pause');b.disabled=true;\n  try{var w=await act({method:'POST',path:watchPath('/pause'),body:{paused:!paused}});paused=!paused;$('pause').textContent=paused?'Resume checks':'Pause checks';await load()}catch(e){note(e.message)}\n  b.disabled=false;\n}\n$('refresh').addEventListener('click',function(){load();snap()});\n$('snap').addEventListener('click',snap);\n$('pause').addEventListener('click',togglePause);\nif(RECIPE.interval_s)$('foot').textContent='Checks the counter and sink every '+span(RECIPE.interval_s)+'. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.';\nshowSettings();\nload();snap();\n// Keep the rating current while the card is open (reads only; no photo, no AI call).\nsetInterval(function(){if(!document.hidden)load()},60000);\n</script>\n</body>\n</html>\n",
-   "sha256": "8d420e9f9de50f42563d28567f7f621645ffce09d47a71264edbfebd0dec1520"
+   "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light dark\">\n<title>Kitchen Cleaning Monitor</title>\n<style>\n:root{--ink:#1f2a24;--soft:#5b635c;--paper:#f6f3ec;--card:#fff;--line:#e0d9cb;--fill:#ece7db;--accent:#24563f;--on-accent:#fff;--clean:#2f8f5b;--messy:#e0a21f;--dirty:#b23423;--none:#a9aca5;--clean-bg:#e1f1e7;--messy-bg:#fbeecd;--dirty-bg:#f9e0db;--none-bg:#ebe9e2}\n@media (prefers-color-scheme:dark){:root{--ink:#eef0ea;--soft:#a9b1a9;--paper:#141916;--card:#1d2420;--line:#323b35;--fill:#29312c;--accent:#8fd0ab;--on-accent:#10201a;--clean:#3a9d69;--messy:#cb9020;--dirty:#cc3f33;--none:#6f7871;--clean-bg:#1f3a2b;--messy-bg:#40331a;--dirty-bg:#46241d;--none-bg:#2b322d}}\n*{box-sizing:border-box}[hidden]{display:none!important}\nbody{margin:0 auto;max-width:720px;padding:12px 16px 32px;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}\nh1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}ul,ol{list-style:none}\nheader{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}\nh1{font-size:22px;letter-spacing:-.01em}h2{font-size:17px}h3{font-size:14px;color:var(--soft);font-weight:600}\nsmall,.soft{color:var(--soft);font-size:14px}\n.pill{font-size:13px;font-weight:600;padding:4px 11px;border-radius:99px;background:var(--none-bg)}.pill.ok{background:var(--clean-bg)}.pill.warn{background:var(--messy-bg)}.pill.bad{background:var(--dirty-bg)}\nnav{display:flex;gap:4px;margin:8px 0 14px;padding:4px;background:var(--fill);border-radius:13px}\nnav button{flex:1;border:0;background:none;color:var(--soft);min-height:44px;border-radius:10px}nav button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}\nmain section{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}[data-slot]:empty{display:none!important}\nbutton,select,input{font:inherit;color:inherit}\nbutton{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-weight:600;cursor:pointer}\nbutton.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}button.risk{color:var(--dirty)}button:disabled{opacity:.55;cursor:default}\n@media (prefers-color-scheme:dark){button.risk{color:#f0907f}}\n:focus-visible{outline:3px solid var(--messy);outline-offset:2px}\n.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}\n.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row.apart{justify-content:space-between}\n#message{padding:10px 14px;border-radius:11px;background:var(--dirty-bg);margin-bottom:12px}#message.ok{background:var(--clean-bg)}\n.view{position:relative;border-radius:16px;overflow:hidden;background:var(--fill);aspect-ratio:16/9;display:grid;place-items:center}\n.view img{width:100%;height:100%;object-fit:cover;display:block}.view .stamp{position:absolute;left:10px;bottom:10px;background:#000b;color:#fff;font-size:13px;padding:3px 10px;border-radius:99px}\n.view.bare{aspect-ratio:auto;min-height:210px;padding:24px;border:2px dashed var(--line);background:none}.view.bare>div{display:grid;gap:10px;justify-items:center;text-align:center;max-width:420px}.view svg{width:92px;color:var(--soft)}\n.verdict{display:grid;gap:2px}.verdict b{display:flex;align-items:center;gap:11px}.verdict b:before{content:'';flex:none;width:20px;height:20px;border-radius:6px;background:var(--c)}.verdict b{font-size:30px;line-height:1.15;letter-spacing:-.02em}\n.v-clean{--c:var(--clean);--b:var(--clean-bg)}.v-messy{--c:var(--messy);--b:var(--messy-bg)}.v-dirty{--c:var(--dirty);--b:var(--dirty-bg)}.v-none{--c:var(--none);--b:var(--none-bg)}\n.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}.areas li{background:var(--b);border-radius:12px;padding:10px 12px;display:grid}.areas b{font-size:15px}.areas span{font-size:14px}\n.chips{display:flex;flex-wrap:wrap;gap:6px}.chips li{background:var(--fill);border-radius:99px;padding:3px 11px;font-size:14px}\n.dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}\n.split{display:flex;gap:2px;height:14px}.split i{background:var(--c);min-width:3px}.split i:first-child{border-radius:4px 0 0 4px}.split i:last-child{border-radius:0 4px 4px 0}.split i:only-child{border-radius:4px}\n.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}\n.week{display:grid;grid-template-columns:repeat(7,1fr);height:128px;border-bottom:1px solid var(--line)}\n.week button{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:100%;cursor:default;border-radius:6px 6px 0 0}.week button:hover,.week button:focus-visible{background:var(--fill)}.week button:focus-visible{outline:2px solid var(--accent)}\n.week i{width:22px;background:var(--c)}.week i:first-child{border-radius:4px 4px 0 0}.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13px;color:var(--soft);margin-top:-8px}.days b{color:var(--ink)}\n.tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:2;background:var(--ink);color:var(--paper);font-size:13px;line-height:1.5;padding:7px 11px;border-radius:9px;white-space:nowrap;display:none}.week button:hover .tip,.week button:focus .tip{display:block}.week button:first-child .tip{left:0;transform:none}.week button:last-child .tip{left:auto;right:0;transform:none}\ntable{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}summary{cursor:pointer;min-height:32px;color:var(--soft);font-size:14px}\n.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}\n.checks{display:grid;gap:8px}.checks button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:8px 12px 8px 8px;min-height:60px;cursor:pointer}.checks button:focus-visible{outline:3px solid var(--messy);outline-offset:2px}\n.thumb{flex:none;width:96px;height:54px;border-radius:8px;background:var(--b);object-fit:cover;border-left:5px solid var(--c)}.thumb.tiny{width:10px;border:0;background:var(--c)}.checks div{display:grid;min-width:0}.checks time{margin-left:auto;text-align:right;white-space:nowrap}\ndialog{width:min(680px,calc(100% - 24px));border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:16px}dialog::backdrop{background:#000a}dialog>div{display:grid;gap:14px}\n.set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.set>span:first-child{display:grid;min-width:0;overflow-wrap:anywhere}.set select,.set input:not([type=checkbox]){max-width:56%}\ninput:not([type=checkbox]),select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:6px 11px;min-width:0}input[type=checkbox]{width:24px;height:24px;accent-color:var(--clean);flex:none}\n.field{display:grid;gap:4px;font-weight:600;font-size:15px}.field input{width:100%;font-weight:400}.field small{font-weight:400}.bad input{border-color:var(--dirty)}\n.set+.set{border-top:1px solid var(--line);padding-top:8px}.week-days{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.week-days label{display:grid;justify-items:center;font-size:13px;gap:2px}\n.steps{counter-reset:s;display:grid;gap:8px}.steps li{counter-increment:s;padding-left:30px;position:relative}.steps li:before{content:counter(s);position:absolute;left:0;top:1px;width:21px;height:21px;border-radius:50%;background:var(--fill);font-size:13px;font-weight:700;display:grid;place-items:center}\n.how li{border-top:1px solid var(--line);padding:9px 0 9px 0;display:grid;gap:1px}.how li:first-child{border:0}.how .row b{flex:1}\n@media (max-width:420px){.set select,.set input:not([type=checkbox]){max-width:58%}.verdict b{font-size:26px}}\n@media (prefers-reduced-motion:no-preference){nav button,button{transition:background .15s}}\n</style>\n</head>\n<body>\n<header><h1>Kitchen</h1><p id=\"state\" class=\"pill\"></p></header>\n<nav id=\"tabs\" role=\"tablist\" aria-label=\"Sections\" hidden>\n<button role=\"tab\" id=\"t-now\" aria-controls=\"now\" aria-selected=\"true\">Now</button><button role=\"tab\" id=\"t-history\" aria-controls=\"history\" aria-selected=\"false\" tabindex=\"-1\">History</button><button role=\"tab\" id=\"t-setup\" aria-controls=\"setup\" aria-selected=\"false\" tabindex=\"-1\">Setup</button>\n</nav>\n<p id=\"message\" role=\"status\" hidden></p>\n<main>\n<section id=\"lock\" hidden></section>\n<section id=\"now\" role=\"tabpanel\" aria-labelledby=\"t-now\" hidden></section>\n<section id=\"history\" role=\"tabpanel\" aria-labelledby=\"t-history\" hidden></section>\n<section id=\"setup\" role=\"tabpanel\" aria-labelledby=\"t-setup\" hidden></section>\n</main>\n<dialog id=\"detail\" aria-label=\"Check\"></dialog>\n<script>\n// Host adapter: the Bridgit card. A card has no network of its own; it reaches the monitor through a connection the\n// owner approved on the phone: POST /v1/connections/send with wait_reply. The phone allows 60 sends an hour to a\n// connection and replies up to 16 KiB, so the card refreshes slowly and asks for small pictures.\nconst Host = (() => {\n  const RECIPE = /*RECIPE*/{}/*END RECIPE*/;\n  const phone = window.Bridgit || window.Bridget;\n  async function call(op, args) {\n    if (!phone || typeof phone.act !== 'function') throw new Error('Open this card in Bridgit.');\n    const r = await phone.act({ method: 'POST', path: '/v1/connections/send', body: { to: RECIPE.connection, wait_reply: true, data: { op, ...(args ? { args: JSON.stringify(args) } : {}) } } });\n    if (!r || !r.ok) {\n      const code = r?.body?.error || r?.error;\n      throw Object.assign(new Error(code === 'rate_limited' ? 'The phone allows 60 requests an hour to the monitor. Try again in a few minutes.' : code === 'not_found' ? 'This phone has no connection to the monitor yet.' : r?.body?.message || 'The monitor didn’t answer. Check that the phone is on the house network or VPN.'), { code });\n    }\n    const a = r.body?.reply;\n    if (!a) throw new Error('The connection answered, but not as a Kitchen Cleaning Monitor. Check its address.');\n    if (!a.ok) throw Object.assign(new Error(a.message || 'The monitor refused that.'), { code: a.error, field: a.field });\n    return a.result;\n  }\n  return {\n    kind: 'bridgit', web: false, refresh: 180000, page: 15, ready: () => true, call,\n    async picture(op, id) { const r = await call(op, id ? { id } : undefined); return { src: 'data:image/jpeg;base64,' + r.jpeg_base64, at: r.at }; },\n    done() {}\n  };\n})();\n// The portal, the same on the house page and on the phone card. Host is the only part that differs.\nconst $ = id => document.getElementById(id);\nconst esc = v => String(v ?? '').replace(/[&<>\"']/g, c => `&#${c.charCodeAt(0)};`);\nconst VERDICT = { clean: 'Clean', messy: 'A bit messy', dirty: 'Needs cleaning', busy: 'In use', unclear: 'Couldn’t tell' };\nconst AREA = { counters: 'Counters', sink: 'Sink', stove: 'Stove', floor: 'Floor' };\nconst AREA_STATE = { clean: 'Clean', messy: 'A bit messy', dirty: 'Needs cleaning', not_in_view: 'Not in view', unsure: 'Not sure' };\nconst ITEM = { dishes: 'Used dishes', food: 'Food left out', pans: 'Used pans', rubbish: 'Rubbish' };\nconst DAYS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };\nconst JUDGED = ['clean', 'messy', 'dirty'], tone = v => 'v-' + (JUDGED.includes(v) ? v : 'none');\nconst time = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });\nconst ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };\nconst span = c => time(c.at) === time(c.until) ? time(c.at) : `${time(c.at)} – ${time(c.until)}`;\nconst dayName = d => { const now = new Date(), key = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`, y = new Date(now); y.setDate(now.getDate() - 1); return d === key(now) ? 'Today' : d === key(y) ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); };\nconst KITCHEN = '<svg viewBox=\"0 0 92 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 32h86v25H3zM3 39h86M31 39v18M61 39v18M38 32V22a5 5 0 0 1 10 0v2M66 32l2-9h16l2 9M3 3h24v14H3zM65 3h24v11H65z\"/></svg>';\n\nlet S = null, C = null, W = null, tab = 'now', live = null, liveBusy = false, hist = { items: [], next: null, filter: '' }, found = null, timer;\nconst put = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };\nconst slot = (name, html) => { const el = document.querySelector(`[data-slot=${name}]`); if (el) put(el, html); };\nfunction say(text, ok = false) { const m = $('message'); m.hidden = !text; m.textContent = text || ''; m.className = ok ? 'ok' : ''; clearTimeout(say.t); if (ok) say.t = setTimeout(() => say(''), 4000); }\nconst canEdit = () => C?.access !== 'view';\n\n// ---- Now ----\nconst STATE = { waiting_for_camera: ['Waiting for the camera', 'warn'], waiting_for_vision: ['Vision service not set up', 'warn'], nothing_chosen: ['Nothing chosen to check', 'warn'], paused: ['Paused', ''], problem: ['Needs attention', 'bad'], outside_hours: ['Outside hours', ''], watching: ['Watching', 'ok'] };\nfunction camera() {\n  const c = S.camera, bare = x => `<div class=\"view bare\"><div>${x}</div></div>`;\n  if (c.state === 'not_added') {\n    const hit = c.nearby[0], where = Host.web ? '' : `<p class=\"soft\">Add it on the monitor’s own page${S.page_url ? `: ${esc(S.page_url)}` : ''}, where its password stays in the house.</p>`;\n    return bare(`${KITCHEN}<h2>${hit ? `Found a Tapo ${esc(hit.model ?? 'camera')}` : 'No camera yet'}</h2><p class=\"soft\">${hit ? `At ${esc(hit.host)}. Add it to start watching.` : c.search_problem ? `Everything else is running. The network can’t be searched: ${esc(c.search_problem)}. Add the camera by its address.` : c.searching ? 'Everything else is running. The monitor looks for a Tapo camera on the network every few minutes.' : 'Everything else is running.'}</p>${where}${Host.web && canEdit() ? `<button class=\"main\" data-do=\"open-camera\">${hit ? 'Add this camera' : 'Add the camera'}</button>` : ''}`);\n  }\n  if (c.state === 'off') return bare(`${KITCHEN}<h2>${esc(c.name)} is switched off</h2>${canEdit() ? '<button data-do=\"camera-on\">Switch on</button>' : ''}`);\n  if (c.state === 'offline') return bare(`${KITCHEN}<h2>${esc(c.name)} isn’t answering</h2><p>${esc(c.problem)}</p><p class=\"soft\">Since ${time(c.since)}. Tried again every minute.</p>${c.moved_to && canEdit() ? `<button class=\"main\" data-do=\"moved\" data-host=\"${esc(c.moved_to)}\">It’s now at ${esc(c.moved_to)}. Use that</button>` : ''}`);\n  return live ? `<div class=\"view\"><img src=\"${esc(live.src)}\" alt=\"The kitchen now\"><span class=\"stamp\">${esc(c.name)} · ${time(live.at)}</span></div>` : `<div class=\"view\"><p class=\"soft\">${c.state === 'connecting' ? 'Connecting to the camera…' : 'Getting the picture…'}</p></div>`;\n}\nfunction verdict() {\n  const k = S.kitchen, l = S.last_check;\n  if (!k) return `<div class=\"verdict v-none\"><b>No verdict yet</b><span class=\"soft\">${{ waiting_for_camera: 'The first check runs as soon as the camera is added.', waiting_for_vision: 'Pictures work. Rating them needs the vision service.', nothing_chosen: 'Choose what to check in Setup.', paused: 'Checks are paused.', outside_hours: 'The first check runs when the chosen hours start.' }[S.monitor.state] ?? (l ? `Last look ${ago(l.until)}: ${VERDICT[l.verdict].toLowerCase()}.` : 'The first check is on its way.')}</span></div>`;\n  const areas = Object.entries(k.areas).map(([a, v]) => `<li class=\"${tone(v.state)}\"><b>${AREA[a]}</b><span>${AREA_STATE[v.state]}</span></li>`).join('');\n  return `<div class=\"verdict ${tone(k.verdict)}\"><b>${VERDICT[k.verdict]}</b><span class=\"soft\">Checked ${ago(k.until)}${k.readings > 1 ? `, the same since ${time(k.at)}` : ''}</span></div><ul class=\"areas\">${areas}</ul>${k.items.length ? `<div class=\"row\"><h3>Left out</h3><ul class=\"chips\">${k.items.map(i => `<li>${ITEM[i]}</li>`).join('')}</ul></div>` : ''}${l ? `<p class=\"soft\">Last look ${ago(l.until)}: ${l.verdict === 'busy' ? 'someone was in the kitchen, so it wasn’t rated' : 'the kitchen couldn’t be judged from the picture'}.</p>` : ''}`;\n}\nfunction todos() { const l = S.todo.filter(t => t.id !== 'add_camera' && t.id !== 'camera_moved'); return l.length ? `<div class=\"card\"><h2>To finish or fix</h2><ul class=\"how\">${l.map(t => `<li>${esc(t.text)}</li>`).join('')}</ul></div>` : ''; }\nconst total = d => JUDGED.reduce((n, v) => n + d[v], 0);\nfunction numbers() {\n  const t = S.today, n = total(t), max = W ? Math.max(1, ...W.days.map(total)) : 1;\n  const legend = d => `<div class=\"legend\">${JUDGED.map(v => `<span class=\"${tone(v)}\"><i class=\"dot\"></i>${VERDICT[v]}${d ? ` <b>${d[v]}</b>` : ''}</span>`).join('')}</div>`;\n  const today = `<div class=\"card\"><h2>Today</h2>${n ? `<div class=\"split\" role=\"img\" aria-label=\"${JUDGED.map(v => `${VERDICT[v]} ${t[v]}`).join(', ')}\">${JUDGED.filter(v => t[v]).map(v => `<i class=\"${tone(v)}\" style=\"flex:${t[v]}\"></i>`).join('')}</div>${legend(t)}` : '<p class=\"soft\">No rated checks yet today.</p>'}</div>`;\n  if (!W || !W.days.some(total)) return today;\n  return today + `<div class=\"card\"><h2>Checks in the last 7 days</h2>${legend()}<div class=\"week\">${W.days.map(d => `<button type=\"button\" aria-label=\"${dayName(d.day)}: ${JUDGED.map(v => `${d[v]} ${VERDICT[v].toLowerCase()}`).join(', ')}\">${[...JUDGED].reverse().filter(v => d[v]).map(v => `<i class=\"${tone(v)}\" style=\"height:${Math.max(3, d[v] / max * 92)}%\"></i>`).join('')}<span class=\"tip\">${dayName(d.day)}<br>${JUDGED.map(v => `${VERDICT[v]}: ${d[v]}`).join('<br>')}</span></button>`).join('')}</div><div class=\"days\">${W.days.map((d, i) => { const w = new Date(d.day + 'T12:00:00').toLocaleDateString([], { weekday: 'short' }); return `<span>${i === 6 ? `<b>${w}</b>` : w}</span>`; }).join('')}</div>\n<details><summary>Show as a table</summary><table><tr><th>Day</th>${JUDGED.map(v => `<th>${VERDICT[v]}</th>`).join('')}</tr>${W.days.map(d => `<tr><td>${dayName(d.day)}</td>${JUDGED.map(v => `<td>${d[v]}</td>`).join('')}</tr>`).join('')}</table></details></div>`;\n}\nfunction drawNow() {\n  if (!S) return;\n  const [text, kind] = STATE[S.monitor.state] ?? ['', '']; $('state').textContent = text; $('state').className = 'pill ' + kind;\n  if (!$('now').firstChild) $('now').innerHTML = '<div data-slot=\"camera\"></div><div class=\"card\" data-slot=\"verdict\"></div><div class=\"row\" data-slot=\"actions\"></div><div data-slot=\"todo\"></div><div data-slot=\"numbers\" style=\"display:grid;gap:14px\"></div>';\n  slot('camera', camera()); slot('verdict', verdict());\n  slot('actions', canEdit() && S.camera.state !== 'not_added' ? `<button class=\"main\" data-do=\"check\">Check now</button><button data-do=\"pause\">${S.monitor.state === 'paused' ? 'Resume' : 'Pause'}</button>${S.monitor.next_check_at && S.monitor.state === 'watching' ? `<small>Next check ${Date.parse(S.monitor.next_check_at) - Date.now() < 60000 ? 'in a moment' : `at ${time(S.monitor.next_check_at)}`}</small>` : ''}` : '');\n  slot('todo', todos()); slot('numbers', numbers());\n}\nasync function refreshPicture() {\n  if (liveBusy || S?.camera.state !== 'online' || tab !== 'now' || document.hidden) return; liveBusy = true;\n  try { const p = await Host.picture('frame'), old = live; live = p; drawNow(); if (old) Host.done(old.src); } catch { /* the next status says why */ } finally { liveBusy = false; }\n}\nasync function refresh(first = false) {\n  clearTimeout(timer);\n  try {\n    if (Host.web) { S = await Host.call('status'); if (first || !W || refresh.n++ % 12 === 0) W = await Host.call('summary'); }\n    else { const r = await Host.call('screen'); S = r.status; if (r.still) live = { src: 'data:image/jpeg;base64,' + r.still.jpeg_base64, at: r.still.at }; if (first) W = await Host.call('summary'); }\n    if (!C) C = await Host.call('config');\n    if (refresh.down) { say(''); refresh.down = false; }\n    $('tabs').hidden = false; if (tab === 'now') $('now').hidden = false; drawNow(); if (Host.web) refreshPicture();\n  } catch (e) { if (e.code === 'unauthorized' && Host.web) return lock('That key isn’t valid.'); say(e.message); refresh.down = true; }\n  timer = setTimeout(refresh, Host.refresh);\n}\nrefresh.n = 1;\n\n// ---- History ----\nasync function loadHistory(more) {\n  const f = hist.filter;\n  try { const r = await Host.call('checks', { limit: Host.page, ...(f ? { verdict: f } : {}), ...(more ? { cursor: hist.next } : {}) }); if (f !== hist.filter) return; hist.items = more ? [...hist.items, ...r.items] : r.items; hist.next = r.next; drawHistory(); }\n  catch (e) { say(e.message); }\n}\nfunction drawHistory() {\n  const seg = [['', 'All'], ['needs_cleaning', 'Not clean'], ['clean', 'Clean']]; let day = '';\n  put($('history'), `<div class=\"seg\" role=\"group\" aria-label=\"Show\">${seg.map(([v, t]) => `<button data-do=\"filter\" data-v=\"${v}\" aria-pressed=\"${hist.filter === v}\">${t}</button>`).join('')}</div>${hist.items.length ? '' : `<p class=\"soft\">${hist.filter ? 'No checks like that yet.' : 'No checks yet. Each one appears here with its picture.'}</p>`}<ul class=\"checks\">${hist.items.map((c, i) => `${c.day !== day ? (day = c.day, `<li><h3>${dayName(c.day)}</h3></li>`) : ''}<li><button data-do=\"detail\" data-i=\"${i}\" class=\"${tone(c.verdict)}\">${c.photo && Host.web ? `<img class=\"thumb\" data-photo=\"${c.id}\" alt=\"\">` : `<span class=\"thumb${Host.web ? '' : ' tiny'}\"></span>`}<div><b>${VERDICT[c.verdict]}</b><small>${c.needs_cleaning.length ? c.needs_cleaning.map(t => AREA[t.area]).join(', ') : c.verdict === 'busy' ? 'Someone was in the kitchen' : c.verdict === 'clean' ? 'Nothing to do' : 'Too dark, blocked or out of view'}</small></div><time><small>${span(c)}</small></time></button></li>`).join('')}</ul>${hist.next ? '<button data-do=\"more\">Show earlier</button>' : ''}`);\n  const seen = new IntersectionObserver(l => l.filter(x => x.isIntersecting).forEach(x => { seen.unobserve(x.target); Host.picture('photo', x.target.dataset.photo).then(p => { x.target.src = p.src; }, () => {}); }));\n  document.querySelectorAll('img[data-photo]:not([src])').forEach(i => seen.observe(i));\n}\nasync function detail(c) {\n  const d = $('detail');\n  d.innerHTML = `<div class=\"${tone(c.verdict)}\"><div class=\"row apart\"><h2><i class=\"dot\"></i>${VERDICT[c.verdict]}</h2><button data-do=\"close\">Close</button></div><div class=\"view\" id=\"big\"><p class=\"soft\">${c.photo ? 'Getting the picture…' : c.verdict === 'busy' ? 'Pictures with people in them aren’t kept.' : 'No picture was kept.'}</p></div><p class=\"soft\">${dayName(c.day)}, ${span(c)}${c.readings > 1 ? `. ${c.readings} checks saw the same picture` : ''}${c.reason === 'manual' ? '. Asked for' : ''}</p>${Object.keys(c.areas).length ? `<ul class=\"areas\">${Object.entries(c.areas).map(([a, v]) => `<li class=\"${tone(v.state)}\"><b>${AREA[a]}</b><span>${AREA_STATE[v.state]}</span></li>`).join('')}</ul>` : ''}${c.items.length ? `<div class=\"row\"><h3>Left out</h3><ul class=\"chips\">${c.items.map(i => `<li>${ITEM[i]}</li>`).join('')}</ul></div>` : ''}${canEdit() ? `<div class=\"row\"><button class=\"risk\" data-do=\"delete\" data-id=\"${c.id}\">Delete this check</button></div>` : ''}</div>`;\n  d.showModal();\n  if (c.photo) try { const p = await Host.picture('photo', c.id); if ($('big')) $('big').innerHTML = `<img src=\"${esc(p.src)}\" alt=\"The kitchen at ${time(c.at)}\">`; } catch (e) { if ($('big')) $('big').innerHTML = `<p class=\"soft\">${esc(e.message)}</p>`; }\n}\n\n// ---- Setup ----\nconst get = p => p.split('.').reduce((o, k) => o?.[k], C.settings), off = () => canEdit() ? '' : ' disabled';\nconst toggle = (p, label, note) => `<label class=\"set\"><span>${label}${note ? `<small>${note}</small>` : ''}</span><input type=\"checkbox\" data-set=\"${p}\"${get(p) ? ' checked' : ''}${off()}></label>`;\nconst pick = (p, label, options, note) => { const v = get(p), o = options.some(([x]) => x === v) ? options : [[v, String(v)], ...options]; return `<label class=\"set\"><span>${label}${note ? `<small>${note}</small>` : ''}</span><select data-set=\"${p}\"${off()}>${o.map(([x, t]) => `<option value=\"${esc(JSON.stringify(x))}\"${x === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; };\nconst clock = (p, label, note, empty = true) => `<label class=\"set\"><span>${label}${note ? `<small>${note}</small>` : ''}</span><input type=\"time\" data-set=\"${p}\" value=\"${get(p) ?? ''}\"${empty ? '' : ' required'}${off()}></label>`;\nconst many = (n, one, more) => [n, `${n} ${n === 1 ? one : more}`];\nconst secret = (name, label, note, type = 'password') => `<form data-secret=\"${name}\" class=\"field\"><label class=\"field\">${label} <small>${C.secrets[name].configured ? 'Saved. Enter a new one to replace it.' : note}</small><input type=\"${type}\" name=\"value\" autocomplete=\"off\" required${off()}></label><div class=\"row\"><button${off()}>Save</button>${C.secrets[name].configured ? `<button type=\"button\" class=\"risk\" data-do=\"forget\" data-name=\"${name}\"${off()}>Remove</button>` : ''}</div></form>`;\nconst elsewhere = what => `<p class=\"soft\">${what} on the monitor’s own page${S?.page_url ? `: ${esc(S.page_url)}` : ''}. Passwords don’t go through the phone.</p>`;\nfunction cameraForm() {\n  const c = S?.camera ?? {}, near = found ?? c.nearby ?? [], added = c.state && c.state !== 'not_added';\n  return `<ol class=\"steps\"><li>Plug the camera in and add it in the Tapo app, on the house Wi-Fi.</li><li>In the Tapo app, open the camera’s settings, then Advanced settings, then Camera Account. Make a user name and password there.</li><li>Point it at the counters, sink, stove and floor, from high up.</li></ol>\n<div class=\"row\"><button type=\"button\" data-do=\"find\">Find cameras</button>${near.length ? near.map(n => `<button type=\"button\" data-do=\"use\" data-host=\"${esc(n.host)}\">${esc(n.model ?? 'Camera')} at ${esc(n.host)}</button>`).join('') : found ? '<small>No camera answered. It can still be added by its address: Tapo app, Settings, Device info.</small>' : ''}</div>\n<form id=\"camera-form\" class=\"card\" style=\"padding:0;border:0\"><label class=\"field\">Address<input name=\"host\" inputmode=\"decimal\" placeholder=\"192.168.1.85\" autocomplete=\"off\" required></label><label class=\"field\">Camera Account user name<input name=\"username\" autocomplete=\"off\" autocapitalize=\"none\" required></label><label class=\"field\">Camera Account password<input name=\"password\" type=\"password\" autocomplete=\"off\" required></label><label class=\"field\">Name<input name=\"name\" maxlength=\"60\" value=\"${esc(added ? c.name : 'Kitchen camera')}\" required></label><div class=\"row\"><button class=\"main\">${added ? 'Test and replace' : 'Test and add'}</button><small id=\"camera-result\" role=\"status\"></small></div></form>`;\n}\nfunction cameraCard() {\n  const c = S?.camera, added = c && c.state !== 'not_added';\n  const about = added ? `<div class=\"set\"><span>${esc(c.name)}<small>${esc(c.model ?? 'Tapo camera')} at ${esc(c.host)}</small></span><span class=\"pill ${{ online: 'ok', offline: 'bad' }[c.state] ?? ''}\">${{ online: 'Working', offline: 'Not answering', connecting: 'Connecting', off: 'Off' }[c.state]}</span></div>${canEdit() ? `<div class=\"row\"><button data-do=\"${c.state === 'off' ? 'camera-on' : 'camera-off'}\">${c.state === 'off' ? 'Switch on' : 'Switch off'}</button><button class=\"risk\" data-do=\"camera-remove\">Remove</button></div>` : ''}` : '';\n  const form = !canEdit() ? '' : !Host.web ? elsewhere(added ? 'Replace the camera' : 'Add the camera') : added ? `<details><summary>Replace the camera or its account</summary>${cameraForm()}</details>` : cameraForm();\n  return `<div class=\"card\" id=\"camera-card\"><h2>Camera</h2>${about}${form}</div>`;\n}\nfunction drawSetup(how) {\n  if (!C) return; const looks = [2, 4, 6, 10, 20, 30, 60].map(n => [n, `${n} an hour`]);\n  $('setup').innerHTML = `${canEdit() ? '' : '<p class=\"soft\">This access key can look but not change things.</p>'}${cameraCard()}\n<div class=\"card\"><h2>What is checked</h2>${Object.keys(AREA).map(a => toggle('checks.' + a, AREA[a])).join('')}</div>\n<div class=\"card\"><h2>When</h2>${toggle('paused', 'Pause all checks')}${pick('schedule.every_min', 'Take a picture', [[5, 'Every 5 minutes'], [10, 'Every 10 minutes'], [15, 'Every 15 minutes'], [30, 'Every 30 minutes'], [60, 'Every hour'], [120, 'Every 2 hours'], [240, 'Every 4 hours']])}${clock('schedule.from', 'From', 'Leave both empty for all day')}${clock('schedule.to', 'Until')}<div class=\"set\"><span>Days</span><span class=\"week-days\">${Object.entries(DAYS).map(([d, t]) => `<label>${t}<input type=\"checkbox\" data-day=\"${d}\"${get('schedule.days').includes(d) ? ' checked' : ''}${off()}></label>`).join('')}</span></div>${toggle('detection.wait_for_empty', 'Wait until nobody is in view', 'A kitchen in use isn’t rated')}</div>\n<div class=\"card\"><h2>Ratings</h2><p class=\"soft\">A picture goes to the vision service only when it changed or the last answer is old. It can show people. Each one costs a little.</p>${pick('detection.max_looks_per_hour', 'At most', looks)}${pick('detection.reuse_min', 'Look again at an unchanged kitchen after', [[30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours']])}${pick('detection.sensitivity', 'What counts as a change', [['low', 'Large changes'], ['normal', 'Normal'], ['high', 'Small changes']])}\n<form data-field=\"vision.url\" class=\"field\"><label class=\"field\">Vision service address <small>One that speaks the Clef decision format</small><input name=\"value\" type=\"url\" value=\"${esc(get('vision.url') ?? '')}\" placeholder=\"https://\"${off()}></label><div class=\"row\"><button${off()}>Save</button></div></form>${Host.web ? secret('vision_token', 'Its token', 'Not set') : elsewhere('Set its token')}<div class=\"row\"><button data-do=\"vision-test\"${off()}>Test the vision service</button></div></div>\n<div class=\"card\"><h2>Notices</h2><p class=\"soft\">Shown by the Bridgit card on phones, and sent to an address if you give one.</p>${toggle('notify.needs_cleaning', 'When it stays dirty')}${pick('notify.dirty_for_min', 'Dirty for at least', [[0, 'One check'], many(10, '', 'minutes'), many(20, '', 'minutes'), many(30, '', 'minutes'), [60, '1 hour'], [120, '2 hours']])}${pick('notify.repeat_h', 'Remind again after', [1, 2, 3, 6, 12, 24].map(n => many(n, 'hour', 'hours')))}${toggle('notify.not_clean_yet', 'In the evening, if it was never clean that day')}${clock('notify.clean_by', 'Evening notice at', '', false)}${clock('notify.quiet_from', 'Quiet from')}${clock('notify.quiet_to', 'Quiet until')}${toggle('notify.enabled', 'Also send them to an address')}${pick('notify.format', 'Format', [['json', 'JSON webhook'], ['ntfy', 'ntfy']])}${Host.web ? secret('webhook_url', 'Address', 'Not set', 'url') + secret('webhook_secret', 'Signing key', 'Optional, for JSON (whsec_…)') : elsewhere('Set the address')}<div class=\"row\"><button data-do=\"notify-test\"${off()}>Send a test</button></div></div>\n<div class=\"card\"><h2>What is kept</h2>${pick('retention.photos', 'Keep pictures', [['all', 'All'], ['needs_cleaning', 'If not clean'], ['none', 'Never']], 'Pictures with people in them are never kept')}${pick('retention.photo_days', 'Pictures for', [1, 3, 7, 14, 30, 90].map(n => many(n, 'day', 'days')))}${pick('retention.days', 'Verdicts for', [7, 14, 30, 90, 180, 365].map(n => many(n, 'day', 'days')))}</div>\n<div class=\"card\"><h2>How it works</h2><div data-slot=\"how\">${how ? drawHow(how) : '<p class=\"soft\">Loading…</p>'}</div></div>\n${Host.web ? '<div class=\"row\"><button data-do=\"leave\">Forget the key on this device</button></div>' : ''}`;\n}\nconst DEVICE = { working: ['Working', 'ok'], on: ['On', 'ok'], starting: ['Starting', ''], problem: ['Problem', 'bad'], not_added: ['Not added yet', 'warn'], not_set_up: ['Not set up', 'warn'], off: ['Off', ''] };\nfunction drawHow(h) {\n  const state = d => DEVICE[d.state] ?? [esc(d.state), '']; // a card can be older than its service\n  return `<h3>Devices</h3><ul class=\"how\">${h.devices.map(d => `<li><div class=\"row\"><b>${esc(d.name)}</b><span class=\"pill ${state(d)[1]}\">${state(d)[0]}</span></div><span>${esc(d.role)}</span><small>${esc(d.runs_in)} · ${esc(d.link)}</small>${d.problem ? `<small>${esc(d.problem)}</small>` : ''}</li>`).join('')}</ul><h3>Each check, step by step</h3><ul class=\"how\">${h.steps.map((s, i) => `<li><div class=\"row\"><b>${i + 1}. ${esc(s.name)}</b>${s.last ? `<span class=\"pill ${s.last.ok === false ? 'bad' : s.last.ok ? 'ok' : ''}\">${time(s.last.at)}</span>` : ''}</div>${s.last ? `<span>${esc(s.last.text)}</span>` : ''}<small>Needs: ${esc(s.needs.toLowerCase())}. If it fails: ${esc(s.on_failure.toLowerCase())}.</small></li>`).join('')}</ul>`;\n}\nconst loadHow = () => Host.call('how').then(h => slot('how', drawHow(h)), e => slot('how', `<p class=\"soft\">${esc(e.message)}</p>`));\nasync function openSetup(scroll) {\n  try { C = await Host.call('config'); } catch (e) { return say(e.message); }\n  drawSetup(); loadHow(); if (scroll) { $('camera-card').scrollIntoView(); const f = $('camera-form'); if (f) { if (S.camera.nearby?.[0]) f.host.value = S.camera.nearby[0].host; (f.host.value ? f.username : f.host).focus(); } }\n}\nconst nest = (p, v) => p.split('.').reduceRight((x, k) => ({ [k]: x }), v);\nasync function save(set) {\n  try { const r = await Host.call('config_set', { set, if_revision: C.revision }); C.revision = r.revision; C.settings = r.settings; say('Saved', true); return true; }\n  catch (e) { say(e.message); if (e.code === 'revision_conflict') openSetup(); return false; }\n}\n\n// ---- actions ----\nfunction show(name, scroll) {\n  tab = name; for (const t of ['now', 'history', 'setup']) { $(t).hidden = t !== name; $('t-' + t).setAttribute('aria-selected', t === name); $('t-' + t).tabIndex = t === name ? 0 : -1; }\n  say(''); if (name === 'now') { drawNow(); if (Host.web) refreshPicture(); } if (name === 'history') loadHistory(); if (name === 'setup') openSetup(scroll);\n}\nconst sure = b => { if (b.dataset.sure) return true; const t = b.textContent; b.dataset.sure = 1; b.textContent = 'Tap again to confirm'; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 4000); return false; };\nconst reload = async () => { await refresh(); await openSetup(); };\nconst DO = {\n  'open-camera': () => show('setup', true),\n  check: async () => { S.kitchen = await Host.call('check_now').then(c => JUDGED.includes(c.verdict) ? c : (say(c.verdict === 'busy' ? 'Someone is in the kitchen, so it wasn’t rated.' : 'The kitchen couldn’t be judged from the picture.'), S.kitchen)); await refresh(true); },\n  pause: async () => { if (await save({ paused: S.monitor.state !== 'paused' })) await refresh(); },\n  moved: async b => { await Host.call('camera_update', { host: b.dataset.host }); await refresh(); },\n  'camera-on': async () => { await Host.call('camera_update', { enabled: true }); await (tab === 'setup' ? reload() : refresh()); }, 'camera-off': async () => { await Host.call('camera_update', { enabled: false }); await reload(); },\n  'camera-remove': async b => { if (!sure(b)) return; await Host.call('camera_remove'); live = null; await reload(); },\n  find: async () => { const typed = Object.fromEntries(new FormData($('camera-form'))); found = (await Host.call('camera_find')).cameras; drawSetup(); loadHow(); for (const [k, v] of Object.entries(typed)) $('camera-form')[k].value = v; const d = $('camera-form').closest('details'); if (d) d.open = true; if (found.length === 1 && !typed.host) $('camera-form').host.value = found[0].host; },\n  use: b => { $('camera-form').host.value = b.dataset.host; $('camera-form').username.focus(); },\n  filter: b => { hist = { items: [], next: null, filter: b.dataset.v }; return loadHistory(); }, more: () => loadHistory(true), detail: b => detail(hist.items[b.dataset.i]), close: () => $('detail').close(),\n  delete: async b => { if (!sure(b)) return; await Host.call('check_delete', { id: b.dataset.id }); $('detail').close(); hist.items = hist.items.filter(c => c.id !== b.dataset.id); drawHistory(); },\n  forget: async b => { if (!sure(b)) return; await Host.call('secret_clear', { name: b.dataset.name }); await openSetup(); },\n  'vision-test': async () => { await Host.call('vision_test'); say('The vision service works.', true); }, 'notify-test': async () => { await Host.call('test_notification'); say('Sent.', true); },\n  leave: () => { Host.leave(); clearTimeout(timer); lock(); }\n};\ndocument.addEventListener('click', async e => {\n  const t = e.target.closest('[role=tab]'); if (t) return show(t.id.slice(2));\n  const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;\n  b.disabled = true; try { await DO[b.dataset.do](b); } catch (x) { say(x.message); if (tab === 'now') refresh(); } finally { b.disabled = false; }\n});\n$('tabs').addEventListener('keydown', e => { const step = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (!step) return; const l = ['now', 'history', 'setup'], n = l[(l.indexOf(tab) + step) % 3]; show(n); $('t-' + n).focus(); });\ndocument.addEventListener('change', async e => {\n  const i = e.target;\n  if (i.dataset.day) { const days = [...document.querySelectorAll('[data-day]')].filter(x => x.checked).map(x => x.dataset.day); if (!days.length) { i.checked = true; return say('Choose at least one day.'); } if (!await save({ schedule: { days } })) i.checked = !i.checked; }\n  if (!i.dataset.set) return;\n  if (!i.checkValidity()) return;\n  const v = i.type === 'checkbox' ? i.checked : i.type === 'time' ? i.value || null : JSON.parse(i.value);\n  if (await save(nest(i.dataset.set, v))) refresh(); else if (i.type === 'checkbox') i.checked = !v; else i.value = i.type === 'time' ? get(i.dataset.set) ?? '' : JSON.stringify(get(i.dataset.set));\n});\ndocument.addEventListener('submit', async e => {\n  e.preventDefault(); const f = e.target, b = f.querySelector('button'); if (b.disabled) return; b.disabled = true;\n  try {\n    if (f.id === 'key-form') { Host.enter(f.key.value); C = null; $('lock').hidden = true; await refresh(true); }\n    else if (f.id === 'camera-form') {\n      const out = $('camera-result'); out.textContent = 'Asking the camera for a picture…'; f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));\n      try { await Host.call('camera_set', Object.fromEntries(new FormData(f))); found = null; live = null; say('The camera works. The first check is running.', true); await refresh(true); show('now'); say('The camera works. The first check is running.', true); }\n      catch (x) { out.textContent = x.message; const bad = f.elements[x.field]; if (bad) { bad.closest('.field').classList.add('bad'); bad.focus(); } }\n    }\n    else if (f.dataset.secret) { await Host.call('secret_set', { name: f.dataset.secret, value: f.value.value }); await openSetup(); say('Saved', true); }\n    else if (f.dataset.field) { if (await save(nest(f.dataset.field, f.value.value.trim() || null))) refresh(); }\n  } catch (x) { say(x.message); } finally { b.disabled = false; }\n});\nfunction lock(problem) {\n  S = C = W = live = null; $('tabs').hidden = true; for (const t of ['now', 'history', 'setup']) $(t).hidden = true; $('state').textContent = ''; $('state').className = '';\n  $('lock').hidden = false; $('lock').innerHTML = '<form id=\"key-form\" class=\"card\"><h2>Enter your access key</h2><p class=\"soft\">Made on the house computer with kitchen-monitor access add.</p><label class=\"field\">Access key<input name=\"key\" type=\"password\" autocomplete=\"off\" required></label><div class=\"row\"><button class=\"main\">Open</button></div></form>'; say(problem ?? '');\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && Host.ready() && S) refresh(); });\nif (Host.ready()) refresh(true); else lock();\n</script>\n</body>\n</html>\n",
+   "sha256": "b540a949d3435bf4d5702830772d8f4a470e693dee1525cae419619d2808d3b0"
   }
- },
- "budget": {
-  "day_usd": 1,
-  "month_usd": 10
  }
 }

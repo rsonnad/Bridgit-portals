@@ -1,22 +1,20 @@
 {
   "id": "kitchen-cleanliness",
-  "name": "Kitchen cleanliness monitor",
-  "version": "0.2.2",
-  "packageVersion": "1.3.6",
+  "name": "Kitchen Cleaning Monitor",
+  "version": "0.3.0",
+  "packageVersion": "2.0.0",
   "definition": "package/applet.json",
   "type": "package",
   "runsOn": {
     "clients": [],
-    "note": "No Bridgit 4.x client runs it yet: it has its own card, and no 4.x client can show one."
+    "note": "Not run on a phone yet. The package needs a Bridgit client with connections, workflows and cards. The checks, history and settings run on a Linux computer in the house (service/), which also serves the portal as a web page."
   },
   "hostedServices": [
-    "Cleanliness rating (Clef)",
-    "Finding items left out (Gemini 3.1 Flash-Lite through OpenRouter)",
-    "Optional private web portal (face photos, face fingerprints and sighting times, kept 30 days)"
+    "Rating a kitchen picture (Clef), sent by the house service once the owner sets it up"
   ],
   "cloudOff": {
-    "works": "no",
-    "note": "The cleanliness rating is a hosted check."
+    "works": "partly",
+    "note": "The camera, live view, history and settings stay in the house. Rating a picture needs the vision service."
   },
-  "budget": "$1 a day, $10 a month"
+  "budget": "none declared"
 }
