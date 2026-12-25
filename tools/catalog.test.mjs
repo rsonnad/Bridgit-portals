@@ -102,6 +102,10 @@ test('a watch that asks questions with model none is not a hosted model', () => 
     p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
     assert.equal(p.processing.watches.length, 1)
     p.processing.watches[0].request.questions = { seen: { type: 'noul', instructions: 'Is a counter visible?' } }
+    p.processing.watches[0].request.max_paid_per_hour = { $input: 'max_paid_per_hour' } // the removed watch was its only user
+    // The page file and the declared budget go with this edition.
+    writeFileSync(join(dir, 'portals/kitchen-cleanliness/package/card.html'), p.assets['card.html'].text ?? p.assets['card.html'])
+    edit(dir, 'portals/kitchen-cleanliness/portal.json', d => ({ ...d, budget: '$1 a day, $10 a month' }))
     assert.ok(!(p.processing.flows ?? []).some(f => (f.steps ?? []).some(s => ['ask_model', 'service', 'appraise', 'kitchen'].includes(s.type))))
     p.data_policy.device_only.remote_models = false
     return p
