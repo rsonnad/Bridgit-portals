@@ -1,126 +1,1087 @@
 {
-  "format": "bridgit-template/1",
-  "id": "insurance-inventory",
-  "version": "3.0.6",
-  "kind": "applet",
-  "name": "Insurance inventory",
-  "summary": "Photograph your things as fast as you like, then tap Create inventory. Each photo is read for every item: brand and model where it can, condition, what it would cost new and what it's worth used, and whether it's likely insurable. Grouped by category with totals, ready to share as a CSV spreadsheet.",
-  "runtime": {"adapter": "bridgit.package.v1", "applet_key": "insurance-inventory", "supports_dynamic_execution": false},
-  "config_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
-  "defaults": {},
-  "processing": {
-    "tables": [
-      {"id": "photos", "label": "Photos", "keep_days": 3650, "max_rows": 1000,
-       "columns": {
-         "photo": {"type": "photo", "label": "Photo"},
-         "status": {"type": "choice", "label": "Status", "options": ["new", "reading", "done", "failed"]},
-         "items": {"type": "integer", "label": "Items"},
-         "taken_at": {"type": "time", "label": "Taken"}}},
-      {"id": "items", "label": "Items", "keep_days": 3650, "max_rows": 1000,
-       "columns": {
-         "label": {"type": "text", "label": "Item"},
-         "category": {"type": "text", "label": "Category"},
-         "brand": {"type": "text", "label": "Brand"},
-         "model": {"type": "text", "label": "Model"},
-         "quantity": {"type": "integer", "label": "Qty"},
-         "condition": {"type": "text", "label": "Condition"},
-         "new_usd": {"type": "number", "label": "New"},
-         "used_usd": {"type": "number", "label": "Used"},
-         "insurable": {"type": "boolean", "label": "Insurable"},
-         "note": {"type": "text", "label": "Note"},
-         "confidence": {"type": "number", "label": "Confidence"},
-         "box": {"type": "text", "label": "Box"},
-         "photo": {"type": "photo", "label": "Photo"}}}
-    ],
-    "flows": [
-      {"id": "read", "name": "Read one photo", "max_paid_per_day": 300,
-       "trigger": {"type": "called", "with": {"row": "text", "photo": "text"}},
-       "steps": [
-         {"id": "look", "type": "service", "service": "appraise.signed-edition-budget.v2", "operation": "appraise", "photo": {"$trigger": "with.photo"}, "max_items": 30},
-         {"id": "rec", "type": "record", "table": "items", "for_each": {"$step": "look.items"},
-          "row": {
-            "label": {"$item": "label"}, "category": {"$item": "category"}, "brand": {"$item": "brand"},
-            "model": {"$item": "model"}, "quantity": {"$item": "quantity"}, "condition": {"$item": "condition"},
-            "new_usd": {"$item": "new_usd"}, "used_usd": {"$item": "used_usd"}, "insurable": {"$item": "insurable"},
-            "note": {"$item": "insurable_note"}, "confidence": {"$item": "confidence"}, "box": {"$item": "box"},
-            "photo": {"$trigger": "with.photo"}}},
-         {"id": "mark", "type": "update", "table": "photos", "row": {"$trigger": "with.row"},
-          "set": {"status": "done", "items": {"$step": "rec.count"}}}
-       ]}
-    ]
+ "format": "bridgit-template/1",
+ "id": "insurance-inventory",
+ "version": "3.1.0",
+ "kind": "applet",
+ "name": "Insurance inventory",
+ "summary": "Photograph your things as fast as you like, room by room, then tap Create inventory. Each photo is read for every item: brand and model where it can, condition, what one would cost new and what it’s worth used, and whether it’s likely insurable. Grouped by category and by room with totals, ready to share as a CSV spreadsheet.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "insurance-inventory",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "properties": {
+   "room": {
+    "type": "string",
+    "maxLength": 40
+   },
+   "items_per_photo": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 30
+   },
+   "photo_reads_per_day": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 500
+   }
   },
-  "budget": {"day_usd": 1, "month_usd": 10},
-  "lifecycle": {"states": ["ready", "reading"], "start": "The owner taps Create inventory.", "stop": "Reading stops after the last new photo, on Cancel, or at the daily cap.", "delete": "Uninstall removes the applet’s tables and portal."},
-  "migration": {"strategy": "explicit_owner_opt_in", "from": "3.0.5", "rules": [], "rollback": "Reinstall an earlier approved version."},
-  "data_policy": {"backend_default": "device_only", "scope": ["device_id", "applet_instance_id"], "device_only": {"server_registration": false, "uploads": false, "remote_models": true, "derived_telemetry": false, "queue": false}, "enable": "Owner approval is required for hosted AI and portal sharing.", "disable": "Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.", "sharing": {"creation": "explicit_owner_invitation", "scope": ["device_id", "applet_instance_id"], "role": "viewer", "acceptance": "matching verified Google identity and explicit acceptance", "revocation": "every request rechecks active membership; private no-store images; resend invalidates prior token", "expires_days": 7}, "retention": {"local": "Photos and the items read from them stay on the phone for 10 years, up to 1000 photos and 1000 items; then the oldest go."}, "execution": "Capture and keep inventory photos locally. Owner-approved inventory analysis sends selected photos to the hosted appraisal service."},
-  "permissions": {"required": ["camera", "interactions", "workflows", "decisions"], "optional": [], "remote": ["A saved photo you choose goes to a cloud AI model (Gemini 3.8 Flash via OpenRouter) to identify belongings and estimate prices."], "automatic_grants": false},
-  "ui": {
-    "practices": {
-      "contract": "bridgit-practices/1",
-      "catalog": "1.0.0",
-      "review": {
-        "decision": "no-new-practice",
-        "reason": "A saved photo can be appraised using a paid remote model. Preserve the photo reference and the owner\u2019s approval when updating the inventory.",
-        "practice_ids": [
-          "GOV-001",
-          "MEDIA-001",
-          "DATA-001",
-          "DATA-003",
-          "UPGRADE-001",
-          "visible-review",
-          "capture-when-ready",
-          "frame-guidance",
-          "choose-before-work",
-          "prepare-before-presenting",
-          "stop-on-close",
-          "recover-save-failures",
-          "one-primary-action",
-          "UI-002",
-          "UI-003",
-          "A11Y-002",
-          "LAYOUT-001",
-          "UPGRADE-003"
-        ]
-      }
-    },
-    "inputs": {},
-    "portal": {"include": "always", "tables": ["photos", "items"], "actions": ["camera", "create", "csv"]},
-    "card": {
-      "title": "Insurance inventory",
-      "sources": {
-        "photos": {"table": "photos", "limit": 500},
-        "items": {"table": "items", "limit": 500},
-        "reading": {"batch": "create"}
-      },
-      "states": {"empty": "No photos yet. Tap Take photos and photograph your things, as many and as fast as you like."},
-      "pieces": [
-        {"type": "header", "eyebrow": "Bridgit applet", "text": "Photograph your things, then create the inventory."},
-        {"type": "buttons", "items": [
-          {"id": "camera", "label": "Take photos", "style": "primary",
-           "do": {"camera": {"table": "photos", "photo": "photo", "row": {"status": "new"}, "size": "large", "lens": "back"}}}]},
-        {"type": "buttons", "items": [
-          {"id": "create", "label": "Create inventory", "style": "primary",
-           "do": {"flow": {"$flow": "read"}, "for_each": {"$source": "photos"},
-                  "only_if": {"item": "status", "is_not": "done"},
-                  "with": {"row": {"$item": "id"}, "photo": {"$item": "photo"}}, "max": 200, "progress": "Reading"}}]},
-        {"type": "gallery", "photos": {"$source": "photos"}, "photo": "photo", "caption": "status",
-         "words": {"new": "New", "reading": "Reading…", "done": "Done", "failed": "Couldn't read"},
-         "caption_count": "items", "limit": 24, "empty": "No photos yet."},
-        {"type": "table", "rows": {"$source": "items"}, "limit": 500,
-         "group_by": "category", "totals": ["new_usd", "used_usd"],
-         "columns": [
-           {"key": "label", "label": "Item"},
-           {"key": "new_usd", "label": "New", "format": "money", "currency": "USD"},
-           {"key": "used_usd", "label": "Used", "format": "money", "currency": "USD"}],
-         "marks": {"insurable": {"true": "Insurable", "false": "Not insurable"}},
-         "photo": {"column": "photo", "box": "box"},
-         "owner_edit": true, "owner_delete": true,
-         "empty": "Items appear here as photos are read."},
-        {"type": "buttons", "items": [
-          {"id": "csv", "label": "Share CSV", "style": "plain",
-           "do": {"step": {"type": "share", "table": "items", "as": "csv", "title": "Insurance inventory"}}}]},
-        {"type": "note", "text": "Prices are a model's estimates, not an appraisal. Each photo is read once by a cloud AI model, about half a cent a photo, within the applet's $1 daily cap."}
+  "required": [
+   "room",
+   "items_per_photo",
+   "photo_reads_per_day"
+  ],
+  "additionalProperties": false
+ },
+ "defaults": {
+  "room": "",
+  "items_per_photo": 30,
+  "photo_reads_per_day": 300
+ },
+ "processing": {
+  "tables": [
+   {
+    "id": "photos",
+    "label": "Photos",
+    "keep_days": 3650,
+    "max_rows": 1000,
+    "columns": {
+     "photo": {
+      "type": "photo",
+      "label": "Photo"
+     },
+     "status": {
+      "type": "choice",
+      "label": "Status",
+      "options": [
+       "new",
+       "reading",
+       "done",
+       "failed"
       ]
+     },
+     "items": {
+      "type": "integer",
+      "label": "Items"
+     },
+     "taken_at": {
+      "type": "time",
+      "label": "Taken"
+     },
+     "room": {
+      "type": "text",
+      "label": "Room",
+      "description": "Set by the room button or the room setting; otherwise filled in when the photo is read."
+     },
+     "tried_at": {
+      "type": "time",
+      "label": "Last tried",
+      "description": "When reading this photo last started. A photo that is still New but has this time was not finished."
+     },
+     "cost_usd": {
+      "type": "number",
+      "label": "Cost"
+     },
+     "model": {
+      "type": "text",
+      "label": "Model",
+      "description": "The model that read the photo."
+     }
     }
+   },
+   {
+    "id": "items",
+    "label": "Items",
+    "keep_days": 3650,
+    "max_rows": 1000,
+    "columns": {
+     "label": {
+      "type": "text",
+      "label": "Item"
+     },
+     "category": {
+      "type": "text",
+      "label": "Category"
+     },
+     "brand": {
+      "type": "text",
+      "label": "Brand"
+     },
+     "model": {
+      "type": "text",
+      "label": "Model"
+     },
+     "quantity": {
+      "type": "integer",
+      "label": "Qty"
+     },
+     "condition": {
+      "type": "text",
+      "label": "Condition"
+     },
+     "new_usd": {
+      "type": "number",
+      "label": "New",
+      "description": "Estimated price of one, bought new today, in US dollars."
+     },
+     "used_usd": {
+      "type": "number",
+      "label": "Used",
+      "description": "Estimated resale price of one in its visible condition, in US dollars."
+     },
+     "insurable": {
+      "type": "boolean",
+      "label": "Insurable"
+     },
+     "note": {
+      "type": "text",
+      "label": "Note"
+     },
+     "confidence": {
+      "type": "number",
+      "label": "Confidence"
+     },
+     "box": {
+      "type": "text",
+      "label": "Box"
+     },
+     "photo": {
+      "type": "photo",
+      "label": "Photo"
+     },
+     "room": {
+      "type": "text",
+      "label": "Room"
+     }
+    }
+   },
+   {
+    "id": "setup",
+    "label": "Setup",
+    "keep_days": 3650,
+    "max_rows": 200,
+    "columns": {
+     "room": {
+      "type": "text",
+      "label": "Room for Take photos",
+      "description": "Empty: worked out from each photo."
+     },
+     "items_per_photo": {
+      "type": "integer",
+      "label": "Items per photo"
+     },
+     "photo_reads_per_day": {
+      "type": "integer",
+      "label": "Photo reads a day"
+     },
+     "edition": {
+      "type": "text",
+      "label": "Edition"
+     },
+     "since": {
+      "type": "time",
+      "label": "Recorded"
+     }
+    }
+   }
+  ],
+  "flows": [
+   {
+    "id": "read",
+    "name": "Read one photo",
+    "max_paid_per_day": {
+     "$input": "photo_reads_per_day"
+    },
+    "trigger": {
+     "type": "called",
+     "with": {
+      "row": "text",
+      "photo": "text",
+      "room": "text"
+     }
+    },
+    "steps": [
+     {
+      "id": "last",
+      "type": "lookup",
+      "table": "setup",
+      "limit": 1
+     },
+     {
+      "id": "settings",
+      "type": "record",
+      "table": "setup",
+      "row": {
+       "room": {
+        "$input": "room"
+       },
+       "items_per_photo": {
+        "$input": "items_per_photo"
+       },
+       "photo_reads_per_day": {
+        "$input": "photo_reads_per_day"
+       },
+       "edition": "3.1.0",
+       "since": {
+        "$trigger": "at"
+       }
+      },
+      "only_if": {
+       "any": [
+        {
+         "step": "last.count",
+         "below": 1
+        },
+        {
+         "step": "last.row.room",
+         "is_not": {
+          "$input": "room"
+         }
+        },
+        {
+         "step": "last.row.items_per_photo",
+         "is_not": {
+          "$input": "items_per_photo"
+         }
+        },
+        {
+         "step": "last.row.photo_reads_per_day",
+         "is_not": {
+          "$input": "photo_reads_per_day"
+         }
+        },
+        {
+         "step": "last.row.edition",
+         "is_not": "3.1.0"
+        }
+       ]
+      }
+     },
+     {
+      "id": "begin",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$trigger": "with.row"
+      },
+      "set": {
+       "tried_at": {
+        "$trigger": "at"
+       }
+      }
+     },
+     {
+      "id": "look",
+      "type": "service",
+      "service": "appraise.signed-edition-budget.v2",
+      "operation": "appraise",
+      "photo": {
+       "$trigger": "with.photo"
+      },
+      "max_items": {
+       "$input": "items_per_photo"
+      }
+     },
+     {
+      "id": "rec",
+      "type": "record",
+      "table": "items",
+      "for_each": {
+       "$step": "look.items"
+      },
+      "only_if": {
+       "trigger": "with.room",
+       "is_not": ""
+      },
+      "row": {
+       "label": {
+        "$item": "label"
+       },
+       "category": {
+        "$item": "category"
+       },
+       "brand": {
+        "$item": "brand"
+       },
+       "model": {
+        "$item": "model"
+       },
+       "quantity": {
+        "$item": "quantity"
+       },
+       "condition": {
+        "$item": "condition"
+       },
+       "new_usd": {
+        "$item": "new_usd"
+       },
+       "used_usd": {
+        "$item": "used_usd"
+       },
+       "insurable": {
+        "$item": "insurable"
+       },
+       "note": {
+        "$item": "insurable_note"
+       },
+       "confidence": {
+        "$item": "confidence"
+       },
+       "box": {
+        "$item": "box"
+       },
+       "photo": {
+        "$trigger": "with.photo"
+       },
+       "room": {
+        "$trigger": "with.room"
+       }
+      }
+     },
+     {
+      "id": "rec_seen",
+      "type": "record",
+      "table": "items",
+      "for_each": {
+       "$step": "look.items"
+      },
+      "only_if": {
+       "any": [
+        {
+         "trigger": "with.room",
+         "exists": false
+        },
+        {
+         "trigger": "with.room",
+         "is": ""
+        }
+       ]
+      },
+      "row": {
+       "label": {
+        "$item": "label"
+       },
+       "category": {
+        "$item": "category"
+       },
+       "brand": {
+        "$item": "brand"
+       },
+       "model": {
+        "$item": "model"
+       },
+       "quantity": {
+        "$item": "quantity"
+       },
+       "condition": {
+        "$item": "condition"
+       },
+       "new_usd": {
+        "$item": "new_usd"
+       },
+       "used_usd": {
+        "$item": "used_usd"
+       },
+       "insurable": {
+        "$item": "insurable"
+       },
+       "note": {
+        "$item": "insurable_note"
+       },
+       "confidence": {
+        "$item": "confidence"
+       },
+       "box": {
+        "$item": "box"
+       },
+       "photo": {
+        "$trigger": "with.photo"
+       },
+       "room": {
+        "$step": "look.room"
+       }
+      }
+     },
+     {
+      "id": "mark",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$trigger": "with.row"
+      },
+      "only_if": {
+       "trigger": "with.room",
+       "is_not": ""
+      },
+      "set": {
+       "status": "done",
+       "items": {
+        "$step": "look.count"
+       },
+       "cost_usd": {
+        "$step": "look.cost_usd"
+       },
+       "model": {
+        "$step": "look.model"
+       }
+      }
+     },
+     {
+      "id": "mark_seen",
+      "type": "update",
+      "table": "photos",
+      "row": {
+       "$trigger": "with.row"
+      },
+      "only_if": {
+       "any": [
+        {
+         "trigger": "with.room",
+         "exists": false
+        },
+        {
+         "trigger": "with.room",
+         "is": ""
+        }
+       ]
+      },
+      "set": {
+       "status": "done",
+       "items": {
+        "$step": "look.count"
+       },
+       "cost_usd": {
+        "$step": "look.cost_usd"
+       },
+       "model": {
+        "$step": "look.model"
+       },
+       "room": {
+        "$step": "look.room"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "note_setup",
+    "name": "Record the current setup",
+    "trigger": {
+     "type": "called"
+    },
+    "steps": [
+     {
+      "id": "settings",
+      "type": "record",
+      "table": "setup",
+      "row": {
+       "room": {
+        "$input": "room"
+       },
+       "items_per_photo": {
+        "$input": "items_per_photo"
+       },
+       "photo_reads_per_day": {
+        "$input": "photo_reads_per_day"
+       },
+       "edition": "3.1.0",
+       "since": {
+        "$trigger": "at"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "budget": {
+  "day_usd": 1,
+  "month_usd": 10
+ },
+ "lifecycle": {
+  "states": [
+   "ready",
+   "reading"
+  ],
+  "start": "The owner taps Create inventory.",
+  "stop": "Reading stops after the last new photo, on Cancel, or when the daily count or the budget is used up.",
+  "delete": "Uninstall removes the applet’s tables and portal."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": "3.0.6",
+  "rules": [
+   "Adds columns to photos and items and a new setup table. Saved rows keep their values; rows from before have no room until one is set."
+  ],
+  "rollback": "Reinstall an earlier approved version."
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": true,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "enable": "Owner approval is required for hosted AI and portal sharing.",
+  "disable": "Stop before serialization/enqueue; discard queued uploads; delete server content/config/grants and confirm deletion or show pending retry; preserve local records.",
+  "sharing": {
+   "creation": "explicit_owner_invitation",
+   "scope": [
+    "device_id",
+    "applet_instance_id"
+   ],
+   "role": "viewer",
+   "acceptance": "matching verified Google identity and explicit acceptance",
+   "revocation": "every request rechecks active membership; private no-store images; resend invalidates prior token",
+   "expires_days": 7
+  },
+  "retention": {
+   "local": "Photos and the items read from them stay on the phone for 10 years, up to 1000 photos and 1000 items; then the oldest go. The last 200 settings records are kept too."
+  },
+  "execution": "Capture and keep inventory photos locally. Owner-approved inventory analysis sends selected photos to the hosted appraisal service."
+ },
+ "permissions": {
+  "required": [
+   "camera",
+   "interactions",
+   "workflows",
+   "decisions"
+  ],
+  "optional": [],
+  "remote": [
+   "A saved photo you choose goes to a cloud AI model (Gemini 3.8 Flash via OpenRouter) to identify belongings and estimate prices."
+  ],
+  "automatic_grants": false
+ },
+ "ui": {
+  "inputs": {
+   "room": {
+    "label": "Room for Take photos",
+    "help": "Every photo from the Take photos button gets this room. Leave it empty to have the room worked out from each photo."
+   },
+   "items_per_photo": {
+    "label": "Items to list per photo, at most",
+    "help": "1 to 30, most valuable first."
+   },
+   "photo_reads_per_day": {
+    "label": "Photos to read a day, at most",
+    "help": "1 to 500. The spending budget can stop reading sooner."
+   }
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "A saved photo can be appraised using a paid remote model. Preserve the photo reference and the owner’s approval when updating the inventory. An unfinished reading leaves its photo New with the time it was tried.",
+    "practice_ids": [
+     "GOV-001",
+     "MEDIA-001",
+     "DATA-001",
+     "DATA-003",
+     "UPGRADE-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "recover-save-failures",
+     "one-primary-action",
+     "UI-002",
+     "UI-003",
+     "A11Y-002",
+     "LAYOUT-001",
+     "UPGRADE-003"
+    ]
+   }
+  },
+  "portal": {
+   "include": "always",
+   "tables": [
+    "photos",
+    "items",
+    "setup"
+   ],
+   "actions": [
+    "camera",
+    "kitchen",
+    "living",
+    "bedroom",
+    "garage",
+    "create",
+    "csv",
+    "setup"
+   ]
+  },
+  "card": {
+   "title": "Insurance inventory",
+   "sources": {
+    "photos": {
+     "table": "photos",
+     "limit": 500
+    },
+    "items": {
+     "table": "items",
+     "limit": 500
+    },
+    "setup": {
+     "table": "setup",
+     "limit": 10
+    },
+    "reading": {
+     "batch": "create"
+    }
+   },
+   "states": {
+    "empty": "No photos yet. Tap Take photos, or a room, and photograph your things, as many and as fast as you like."
+   },
+   "pieces": [
+    {
+     "type": "header",
+     "eyebrow": "Bridgit applet",
+     "text": "Photograph your things, then create the inventory."
+    },
+    {
+     "type": "metrics",
+     "items": [
+      {
+       "label": "Photos",
+       "value": {
+        "$source": "photos.count"
+       },
+       "format": "number"
+      },
+      {
+       "label": "Items",
+       "value": {
+        "$source": "items.count"
+       },
+       "format": "number"
+      },
+      {
+       "label": "Read in the last run",
+       "value": {
+        "$source": "reading.done"
+       },
+       "format": "number",
+       "empty": "None yet"
+      }
+     ]
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "camera",
+       "label": "Take photos",
+       "style": "primary",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "room": {
+           "$input": "room"
+          }
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "kitchen",
+       "label": "Kitchen photos",
+       "style": "plain",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "room": "kitchen"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      },
+      {
+       "id": "living",
+       "label": "Living room photos",
+       "style": "plain",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "room": "living room"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      },
+      {
+       "id": "bedroom",
+       "label": "Bedroom photos",
+       "style": "plain",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "room": "bedroom"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      },
+      {
+       "id": "garage",
+       "label": "Garage photos",
+       "style": "plain",
+       "do": {
+        "camera": {
+         "table": "photos",
+         "photo": "photo",
+         "row": {
+          "status": "new",
+          "room": "garage"
+         },
+         "size": "large",
+         "lens": "back"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "create",
+       "label": "Create inventory",
+       "style": "primary",
+       "do": {
+        "flow": {
+         "$flow": "read"
+        },
+        "for_each": {
+         "$source": "photos"
+        },
+        "only_if": {
+         "item": "status",
+         "is_not": "done"
+        },
+        "with": {
+         "row": {
+          "$item": "id"
+         },
+         "photo": {
+          "$item": "photo"
+         },
+         "room": {
+          "$item": "room"
+         }
+        },
+        "max": 200,
+        "progress": "Reading"
+       }
+      }
+     ]
+    },
+    {
+     "type": "gallery",
+     "photos": {
+      "$source": "photos"
+     },
+     "photo": "photo",
+     "caption": "status",
+     "words": {
+      "new": "New",
+      "reading": "Reading…",
+      "done": "Done",
+      "failed": "Couldn’t read"
+     },
+     "caption_count": "items",
+     "limit": 24,
+     "empty": "No photos yet."
+    },
+    {
+     "type": "header",
+     "title": "Items by category"
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "items"
+     },
+     "limit": 500,
+     "group_by": "category",
+     "totals": [
+      "new_usd",
+      "used_usd"
+     ],
+     "columns": [
+      {
+       "key": "label",
+       "label": "Item"
+      },
+      {
+       "key": "new_usd",
+       "label": "New, each",
+       "format": "money",
+       "currency": "USD"
+      },
+      {
+       "key": "used_usd",
+       "label": "Used, each",
+       "format": "money",
+       "currency": "USD"
+      }
+     ],
+     "photo": {
+      "column": "photo",
+      "box": "box"
+     },
+     "owner_edit": true,
+     "owner_delete": true,
+     "marks": {
+      "insurable": {
+       "true": "Insurable",
+       "false": "Not insurable"
+      }
+     },
+     "empty": "Items appear here as photos are read."
+    },
+    {
+     "type": "header",
+     "title": "Items by room"
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "items"
+     },
+     "limit": 500,
+     "group_by": "room",
+     "totals": [
+      "new_usd",
+      "used_usd"
+     ],
+     "columns": [
+      {
+       "key": "label",
+       "label": "Item"
+      },
+      {
+       "key": "new_usd",
+       "label": "New, each",
+       "format": "money",
+       "currency": "USD"
+      },
+      {
+       "key": "used_usd",
+       "label": "Used, each",
+       "format": "money",
+       "currency": "USD"
+      }
+     ],
+     "photo": {
+      "column": "photo",
+      "box": "box"
+     },
+     "owner_edit": true,
+     "owner_delete": true,
+     "empty": "Rooms appear here as photos are read."
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "csv",
+       "label": "Share CSV",
+       "style": "plain",
+       "do": {
+        "step": {
+         "type": "share",
+         "table": "items",
+         "as": "csv",
+         "title": "Insurance inventory",
+         "columns": [
+          "room",
+          "category",
+          "label",
+          "brand",
+          "model",
+          "quantity",
+          "condition",
+          {
+           "key": "new_usd",
+           "label": "New, each",
+           "format": "money",
+           "currency": "USD"
+          },
+          {
+           "key": "used_usd",
+           "label": "Used, each",
+           "format": "money",
+           "currency": "USD"
+          },
+          "insurable",
+          "note",
+          "confidence"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Prices are a model’s estimates for one of each item, not an appraisal. Totals count one of each. For a set, open the item or the CSV for its Qty and multiply. Reading costs about half a cent a photo, within the applet’s budget ($1 a day unless you change it)."
+    },
+    {
+     "type": "header",
+     "title": "History",
+     "text": "Every photo and how reading it went. Open one to change its room before it is read, or set it back to New to read it again."
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "photos"
+     },
+     "limit": 50,
+     "columns": [
+      {
+       "key": "taken_at",
+       "label": "Taken",
+       "format": "time"
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "format": "words",
+       "words": {
+        "new": "New",
+        "reading": "Reading…",
+        "done": "Done",
+        "failed": "Couldn’t read"
+       }
+      },
+      {
+       "key": "room",
+       "label": "Room"
+      },
+      {
+       "key": "tried_at",
+       "label": "Last tried",
+       "format": "time"
+      }
+     ],
+     "photo": {
+      "column": "photo"
+     },
+     "owner_edit": true,
+     "owner_delete": true,
+     "empty": "No photos yet."
+    },
+    {
+     "type": "header",
+     "title": "Settings",
+     "text": "Unless changed: room worked out from each photo, up to 30 items a photo, up to 300 photos a day, and a budget of $1 a day and $10 a month. The newest row below is what the applet last used. Your agent changes settings with POST /v1/applets/installed/{id}/update with config."
+    },
+    {
+     "type": "table",
+     "rows": {
+      "$source": "setup"
+     },
+     "limit": 10,
+     "columns": [
+      {
+       "key": "since",
+       "label": "Recorded",
+       "format": "time"
+      },
+      {
+       "key": "room",
+       "label": "Room for Take photos"
+      },
+      {
+       "key": "items_per_photo",
+       "label": "Items per photo"
+      },
+      {
+       "key": "photo_reads_per_day",
+       "label": "Reads a day"
+      }
+     ],
+     "empty": "Nothing recorded yet."
+    },
+    {
+     "type": "buttons",
+     "items": [
+      {
+       "id": "setup",
+       "label": "Record current settings",
+       "style": "plain",
+       "do": {
+        "flow": {
+         "$flow": "note_setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "header",
+     "title": "How it works",
+     "text": "Create inventory runs this once for each photo that isn’t Done, one at a time, up to 200 a tap. Nothing runs on a schedule."
+    },
+    {
+     "type": "text",
+     "text": "1. Note the settings in use, if they changed since the last reading. 2. Stamp the photo with the time of this try. 3. Send the photo to the appraisal service, which lists the items with prices. 4. Save every item, in the photo’s own room or else the room the service saw. 5. Mark the photo Done with its item count, cost and model."
+    },
+    {
+     "type": "text",
+     "text": "If a photo can’t be read, it stays New with its Last tried time and the next photo is read. Tap Create inventory to try again. If the daily count or the budget is used up, reading stops and the rest stay New. If the app is cut off mid-photo, that photo may list its items twice after the next try: delete the extra rows. Photos, items and the settings used are saved on the device as each step finishes. They are kept for 10 years, up to 1000 photos and 1000 items; then the oldest go."
+    },
+    {
+     "type": "header",
+     "title": "Devices it uses"
+    },
+    {
+     "type": "text",
+     "text": "Phone or tablet with the applet (the home device): Takes the photos, runs the flow, keeps every photo and row, and makes the CSV. Everything else connects to it."
+    },
+    {
+     "type": "text",
+     "text": "Appraisal service (cloud, needed to read photos): Reads one photo at a time with Gemini 3.8 Flash and returns items, prices and the room. The home device sends it a photo over the internet, only while Create inventory runs."
+    },
+    {
+     "type": "text",
+     "text": "Your Bridgit portal (cloud copy of this page): Holds a copy of the photos, items and setup while the portal is on. The home device sends changes up and collects your edits when it checks in. Your computer or another device (optional viewer): Shows this page at bridgit.cc after you sign in, edits rows and downloads the CSV. It can’t take photos for the applet. It talks to the portal, never straight to the home device."
+    }
+   ]
   }
+ }
 }
