@@ -1,5 +1,9 @@
 # Kitchen cleanliness monitor
 
+## 0.2.2
+
+Package 1.3.6: the card shows the saved settings, and its waiting text follows the photo check setting.
+
 ## 0.2.1
 
 Package 1.3.5: the practice record lists the practices it was reviewed against.

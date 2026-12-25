@@ -1,9 +1,10 @@
-// Checks every portal and the two generated indexes. Node.js built-ins only.
+// Checks every portal and the generated indexes. Node.js built-ins only.
 //   node catalog.mjs           check (what CI runs)
-//   node catalog.mjs --write   regenerate catalog.json and PORTALS.md, then check
+//   node catalog.mjs --write   regenerate catalog.json, PORTALS.md and CONFIGURATION.md, then check
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { configurationOf } from './configuration.mjs'
 
 const read = path => readFileSync(path, 'utf8')
 const json = path => JSON.parse(read(path))
@@ -128,6 +129,7 @@ function checkPortalFields(dir, meta, pkg) {
 const catalog = []
 const rows = []
 const layoutRows = []
+const configurations = []
 for (const id of readdirSync('portals').sort()) {
   const dir = 'portals/' + id
   const meta = json(dir + '/portal.json')
@@ -141,6 +143,7 @@ for (const id of readdirSync('portals').sort()) {
     assert.equal(entry.id, id)
     assert.equal(entry.name, meta.name)
     assert.equal(entry.version ?? null, meta.packageVersion)
+    try { configurations.push(configurationOf(entry)) } catch (error) { check(false, dir + '/' + meta.definition + ': ' + error.message) }
     if (meta.definition === 'package/applet.json') {
       checkPortalFields(dir, meta, checkPackage(dir + '/package/applet.json', id, true))
       const editions = dir + '/package/editions'
@@ -163,6 +166,7 @@ for (const id of readdirSync('portals').sort()) {
 assert(catalog.length > 0)
 const outputs = {
   'catalog.json': JSON.stringify(catalog, null, 2) + '\n',
+  'CONFIGURATION.md': ['# Portal configuration', '', 'Generated from the portal definitions by `node catalog.mjs --write`.', '', ...configurations, ''].join('\n'),
   'PORTALS.md': ['# Bridgit portals', '',
     'Installable packages. "Runs on" lists the Bridgit 4.x clients that run the package today; the note in its `portal.json` says why when none does.',
     '"Hosted services" are the calls the package declares. "Cloud off" is what its main function does without them.', '',
