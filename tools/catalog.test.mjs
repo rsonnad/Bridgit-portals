@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -154,5 +154,6 @@ test('the layout entries are listed apart and not installable', () => {
     assert(!packages.includes('| ' + id + ' |') && layouts.includes('| ' + id + ' |'), id)
     assert.equal(catalog.find(p => p.id === id).installable, false)
   }
-  assert.equal(catalog.filter(p => p.installable).length, 9)
+  // exactly the portals that ship a package, however many there are
+  assert.deepEqual(catalog.filter(p => p.installable).map(p => p.id), catalog.filter(p => existsSync(join(repo, 'portals', p.id, 'package'))).map(p => p.id))
 })
