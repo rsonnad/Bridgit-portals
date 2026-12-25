@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front Door Monitor</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header><h1>Front Door</h1><p id="line" role="status">Loading…</p></header>
+<nav aria-label="Views">
+  <button type="button" data-tab="now" aria-current="page">Now</button>
+  <button type="button" data-tab="history">History</button>
+  <button type="button" data-tab="setup">Setup</button>
+</nav>
+<main>
+  <section id="gate" hidden></section>
+  <section id="now"></section>
+  <section id="history" hidden></section>
+  <section id="setup" hidden></section>
+</main>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<script>/*JS*/</script>
+</body>
+</html>

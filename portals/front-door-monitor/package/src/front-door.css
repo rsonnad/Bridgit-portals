@@ -1,0 +1,38 @@
+:root{color-scheme:light dark;--bg:#f3f5f7;--card:#fff;--line:#d5dbe1;--ink:#17212b;--mut:#566370;--acc:#17507d;--on:#fff;--soft:#e6eef5;--warn:#7a4b00;--warnbg:#fff4dc;--bad:#a3271d;--ok:#1d6b3a}
+@media(prefers-color-scheme:dark){:root{--bg:#10161c;--card:#1a232c;--line:#34414d;--ink:#e8edf2;--mut:#a3b1be;--acc:#8fc3ee;--on:#0d1a26;--soft:#243341;--warn:#ffd591;--warnbg:#3a2c10;--bad:#ff9d92;--ok:#86d7a2}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
+header,nav,main{max-width:960px;margin:0 auto;padding:0 16px}
+header{padding-top:16px}h1{font-size:22px;margin:0}h2{font-size:18px;margin:24px 0 8px}h3{font-size:16px;margin:0}
+#line{margin:2px 0 12px;color:var(--mut)}
+nav{display:flex;gap:8px;border-bottom:1px solid var(--line)}
+nav button{background:none;color:var(--mut);border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 10px}
+nav button[aria-current]{color:var(--acc);border-color:var(--acc);font-weight:600}
+main{padding-bottom:40px}
+button,input,select,textarea{font:inherit;min-height:44px}
+button{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);cursor:pointer}
+button.main{background:var(--acc);color:var(--on);border-color:var(--acc)}button.bad{color:var(--bad)}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;flex:none;accent-color:var(--acc)}
+.views{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:16px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure img,.nopic{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0c1116;color:#c9d3dc}
+.nopic{display:grid;place-content:center;text-align:center;padding:16px}
+figcaption{padding:10px 12px}figcaption p,.mut{margin:0;color:var(--mut);font-size:14px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;margin:16px 0}.note ul{margin:4px 0;padding-left:20px}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list li{display:flex;gap:12px;align-items:center;padding:8px 12px}.list li+li{border-top:1px solid var(--line)}
+.open{flex:1;min-width:0;text-align:left;border:0;background:none;color:inherit;padding:4px 0;display:flex;gap:12px;align-items:center}
+.open img{width:72px;height:44px;object-fit:cover;border-radius:6px;background:var(--soft);flex:none}
+.tags{display:block;color:var(--mut);font-size:14px}.open b{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--acc);font-weight:600}
+form,.cam{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.fields{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start}
+.f{display:grid;gap:4px}.f small{color:var(--mut)}.f.check{grid-template-columns:auto 1fr;align-items:center;column-gap:10px}.f.check small{grid-column:2}
+.msg{margin:0;font-size:14px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.cam img{width:100%;max-width:420px;border-radius:8px;display:block;margin:10px 0}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--acc)}
+dialog{width:min(720px,calc(100vw - 24px));border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:16px}dialog::backdrop{background:#0009}
+dialog img{width:100%;border-radius:8px;margin:12px 0}
