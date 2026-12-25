@@ -1,0 +1,84 @@
+{
+ "format": "bridgit-page/1",
+ "id": "portrait-studio",
+ "title": "Doggy Portrait Maker",
+ "summary": "Photos of the dog picked for portraits, and how far each portrait has got.",
+ "theme": {
+  "accent": "gilt"
+ },
+ "fresh_s": 3600,
+ "sources": {
+  "portraits": {
+   "table": "portraits",
+   "limit": 24
+  }
+ },
+ "blocks": [
+  {
+   "type": "header",
+   "eyebrow": "Portrait studio",
+   "title": "Doggy Portrait Maker",
+   "text": "Fresh portraits of the dog, from fresh monitor photos."
+  },
+  {
+   "type": "gallery",
+   "photos": {
+    "$source": "portraits.items"
+   },
+   "photo": "source",
+   "caption": "title",
+   "limit": 24,
+   "empty": "No portrait photos yet."
+  },
+  {
+   "type": "section",
+   "title": "Progress"
+  },
+  {
+   "type": "table",
+   "rows": {
+    "$source": "portraits.items"
+   },
+   "limit": 24,
+   "columns": [
+    {
+     "key": "title",
+     "label": "Portrait"
+    },
+    {
+     "key": "style",
+     "label": "Style"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "format": "words",
+     "words": {
+      "to_paint": "Waiting to be painted",
+      "painting": "Being painted",
+      "painted": "Painted",
+      "skipped": "Skipped",
+      "failed": "Not painted"
+     }
+    }
+   ],
+   "empty": "No portraits yet."
+  },
+  {
+   "type": "section",
+   "title": "Where it runs"
+  },
+  {
+   "type": "text",
+   "text": "The camera phone takes the photo and checks for the dog. The portrait studio on a home computer paints it and keeps the finished portraits."
+  },
+  {
+   "type": "note",
+   "text": "Made on request, never from the continuous monitor stream. The studio keeps its spending limits on by default."
+  }
+ ],
+ "states": {
+  "empty": "No portraits yet.",
+  "stale": "Last updated {ago}."
+ }
+}

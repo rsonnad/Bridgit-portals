@@ -1,10 +1,10 @@
 {
  "format": "bridgit-template/1",
  "id": "doggy-portrait-maker",
- "version": "1.0.3",
+ "version": "1.1.0",
  "kind": "applet",
  "name": "Doggy Portrait Maker",
- "summary": "Makes stylized portraits of the dog from the dog monitor's photos. Tap a style: the applet takes a fresh photo from the monitor camera, checks that the dog is in it and looks good, and queues it as a portrait to paint. Only a tap starts it, never the continuous stream, and it stops at its daily cap.",
+ "summary": "Makes stylized portraits of the dog from the dog monitor's photos. Tap a style: the applet takes a fresh photo from the monitor camera, checks that the dog is in it, notes what the dog looks like and queues it for the portrait studio, which paints it. Only a tap starts it, never the continuous stream, and it stops at its daily cap.",
  "runtime": {
   "adapter": "bridgit.package.v1",
   "applet_key": "doggy-portrait-maker",
@@ -54,8 +54,10 @@
       "label": "Status",
       "options": [
        "to_paint",
+       "painting",
        "painted",
-       "skipped"
+       "skipped",
+       "failed"
       ]
      },
      "source": {
@@ -64,11 +66,73 @@
      },
      "photo": {
       "type": "photo",
-      "label": "Portrait"
+      "label": "Portrait",
+      "description": "Kept for a painted copy on the phone. Agents cannot add photos to the phone yet, so the painted portrait is in the studio under portrait_id."
      },
      "taken_at": {
       "type": "time",
       "label": "Photographed"
+     },
+     "coat": {
+      "type": "choice",
+      "label": "Coat",
+      "options": [
+       "black",
+       "white",
+       "brown",
+       "golden",
+       "grey",
+       "black_and_tan",
+       "black_and_white",
+       "brown_and_white",
+       "brindle_or_merle",
+       "unclear"
+      ]
+     },
+     "coat_length": {
+      "type": "choice",
+      "label": "Coat length",
+      "options": [
+       "short",
+       "medium",
+       "long",
+       "curly",
+       "wiry",
+       "unclear"
+      ]
+     },
+     "ears": {
+      "type": "choice",
+      "label": "Ears",
+      "options": [
+       "upright",
+       "folded",
+       "floppy",
+       "unclear"
+      ]
+     },
+     "pose": {
+      "type": "choice",
+      "label": "Pose",
+      "options": [
+       "face",
+       "sitting",
+       "standing",
+       "lying",
+       "unclear"
+      ]
+     },
+     "portrait_id": {
+      "type": "text",
+      "label": "Portrait in the studio"
+     },
+     "painted_at": {
+      "type": "time",
+      "label": "Painted"
+     },
+     "note": {
+      "type": "text",
+      "label": "Note"
      }
     }
    }
@@ -92,7 +156,9 @@
       "camera": {
        "$input": "camera"
       },
-      "keep": true
+      "keep": true,
+      "on_error": "retry",
+      "retries": 1
      },
      {
       "id": "look",
@@ -105,8 +171,67 @@
        "dog": {
         "type": "noul",
         "instructions": "Is a dog clearly visible in the attached photo, large enough in the frame, and in focus enough for a portrait? A painting, toy or picture of a dog does not count."
+       },
+       "coat": {
+        "type": "choice",
+        "instructions": "What colour is the most prominent dog's coat?",
+        "criteria": {
+         "black": "Mostly black.",
+         "white": "Mostly white or cream.",
+         "brown": "Mostly brown, chocolate or liver.",
+         "golden": "Mostly golden, yellow, tan or red.",
+         "grey": "Mostly grey, silver or blue.",
+         "black_and_tan": "Black with tan or brown markings.",
+         "black_and_white": "Black and white patches.",
+         "brown_and_white": "Brown, tan or red with white patches.",
+         "brindle_or_merle": "Striped, mottled or speckled.",
+         "unclear": "The colour cannot be told."
+        }
+       },
+       "coat_length": {
+        "type": "choice",
+        "instructions": "How long is the most prominent dog's coat?",
+        "criteria": {
+         "short": "Short, smooth coat.",
+         "medium": "Medium-length coat.",
+         "long": "Long, flowing coat.",
+         "curly": "Curly or wavy coat.",
+         "wiry": "Rough or wiry coat.",
+         "unclear": "It cannot be told."
+        }
+       },
+       "ears": {
+        "type": "choice",
+        "instructions": "How does the most prominent dog hold its ears?",
+        "criteria": {
+         "upright": "Ears stand up.",
+         "folded": "Ears stand and fold over at the tip.",
+         "floppy": "Ears hang down.",
+         "unclear": "The ears cannot be seen."
+        }
+       },
+       "pose": {
+        "type": "choice",
+        "instructions": "How is the most prominent dog posed?",
+        "criteria": {
+         "face": "Head and shoulders, or facing the camera.",
+         "sitting": "Sitting.",
+         "standing": "Standing or walking.",
+         "lying": "Lying down.",
+         "unclear": "It cannot be told."
+        }
        }
       }
+     },
+     {
+      "type": "notice",
+      "only_if": {
+       "step": "look.answers.dog",
+       "below": 0.6
+      },
+      "title": "No portrait this time",
+      "text": "The dog couldn't be seen clearly in the photo. Try again when the dog is in view.",
+      "on_error": "skip"
      },
      {
       "type": "stop",
@@ -132,17 +257,33 @@
        },
        "taken_at": {
         "$step": "shot.taken_at"
+       },
+       "coat": {
+        "$step": "look.answers.coat"
+       },
+       "coat_length": {
+        "$step": "look.answers.coat_length"
+       },
+       "ears": {
+        "$step": "look.answers.ears"
+       },
+       "pose": {
+        "$step": "look.answers.pose"
        }
-      }
+      },
+      "on_error": "retry",
+      "retries": 2
      },
      {
       "type": "event",
-      "text": "A new portrait photo is waiting to be painted in the portraits table."
+      "text": "A new portrait photo is waiting to be painted in the portraits table.",
+      "on_error": "skip"
      },
      {
       "type": "notice",
       "title": "A portrait photo is ready",
-      "text": "The dog photo is saved. Its portrait appears in the page once it is painted."
+      "text": "The dog photo is saved. The portrait studio paints it next.",
+      "on_error": "skip"
      }
     ]
    }
@@ -164,7 +305,7 @@
    "lan_camera"
   ],
   "remote": [
-   "Each tap sends one fresh monitor photo to a cloud AI model (Clef) to check that the dog is visible. Nothing is sent continuously. Painting the portrait, if it uses a hosted image model, is done by your own controlling agent under its own caps and is not part of this applet's budget."
+   "Each tap sends one fresh monitor photo to a cloud AI model (Clef) to check that the dog is visible and to note its coat, ears and pose. Nothing is sent continuously. The portrait studio you run then paints it, with the painter and spending limits set there; that is not part of this applet's budget."
   ],
   "automatic_grants": false
  },
@@ -181,7 +322,7 @@
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.0.2",
+  "from": "1.0.3",
   "rules": [
    "A revision that adds a permission waits for the owner; otherwise the phone swaps it in and keeps unchanged parts."
   ],
@@ -208,7 +349,7 @@
   "retention": {
    "local": "Portrait rows and photos stay on the phone for a year or 200 rows, then the oldest go."
   },
-  "execution": "Runs on the phone and only when the owner taps a style. One photo and one model check per tap, capped at five a day; the monitor stream is never processed automatically. Painted portraits are attached by the owner's controlling agent through the portraits table API."
+  "execution": "Runs on the phone and only when the owner taps a style. One photo and one model check per tap, capped at five a day; the monitor stream is never processed automatically. The portrait studio reads waiting rows and their photos with a managing key, paints them and writes the result back to the row."
  },
  "ui": {
   "inputs": {
@@ -268,6 +409,10 @@
     "portraits": {
      "table": "portraits",
      "limit": 100
+    },
+    "runs": {
+     "runs": "workflow",
+     "limit": 5
     }
    },
    "states": {
@@ -339,16 +484,6 @@
      ]
     },
     {
-     "type": "gallery",
-     "photos": {
-      "$source": "portraits"
-     },
-     "photo": "photo",
-     "caption": "title",
-     "limit": 24,
-     "empty": "Painted portraits appear here."
-    },
-    {
      "type": "table",
      "rows": {
       "$source": "portraits"
@@ -360,18 +495,25 @@
        "label": "Portrait"
       },
       {
-       "key": "style",
-       "label": "Style"
-      },
-      {
        "key": "status",
        "label": "Status",
        "format": "words",
        "words": {
         "to_paint": "Waiting to be painted",
+        "painting": "Being painted",
         "painted": "Painted",
-        "skipped": "Skipped"
+        "skipped": "Skipped",
+        "failed": "Not painted"
        }
+      },
+      {
+       "key": "taken_at",
+       "label": "Photographed",
+       "format": "ago"
+      },
+      {
+       "key": "note",
+       "label": "Note"
       }
      ],
      "photo": {
@@ -382,8 +524,39 @@
      "empty": "Photographs wait here to be painted."
     },
     {
+     "type": "gallery",
+     "photos": {
+      "$source": "portraits"
+     },
+     "photo": "source",
+     "caption": "title",
+     "limit": 24,
+     "empty": "Photos taken for portraits appear here."
+    },
+    {
+     "type": "timeline",
+     "items": {
+      "$source": "runs.items"
+     },
+     "time": "started_at",
+     "label": "status",
+     "label_format": "words",
+     "label_words": {
+      "completed": "Finished",
+      "failed": "Didn't finish",
+      "unknown_outcome": "Interrupted",
+      "running": "Working"
+     },
+     "limit": 5,
+     "empty": "No runs yet."
+    },
+    {
+     "type": "text",
+     "text": "How it works: 1. This phone or its house camera takes a photo. 2. Clef checks for the dog. 3. The photo waits here. 4. The portrait studio on your computer paints it. 5. The finished portrait hangs in the studio."
+    },
+    {
      "type": "note",
-     "text": "A tap takes one photo and asks a cloud vision model once whether the dog is in it. The applet never processes the monitor's stream by itself. Painting uses your agent's image model with its cost caps on."
+     "text": "A tap takes one photo and asks a cloud vision model once. The applet never processes the monitor's stream by itself. Painting, its limits and the finished portraits are in the portrait studio, which you open in a browser."
     }
    ]
   }
