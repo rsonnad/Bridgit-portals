@@ -1,0 +1,727 @@
+{
+ "format": "bridgit-template/1",
+ "id": "shared-board",
+ "version": "2.0.0",
+ "kind": "applet",
+ "name": "Shared Board",
+ "summary": "One notice board for your household: notes with video and audio that you can correct, remove and bring back, the same on every device signed in to your account and for the people you invite.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "shared-board",
+  "status": "installable_package",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+ },
+ "defaults": {},
+ "observation_schema": {
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+ },
+ "metrics": [],
+ "processing": {
+  "tables": [
+   {
+    "id": "board_notes",
+    "label": "Notes",
+    "keep_days": 3650,
+    "max_rows": 5000,
+    "columns": {
+     "uid": {
+      "type": "text",
+      "label": "Note id"
+     },
+     "title": {
+      "type": "text",
+      "label": "Title"
+     },
+     "body": {
+      "type": "text",
+      "label": "Note"
+     },
+     "color": {
+      "type": "choice",
+      "label": "Colour",
+      "options": [
+       "yellow",
+       "blue",
+       "green",
+       "pink"
+      ]
+     },
+     "position": {
+      "type": "number",
+      "label": "Place on the board"
+     },
+     "created_at": {
+      "type": "time",
+      "label": "Added"
+     }
+    }
+   },
+   {
+    "id": "board_media",
+    "label": "Files",
+    "keep_days": 3650,
+    "max_rows": 5000,
+    "columns": {
+     "uid": {
+      "type": "text",
+      "label": "File row id"
+     },
+     "note_uid": {
+      "type": "text",
+      "label": "Note id"
+     },
+     "name": {
+      "type": "text",
+      "label": "Name"
+     },
+     "file": {
+      "type": "file",
+      "label": "File"
+     },
+     "media_type": {
+      "type": "text",
+      "label": "Media type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "label": "Size (bytes)"
+     },
+     "created_at": {
+      "type": "time",
+      "label": "Added"
+     }
+    }
+   },
+   {
+    "id": "board_changes",
+    "label": "Changes",
+    "keep_days": 3650,
+    "max_rows": 10000,
+    "columns": {
+     "uid": {
+      "type": "text",
+      "label": "Change id"
+     },
+     "target": {
+      "type": "choice",
+      "label": "What changed",
+      "options": [
+       "note",
+       "media",
+       "board"
+      ]
+     },
+     "target_uid": {
+      "type": "text",
+      "label": "Note or file id"
+     },
+     "op": {
+      "type": "choice",
+      "label": "Change",
+      "options": [
+       "edit",
+       "move",
+       "remove",
+       "restore",
+       "configure"
+      ]
+     },
+     "title": {
+      "type": "text",
+      "label": "Title at the time"
+     },
+     "set": {
+      "type": "json",
+      "label": "New values",
+      "description": "Only the values this change sets. edit: any of title, body, color. move: position. configure: settings by key, null for back to default. remove and restore: empty."
+     },
+     "base": {
+      "type": "text",
+      "label": "Last change its writer had seen"
+     },
+     "rev": {
+      "type": "integer",
+      "label": "1 + the highest rev its writer had seen for this note, file or board"
+     },
+     "created_at": {
+      "type": "time",
+      "label": "Changed"
+     }
+    }
+   }
+  ]
+ },
+ "permissions": {
+  "required": [
+   "applet_data"
+  ],
+  "optional": [],
+  "remote": [
+   "When you start the shared board or switch on Cloud copy, its notes, changes, video and audio are stored in your Bridgit account so your other devices and the people you invite can see them. Files count against your account’s storage."
+  ],
+  "automatic_grants": false
+ },
+ "lifecycle": {
+  "states": [
+   "awaiting_owner",
+   "active",
+   "paused",
+   "removed"
+  ],
+  "start": "The owner approves the package. The owner then starts the shared board on the web, or switches on Cloud copy on a device; both join the same board.",
+  "stop": "Switching off Cloud copy stops that device from syncing. The shared board stays.",
+  "delete": "Removing the applet removes the device’s own copy. The owner deletes the shared board and its files separately, with the agent API or by erasing the account."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": null,
+  "rules": [
+   "1.0.0 was a reference example whose backend was never released, so there is no data to move.",
+   "A later edition may add columns and never removes or retypes one.",
+   "An edition that adds a permission waits for the owner."
+  ],
+  "rollback": "Install the earlier edition as an update."
+ },
+ "ui": {
+  "inputs": {},
+  "card": {
+   "title": "Shared Board",
+   "sources": {
+    "notes": {
+     "table": "board_notes",
+     "limit": 50
+    },
+    "files": {
+     "table": "board_media",
+     "limit": 50
+    },
+    "changes": {
+     "table": "board_changes",
+     "limit": 50
+    }
+   },
+   "pieces": [
+    {
+     "type": "text",
+     "text": "Notes added"
+    },
+    {
+     "type": "timeline",
+     "items": {
+      "$source": "notes"
+     },
+     "time": "created_at",
+     "time_format": "ago",
+     "label": "title",
+     "detail": "body",
+     "limit": 20,
+     "empty": "No notes yet."
+    },
+    {
+     "type": "text",
+     "text": "Files added"
+    },
+    {
+     "type": "timeline",
+     "items": {
+      "$source": "files"
+     },
+     "time": "created_at",
+     "time_format": "ago",
+     "label": "name",
+     "detail": "media_type",
+     "limit": 20,
+     "empty": "No files yet."
+    },
+    {
+     "type": "text",
+     "text": "Changes"
+    },
+    {
+     "type": "timeline",
+     "items": {
+      "$source": "changes"
+     },
+     "time": "created_at",
+     "time_format": "ago",
+     "label": "op",
+     "detail": "title",
+     "limit": 20,
+     "empty": "No changes yet.",
+     "label_words": {
+      "edit": "Changed",
+      "move": "Moved",
+      "remove": "Removed",
+      "restore": "Restored",
+      "configure": "Settings changed"
+     }
+    },
+    {
+     "type": "note",
+     "text": "Open the board in a browser to change it."
+    }
+   ]
+  },
+  "settings": {
+   "stored_in": "board_changes, op \"configure\"",
+   "scope": "The whole board",
+   "list": [
+    {
+     "key": "board_name",
+     "label": "Board name",
+     "type": "string",
+     "default": "Shared Board",
+     "help": "Shown at the top on every device.",
+     "min": 1,
+     "max": 60
+    },
+    {
+     "key": "sort",
+     "label": "Note order",
+     "type": "string",
+     "default": "position",
+     "options": [
+      "position",
+      "newest"
+     ],
+     "words": {
+      "position": "The order you set",
+      "newest": "Newest first"
+     }
+    },
+    {
+     "key": "default_color",
+     "label": "Colour of new notes",
+     "type": "string",
+     "default": "yellow",
+     "options": [
+      "yellow",
+      "blue",
+      "green",
+      "pink"
+     ],
+     "words": {
+      "yellow": "Yellow",
+      "blue": "Blue",
+      "green": "Green",
+      "pink": "Pink"
+     }
+    },
+    {
+     "key": "refresh_s",
+     "label": "Check for changes every (seconds)",
+     "type": "integer",
+     "default": 30,
+     "help": "15 to 3600, while the board is open.",
+     "min": 15,
+     "max": 3600
+    },
+    {
+     "key": "attachments",
+     "label": "Allow video and audio",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "key": "max_file_mb",
+     "label": "Largest file (MB)",
+     "type": "integer",
+     "default": 30,
+     "help": "1 to 30.",
+     "min": 1,
+     "max": 30
+    }
+   ]
+  },
+  "orchestration": [
+   {
+    "id": "open_board",
+    "label": "Open and refresh",
+    "runs": "board",
+    "triggers": [
+     "The board is opened",
+     "Every \"check for changes\" interval while it is open",
+     "The device is back online",
+     "Refresh is tapped"
+    ],
+    "keeps": "The notes and changes read so far, and how far it has read, while the board is open.",
+    "steps": [
+     {
+      "id": "find_board",
+      "does": "Find the shared copy this account owns or was invited to",
+      "needs": "Internet and a signed-in account",
+      "on_failure": "stop"
+     },
+     {
+      "id": "read_new",
+      "does": "Read what changed since the last read",
+      "needs": "Permission to view the board",
+      "on_failure": "stop"
+     },
+     {
+      "id": "send_waiting",
+      "does": "Send changes that are still waiting on this device",
+      "needs": "Permission to edit the board",
+      "on_failure": "wait"
+     },
+     {
+      "id": "read_files",
+      "does": "Check which files are still stored",
+      "needs": "File access from this device",
+      "on_failure": "continue"
+     }
+    ]
+   },
+   {
+    "id": "save_change",
+    "label": "Save a change",
+    "runs": "board",
+    "triggers": [
+     "A note is added, changed, moved, removed or restored",
+     "A setting is changed",
+     "The agent API is called"
+    ],
+    "keeps": "The change, with its own id, on this device until the shared copy has it.",
+    "steps": [
+     {
+      "id": "check_input",
+      "does": "Check lengths, choices and limits",
+      "needs": "Nothing",
+      "on_failure": "stop"
+     },
+     {
+      "id": "check_latest",
+      "does": "Read the newest version and stop if someone else changed the same thing",
+      "needs": "Internet; skipped when offline",
+      "on_failure": "stop"
+     },
+     {
+      "id": "keep",
+      "does": "Keep the change on this device",
+      "needs": "Storage in the browser",
+      "on_failure": "stop"
+     },
+     {
+      "id": "send",
+      "does": "Send it to the shared copy",
+      "needs": "Internet and permission to edit",
+      "on_failure": "wait"
+     },
+     {
+      "id": "read_back",
+      "does": "Read it back; only then does it count as saved",
+      "needs": "Internet",
+      "on_failure": "wait"
+     }
+    ]
+   },
+   {
+    "id": "attach_file",
+    "label": "Attach a video or audio file",
+    "runs": "board",
+    "triggers": [
+     "A file is chosen on a note",
+     "The agent API is called"
+    ],
+    "keeps": "Nothing until the upload ends. An upload that no note names is deleted by the service after 7 days.",
+    "steps": [
+     {
+      "id": "check_file",
+      "does": "Check the type and size against the settings",
+      "needs": "Attachments switched on",
+      "on_failure": "stop"
+     },
+     {
+      "id": "upload",
+      "does": "Store the file in the account’s private storage",
+      "needs": "Internet, permission to edit and free storage",
+      "on_failure": "stop"
+     },
+     {
+      "id": "keep",
+      "does": "Keep the link between the note and the file",
+      "needs": "Storage in the browser",
+      "on_failure": "stop"
+     },
+     {
+      "id": "send",
+      "does": "Send the link to the shared copy",
+      "needs": "Internet and permission to edit",
+      "on_failure": "wait"
+     },
+     {
+      "id": "read_back",
+      "does": "Read it back; only then does it count as saved",
+      "needs": "Internet",
+      "on_failure": "wait"
+     }
+    ]
+   },
+   {
+    "id": "remove_file",
+    "label": "Remove a file",
+    "runs": "board",
+    "triggers": [
+     "Remove is confirmed on a file",
+     "The agent API is called"
+    ],
+    "keeps": "Who removed the file and when. The file itself is gone.",
+    "steps": [
+     {
+      "id": "keep",
+      "does": "Keep the removal on this device",
+      "needs": "Storage in the browser",
+      "on_failure": "stop"
+     },
+     {
+      "id": "send",
+      "does": "Send it to the shared copy",
+      "needs": "Internet and permission to edit",
+      "on_failure": "wait"
+     },
+     {
+      "id": "read_back",
+      "does": "Read it back",
+      "needs": "Internet",
+      "on_failure": "wait"
+     },
+     {
+      "id": "delete_bytes",
+      "does": "Delete the stored file",
+      "needs": "The board’s owner, or whoever added the file",
+      "on_failure": "continue"
+     }
+    ]
+   },
+   {
+    "id": "turn_on",
+    "label": "Start the shared board",
+    "runs": "board",
+    "triggers": [
+     "The owner taps Start a shared board",
+     "The agent API is called with the owner’s session"
+    ],
+    "keeps": "One shared copy for each account and board.",
+    "steps": [
+     {
+      "id": "create_copy",
+      "does": "Create the shared copy, or return the one that exists",
+      "needs": "The owner’s own sign-in",
+      "on_failure": "stop"
+     },
+     {
+      "id": "read_new",
+      "does": "Read what it already holds",
+      "needs": "Internet",
+      "on_failure": "stop"
+     }
+    ]
+   },
+   {
+    "id": "device_sync",
+    "label": "Sync the Android app",
+    "runs": "app",
+    "triggers": [
+     "The owner switches on Cloud copy for this applet",
+     "A row is written on the device",
+     "The app’s own background schedule"
+    ],
+    "keeps": "The device’s own rows, what it has sent and how far it has read.",
+    "steps": [
+     {
+      "id": "push",
+      "does": "Send the device’s new rows, signed with the device’s key",
+      "needs": "Cloud copy on and the device linked to the account",
+      "on_failure": "wait"
+     },
+     {
+      "id": "pull",
+      "does": "Copy everyone else’s rows into the device’s own tables",
+      "needs": "Internet",
+      "on_failure": "wait"
+     }
+    ]
+   }
+  ],
+  "topology": {
+   "nodes": [
+    {
+     "id": "web",
+     "kind": "Browser",
+     "role": "Main board",
+     "where": "Any phone, tablet or computer",
+     "runs": [
+      "The full board: notes, files, history and setup",
+      "Keeps changes that are still waiting"
+     ],
+     "ready": "Needs the board page on bridgit.cc"
+    },
+    {
+     "id": "android",
+     "kind": "Android phone or tablet",
+     "role": "Synced device",
+     "where": "Bridgit 4.x for Android",
+     "runs": [
+      "Keeps its own copy of the tables",
+      "Syncs in the background when Cloud copy is on",
+      "Files screen: add, play and remove",
+      "Activity page (view only)"
+     ],
+     "ready": "Needs this package in the applet library"
+    },
+    {
+     "id": "cloud",
+     "kind": "Bridgit account",
+     "role": "Shared copy",
+     "where": "Bridgit’s cloud",
+     "runs": [
+      "Holds every note, change and file of the board",
+      "Checks who may view or edit",
+      "Numbers every change so all devices agree"
+     ],
+     "ready": "Released"
+    },
+    {
+     "id": "agent",
+     "kind": "Managing agent",
+     "role": "Reads and configures",
+     "where": "Any computer with Node.js",
+     "runs": [
+      "The agent API and command line: everything the board page can do"
+     ],
+     "ready": "Works with an account session; use one invited as an editor"
+    },
+    {
+     "id": "other",
+     "kind": "iPhone, iPad, Mac, Windows, Linux",
+     "role": "Through the browser",
+     "where": "Bridgit apps without an applet runner",
+     "runs": [
+      "Open the board page in a browser"
+     ],
+     "ready": "No app part yet"
+    }
+   ],
+   "links": [
+    {
+     "from": "web",
+     "to": "cloud",
+     "carries": "Changes and files, both ways",
+     "how": "HTTPS through bridgit.cc",
+     "proves": "The account sign-in"
+    },
+    {
+     "from": "android",
+     "to": "cloud",
+     "carries": "Rows both ways in the background; files on request",
+     "how": "HTTPS to Bridgit",
+     "proves": "The device’s own key and its account link"
+    },
+    {
+     "from": "agent",
+     "to": "cloud",
+     "carries": "Changes, files, settings and people",
+     "how": "HTTPS",
+     "proves": "An account session"
+    },
+    {
+     "from": "agent",
+     "to": "android",
+     "carries": "Cloud copy on or off; files up to 1 MB",
+     "how": "The device’s control API",
+     "proves": "A control key the owner granted"
+    },
+    {
+     "from": "other",
+     "to": "web",
+     "carries": "Opens the board page",
+     "how": "A link",
+     "proves": "The account sign-in"
+    }
+   ]
+  },
+  "portal": {
+   "include": "always",
+   "tables": [
+    "board_notes",
+    "board_media",
+    "board_changes"
+   ],
+   "actions": []
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "Notes and changes are appended with ids made once, so a retry never adds twice; a stale edit is stopped and the typed text stays; saved is said only after read-back; removal asks first and notes can be brought back; waiting, refused, offline and signed-out states are separate.",
+    "practice_ids": [
+     "GOV-001",
+     "GOV-002",
+     "UI-001",
+     "UI-002",
+     "UI-003",
+     "A11Y-001",
+     "A11Y-002",
+     "LAYOUT-001",
+     "TABLE-001",
+     "MEDIA-001",
+     "MEDIA-002",
+     "STATE-001",
+     "STATE-002",
+     "STATE-003",
+     "DATA-001",
+     "DATA-002",
+     "DATA-003",
+     "API-001",
+     "UPGRADE-003",
+     "PERF-001",
+     "visible-review",
+     "capture-when-ready",
+     "frame-guidance",
+     "choose-before-work",
+     "prepare-before-presenting",
+     "stop-on-close",
+     "recover-save-failures",
+     "one-primary-action"
+    ]
+   },
+   "exceptions": []
+  }
+ },
+ "data_policy": {
+  "backend_default": "device_only",
+  "device_only": {
+   "server_registration": false,
+   "uploads": false,
+   "remote_models": false,
+   "derived_telemetry": false,
+   "queue": false
+  },
+  "scope": [
+   "device_id",
+   "applet_instance_id"
+  ],
+  "sharing": {
+   "role": "none",
+   "people": "Your own signed-in devices. You can also invite people by email address to view or edit, and remove them again."
+  },
+  "retention": {
+   "local": "Rows stay on the device for the package’s table limits.",
+   "server": "Only once you start the shared board: notes, changes and who made them stay until you delete the board. A removed note stays in the history and can be brought back; a removed file is deleted."
+  },
+  "enable": "Owner approval, then Start a shared board on the web or Cloud copy on a device. Neither happens by itself.",
+  "disable": "Switch off Cloud copy on the device, or delete the shared board.",
+  "execution": "No models and no paid calls. The board checks for changes while it is open; the Bridgit app syncs in the background when Cloud copy is on."
+ },
+ "assets": {}
+}

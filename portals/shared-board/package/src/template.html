@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared Board</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1 id="name">Shared Board</h1>
+  <button id="refresh" type="button">Refresh</button>
+  <p id="status" role="status">Loading…</p>
+</header>
+<div id="notice" role="alert" hidden></div>
+<nav role="tablist" aria-label="Shared Board">
+  <button role="tab" id="tab-board" aria-controls="board" aria-selected="true">Board</button>
+  <button role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1">History</button>
+  <button role="tab" id="tab-setup" aria-controls="setup" aria-selected="false" tabindex="-1">Setup</button>
+</nav>
+<main>
+  <section id="board" role="tabpanel" aria-labelledby="tab-board">
+    <div id="blocked" hidden></div>
+    <form id="new" hidden>
+      <input id="new-title" placeholder="Title" aria-label="Title of the new note" maxlength="200">
+      <textarea id="new-body" placeholder="Write a note" aria-label="Text of the new note" maxlength="2000"></textarea>
+      <div class="row"><label>Colour <select id="new-color"></select></label><button id="add" class="primary" disabled>Add note</button></div>
+      <p class="error" id="new-error" role="alert" hidden></p>
+    </form>
+    <ul id="notes"></ul>
+    <p id="empty" hidden>No notes yet.</p>
+    <div id="loose"></div>
+  </section>
+  <section id="history" role="tabpanel" aria-labelledby="tab-history" hidden></section>
+  <section id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden></section>
+</main>
+<script>var PAGE=/*PAGE*/;
+/*JS*/</script>
+</body>
+</html>
