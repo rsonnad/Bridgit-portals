@@ -1,0 +1,353 @@
+{
+ "format": "bridgit-template/1",
+ "id": "event-registry",
+ "version": "1.1.0",
+ "kind": "applet",
+ "name": "Event Registry",
+ "summary": "See and manage what your applets and devices tell each other: event types, endpoints, subscriptions and recent activity.",
+ "runtime": {
+  "adapter": "bridgit.package.v1",
+  "applet_key": "event-registry",
+  "supports_dynamic_execution": false
+ },
+ "config_schema": {
+  "type": "object",
+  "properties": {
+   "refresh_seconds": {
+    "type": "integer",
+    "enum": [
+     0,
+     30,
+     60,
+     300,
+     900
+    ]
+   },
+   "activity_rows": {
+    "type": "integer",
+    "minimum": 10,
+    "maximum": 100
+   },
+   "quiet_after_hours": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 168
+   },
+   "record_checks": {
+    "type": "boolean"
+   },
+   "default_view": {
+    "type": "string",
+    "enum": [
+     "overview",
+     "registry",
+     "activity",
+     "devices",
+     "setup"
+    ]
+   }
+  },
+  "required": [
+   "refresh_seconds",
+   "activity_rows",
+   "quiet_after_hours",
+   "record_checks",
+   "default_view"
+  ],
+  "additionalProperties": false
+ },
+ "defaults": {
+  "refresh_seconds": 60,
+  "activity_rows": 50,
+  "quiet_after_hours": 72,
+  "record_checks": true,
+  "default_view": "overview"
+ },
+ "processing": {
+  "tables": [
+   {
+    "id": "registry_changes",
+    "label": "Changes",
+    "keep_days": 3650,
+    "max_rows": 5000,
+    "columns": {
+     "uid": {
+      "type": "text",
+      "label": "Record id",
+      "description": "UUID made where the row was written; the key in the shared backend."
+     },
+     "op": {
+      "type": "choice",
+      "label": "Change",
+      "options": [
+       "put",
+       "delete"
+      ]
+     },
+     "kind": {
+      "type": "choice",
+      "label": "Kind",
+      "options": [
+       "types",
+       "groups",
+       "endpoints",
+       "subscriptions"
+      ]
+     },
+     "item": {
+      "type": "text",
+      "label": "Item",
+      "description": "The id, for example door.opened@1."
+     },
+     "value": {
+      "type": "json",
+      "label": "Value",
+      "description": "The complete item for a put, as PUT /v1/orchestration/{kind}/{item} takes it in \"value\". Empty for a delete."
+     },
+     "reason": {
+      "type": "text",
+      "label": "Reason"
+     },
+     "state": {
+      "type": "choice",
+      "label": "State",
+      "options": [
+       "waiting",
+       "applying",
+       "unconfirmed",
+       "applied",
+       "declined",
+       "withdrawn",
+       "failed"
+      ]
+     },
+     "outcome": {
+      "type": "text",
+      "label": "Outcome"
+     },
+     "base_revision": {
+      "type": "integer",
+      "label": "Proposed at revision"
+     },
+     "result_revision": {
+      "type": "integer",
+      "label": "Applied at revision"
+     },
+     "proposed_at": {
+      "type": "time",
+      "label": "Proposed"
+     },
+     "decided_at": {
+      "type": "time",
+      "label": "Decided"
+     }
+    }
+   },
+   {
+    "id": "registry_checks",
+    "label": "Checks",
+    "keep_days": 3650,
+    "max_rows": 5000,
+    "columns": {
+     "uid": {
+      "type": "text",
+      "label": "Record id",
+      "description": "UUID made where the row was written; the key in the shared backend."
+     },
+     "checked_at": {
+      "type": "time",
+      "label": "Checked"
+     },
+     "revision_seen": {
+      "type": "integer",
+      "label": "Revision"
+     },
+     "state": {
+      "type": "choice",
+      "label": "Result",
+      "options": [
+       "ok",
+       "attention",
+       "empty"
+      ]
+     },
+     "problems": {
+      "type": "integer",
+      "label": "Problems"
+     },
+     "types": {
+      "type": "integer",
+      "label": "Event types"
+     },
+     "groups": {
+      "type": "integer",
+      "label": "Groups"
+     },
+     "endpoints": {
+      "type": "integer",
+      "label": "Endpoints"
+     },
+     "subscriptions": {
+      "type": "integer",
+      "label": "Subscriptions"
+     },
+     "mark": {
+      "type": "text",
+      "label": "Mark",
+      "description": "Revision and problem codes. A new row is written when this differs."
+     }
+    }
+   },
+   {
+    "id": "registry_settings",
+    "label": "Settings",
+    "keep_days": 3650,
+    "max_rows": 50,
+    "columns": {
+     "uid": {
+      "type": "text",
+      "label": "Record id",
+      "description": "UUID made where the row was written; the key in the shared backend."
+     },
+     "name": {
+      "type": "text",
+      "label": "Setting",
+      "description": "A name from config_schema."
+     },
+     "value": {
+      "type": "text",
+      "label": "Value",
+      "description": "The value as JSON, checked against config_schema."
+     }
+    }
+   }
+  ]
+ },
+ "permissions": {
+  "required": [
+   "applet_data"
+  ],
+  "optional": [],
+  "automatic_grants": false,
+  "remote": [
+   "Proposed changes, check results and settings are stored in your Bridgit account’s shared backend, so your other devices and the web page see them.",
+   "The web page reads your account’s event registry, recent activity and linked devices with your Google sign-in, and changes the registry only when you approve a change."
+  ]
+ },
+ "lifecycle": {
+  "states": [
+   "awaiting_owner",
+   "active",
+   "paused",
+   "removed"
+  ],
+  "start": "The owner adds it to My applets. Shared mode on one device turns on saved settings, proposals and history.",
+  "stop": "It works only while the page is open. Events keep flowing without it.",
+  "delete": "Removing the applet leaves event types, endpoints and subscriptions as they are. The owner deletes its saved records on the web page of the shared backend."
+ },
+ "migration": {
+  "strategy": "explicit_owner_opt_in",
+  "from": null,
+  "rules": [
+   "Version 1.0.0 was a page layout without a package or records, so there is nothing to move.",
+   "A revision only adds tables or columns to the shared schema."
+  ],
+  "rollback": "Remove the applet. The registry itself does not change."
+ },
+ "data_policy": {
+  "backend_default": "shared",
+  "scope": [
+   "owner_account",
+   "package_id"
+  ],
+  "shared": {
+   "tables": [
+    "registry_changes",
+    "registry_checks",
+    "registry_settings"
+   ],
+   "members": "owner_account",
+   "retire": "tombstone",
+   "offline": "refuse"
+  },
+  "enable": "Owner approval, then shared mode on for this applet on one device.",
+  "disable": "Turning shared mode off takes that device out. The registry still opens on the web, without saved settings or history.",
+  "sharing": {
+   "role": "none",
+   "people": "The owner’s linked devices and web sign-in."
+  },
+  "retention": {
+   "shared": "Changes, checks and settings stay until the owner deletes them. The account service keeps its own activity for 7 days."
+  },
+  "execution": "Runs in the web page, the phone card and the managing agent’s command line. No models and no background work."
+ },
+ "ui": {
+  "inputs": {},
+  "card": {
+   "title": "Event Registry",
+   "asset": "card.html",
+   "data": {}
+  },
+  "portal": {
+   "include": "always",
+   "tables": [
+    "registry_changes",
+    "registry_checks",
+    "registry_settings"
+   ],
+   "actions": []
+  },
+  "practices": {
+   "contract": "bridgit-practices/1",
+   "catalog": "1.0.0",
+   "review": {
+    "decision": "no-new-practice",
+    "reason": "Changes carry the expected revision, are applied only after the owner approves the exact change and effect shown, and count as applied only after read-back. Tables sort on every data column. Failed saves are named and keep the result on screen.",
+    "practice_ids": [
+     "GOV-001",
+     "UI-001",
+     "UI-002",
+     "UI-003",
+     "A11Y-001",
+     "A11Y-002",
+     "LAYOUT-001",
+     "TABLE-001",
+     "TABLE-002",
+     "DATA-001",
+     "DATA-002",
+     "DATA-003",
+     "API-001",
+     "STATE-003",
+     "one-primary-action",
+     "recover-save-failures",
+     "UPGRADE-003"
+    ]
+   },
+   "exceptions": [
+    {
+     "id": "event-registry-custom-card-1-1-0",
+     "practice": "UI-001",
+     "target": "/assets/card.html",
+     "reason": "The card shows flows step by step and the device topology, which managed components do not draw.",
+     "alternative": "Move to managed components when they can draw steps and topology.",
+     "acceptance": [
+      "Check the card and page in light and dark, by keyboard, at 320, 768 and 1280 px."
+     ],
+     "review_on": "next change to the card"
+    }
+   ]
+  }
+ },
+ "assets": {
+  "card.html": {
+   "media_type": "text/html",
+   "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Event Registry</title>\n<style>:root { color-scheme: light dark; --bg: #fff; --fg: #1d1d1f; --dim: #5f5f66; --line: #d2d2d8; --soft: #f4f3f7; --accent: #6d587e; --on: #fff; --ok: #17663a; --warn: #8a4b08; --bad: #a4231a; }\n@media (prefers-color-scheme: dark) { :root { --bg: #17161a; --fg: #f2f1f5; --dim: #b3b0bb; --line: #45424d; --soft: #232128; --accent: #c4aed8; --on: #17161a; --ok: #8fd6aa; --warn: #f0b870; --bad: #ff9d94; } }\n* { box-sizing: border-box; }\nbody { font: 1rem/1.45 system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }\nmain { max-width: 960px; margin: 0 auto; padding: 16px; }\nh1 { font-size: 1.5rem; margin: 0; } h2 { font-size: 1.125rem; margin: 24px 0 8px; } p { margin: 6px 0; }\nbutton, select, input, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 44px; max-width: 100%; }\nbutton { cursor: pointer; } button.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; } button:disabled { opacity: .55; cursor: default; }\n:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }\ninput[type=checkbox] { min-height: 0; width: 20px; height: 20px; } textarea { width: 100%; min-height: 96px; font-family: ui-monospace, monospace; font-size: 0.875rem; }\n.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top { justify-content: space-between; }\nnav { margin: 16px 0; border-bottom: 1px solid var(--line); } nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; } nav button[aria-current] { border-color: var(--accent); font-weight: 600; }\n.dim { color: var(--dim); font-size: 0.875rem; } .error { color: var(--bad); }\n.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; margin: 12px 0; } .stats button { text-align: left; background: var(--soft); } .stats b { display: block; font-size: 1.5rem; }\nul.list, ul.cards, ul.links { list-style: none; padding: 0; margin: 8px 0; } ul.list > li, ul.links > li { border-top: 1px solid var(--line); padding: 10px 0; } ul.list .row { margin-top: 6px; }\nul.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 8px; } ul.cards li { background: var(--soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }\n.pill { display: inline-block; font-size: 0.8125rem; border: 1px solid currentColor; border-radius: 99px; padding: 0 8px; color: var(--dim); } .pill.ok, .pill.done, .pill.applied, .pill.received { color: var(--ok); } .pill.waiting, .pill.applying, .pill.unconfirmed, .pill.partly, .pill.attention { color: var(--warn); } .pill.problem, .pill.failed, .pill.stopped { color: var(--bad); }\n.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: break-word; } th button { border: 0; padding: 0; background: none; font-weight: 600; text-align: left; outline-offset: -3px; } td:first-child { min-width: 130px; }\ndialog h2 { margin-top: 0; } dialog { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; width: min(620px, calc(100vw - 16px)); padding: 16px; } dialog::backdrop { background: rgb(0 0 0 / .45); }\nlabel { display: block; margin: 10px 0; } label > input:not([type=checkbox]), label > select { display: block; width: 100%; margin-top: 4px; } label.tick { display: flex; gap: 8px; align-items: center; min-height: 44px; margin: 0; } fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }\npre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: 10px; border-radius: 8px; font-size: 0.875rem; }\n.flow { border-top: 1px solid var(--line); padding: 8px 0; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } .flow li { margin: 8px 0; }\nsvg text { fill: var(--fg); font-size: 13px; } svg .dim { fill: var(--dim); font-size: 12px; } svg rect { fill: var(--soft); stroke: var(--line); } svg path { fill: none; stroke: var(--accent); stroke-width: 2; } svg path.direct { stroke-dasharray: 5 4; }\n</style>\n</head>\n<body><main>\n<div class=\"row top\"><h1>Event Registry</h1><button id=\"refresh\">Refresh</button></div>\n<p id=\"device\">Checking this device…</p>\n<h2>Last check</h2><div id=\"last\"></div>\n<h2>Waiting for you</h2><ul class=\"list\" id=\"changes\"></ul><p id=\"said\" class=\"error\" role=\"status\"></p>\n<details><summary>How it works</summary><div id=\"how\"></div></details>\n</main>\n<script>var Flow = (function () {\n'use strict';\nvar DEFS = [\n{ id: 'check', name: 'Check the registry', runs: 'applet',\ntriggers: ['The page opens', 'Refresh', 'The timer, while the page is visible (refresh_seconds)', 'An agent calls check'],\nsteps: [\n{ id: 'records', name: 'Read settings and saved changes', needs: 'Shared mode', on_fail: 'continue', failure: 'Uses the default settings. Changes are kept only until the page closes.' },\n{ id: 'registry', name: 'Read the registry', needs: 'Owner’s Google sign-in', on_fail: 'stop', failure: 'Keeps the last result and marks it as old.' },\n{ id: 'activity', name: 'Read recent activity', needs: 'Owner’s Google sign-in', on_fail: 'continue', failure: 'Shows the registry without activity.' },\n{ id: 'devices', name: 'Read linked devices', needs: 'Owner’s Google sign-in', on_fail: 'continue', failure: 'Shows device ids and makes no claim about them.' },\n{ id: 'assess', name: 'Work out what needs attention', needs: 'The registry', on_fail: 'stop', failure: 'Keeps the last result.' },\n{ id: 'settle', name: 'Settle interrupted changes', needs: 'The registry and saved changes', on_fail: 'continue', failure: 'Tries again at the next check.' },\n{ id: 'record', name: 'Save this check if something changed', needs: 'Shared mode and record_checks', on_fail: 'continue', failure: 'The result still shows. The history has a gap.' }\n],\nkeeps: 'registry_checks: one row each time the revision or the problems change.' },\n{ id: 'change', name: 'Change the registry', runs: 'applet',\ntriggers: ['The owner fills in a form', 'A suggested fix', 'An agent proposes a change'],\nsteps: [\n{ id: 'validate', name: 'Check the change and its effect', needs: 'The registry', on_fail: 'stop', failure: 'Shows what to correct. Nothing is saved.' },\n{ id: 'propose', name: 'Save it as waiting', needs: 'Shared mode', on_fail: 'continue', failure: 'Kept only until the page closes.' },\n{ id: 'approve', name: 'Wait for the owner', needs: 'The owner’s decision on this exact change', on_fail: 'wait', failure: 'Waits without a time limit. Decline or withdraw ends it.' },\n{ id: 'recheck', name: 'Read the registry again', needs: 'Owner’s Google sign-in', on_fail: 'wait', failure: 'If the effect is different now, the owner is asked again.' },\n{ id: 'apply', name: 'Send one change', needs: 'The revision just read', on_fail: 'wait', failure: 'A newer revision sends it back to the owner. It is never forced.' },\n{ id: 'readback', name: 'Read it back', needs: 'Owner’s Google sign-in', on_fail: 'wait', failure: 'Marked as unconfirmed. The next check settles it.' },\n{ id: 'result', name: 'Save the result', needs: 'Shared mode', on_fail: 'continue', failure: 'The registry has changed. The next check saves the result.' }\n],\nkeeps: 'registry_changes: the change, who proposed it, its state and the revision it produced.' },\n{ id: 'event', name: 'How an event travels', runs: 'bridgit',\ntriggers: ['An applet or service on an enrolled device reports something'],\nsteps: [\n{ id: 'publish', name: 'The device saves and signs the event', needs: 'An endpoint that sends this type', on_fail: 'wait', failure: 'Offline: kept on the device until the event expires, at most 24 hours.' },\n{ id: 'match', name: 'The account matches it to subscriptions', needs: 'A live subscription', on_fail: 'stop', failure: 'No match: nothing is delivered.' },\n{ id: 'pull', name: 'The receiving device collects it', needs: 'A linked device', on_fail: 'wait', failure: 'Android checks about every 15 minutes. An expired event is dropped.' },\n{ id: 'store', name: 'The device confirms it has the event', needs: 'An endpoint that receives this type', on_fail: 'wait', failure: 'Collected again. Each receiver confirms separately.' },\n{ id: 'act', name: 'The receiving flow decides what to do', needs: 'That applet’s own permissions', on_fail: 'stop', failure: 'Receiving an event never gives permission to act.' }\n],\nkeeps: 'The account keeps activity for 7 days, without event contents.' }\n];\nvar TOPOLOGY = {\nnodes: [\n{ id: 'account', name: 'Bridgit account service', kind: 'Cloud', role: 'Keeps the registry and routes events', runs: 'Rules, matching, 7 days of activity, the applet’s shared records' },\n{ id: 'web', name: 'Owner’s browser', kind: 'Any device with a browser', role: 'Shows the registry and approves changes', runs: 'The Event Registry page' },\n{ id: 'agent', name: 'Managing agent', kind: 'Any computer', role: 'Checks, configures and proposes changes', runs: 'agent/registry.mjs or the same APIs' },\n{ id: 'android', name: 'Android phone or tablet', kind: 'Bridgit 4.x or attested 3.0.x', role: 'Sends and receives events', runs: 'Event journal, sync about every 15 minutes, installed flows' },\n{ id: 'service', name: 'Linux or Windows computer', kind: 'Bridgit 4.x service', role: 'Sends and receives events; subscriptions must name it', runs: 'Event journal and sync' },\n{ id: 'apple', name: 'iPhone, iPad or Mac', kind: 'Browser only', role: 'Shows the registry; cannot send or receive events yet', runs: 'The Event Registry page' }\n],\nlinks: [\n{ from: 'web', to: 'account', carries: 'Reads, approved changes', how: 'HTTPS, owner’s Google sign-in' },\n{ from: 'agent', to: 'account', carries: 'Reads, proposals, settings, approved changes', how: 'HTTPS, a session the owner authorized' },\n{ from: 'android', to: 'account', carries: 'Events and confirmations', how: 'HTTPS, signed by the attested device key' },\n{ from: 'service', to: 'account', carries: 'Events and confirmations', how: 'HTTPS, signed by the service’s software key' },\n{ from: 'android', to: 'android', carries: 'Events between applets on one device', how: 'On the device, for 5 minutes after a sync' }\n]\n};\nfunction def(id) { return DEFS.filter(function (d) { return d.id === id; })[0]; }\nasync function run(id, work, ctx, o) {\nvar d = def(id), on = !(o && o.from), trace = (o && o.trace) || { flow: id, trigger: (o && o.trigger) || '', started: Date.now(), state: 'running', steps: [] };\ntrace.state = 'running'; trace.error = null;\nfor (var i = 0; i < d.steps.length; i++) {\nvar s = d.steps[i];\nif (o && o.from === s.id) on = true;\nif (!on) continue;\nvar t = { id: s.id, state: 'running', note: '', at: Date.now() };\ntrace.steps = trace.steps.filter(function (x) { return x.id !== s.id; }).concat(t);\ntry { t.note = (await work[s.id](ctx)) || ''; t.state = 'done'; }\ncatch (e) {\nt.note = e.message; t.state = 'failed';\nif (s.on_fail !== 'continue') { trace.state = s.on_fail === 'wait' ? 'waiting' : 'stopped'; trace.error = e; break; }\n}\nif (o && o.until === s.id) { trace.state = 'waiting'; break; }\n}\nif (trace.state === 'running') trace.state = 'done';\ntrace.ended = Date.now();\nreturn trace;\n}\nreturn { DEFS: DEFS, TOPOLOGY: TOPOLOGY, def: def, run: run };\n})();\nvar PhoneHost = (function () {\n'use strict';\nfunction create(bridge) {\nasync function act(req) {\nif (!bridge || typeof bridge.act !== 'function') throw new Error('Open this card in Bridgit.');\nvar r = await bridge.act(req);\nif (r && r.ok) return r.body;\nvar b = (r && r.body) || {}, e = new Error(b.message || b.error || 'The phone did not answer.');\ne.code = b.error; throw e;\n}\nvar T = '/v1/applet/tables/';\nreturn {\ndeviceStatus: function () { return act({ method: 'GET', path: '/v1/orchestration' }); },\nrows: async function (table) {\nvar out = {}, since;\ndo {\nvar b = await act({ method: 'GET', path: T + table + '/rows', query: Object.assign({ limit: 200 }, since ? { since: since } : {}) });\n(b.items || []).forEach(function (r) { r = r.row || r; if (r.retired) delete out[r.uid]; else out[r.uid] = r; });\nsince = b.next;\n} while (since);\nreturn Object.keys(out).map(function (k) { return out[k]; });\n},\ndecline: function (row, at) {\nreturn act({ method: 'PATCH', path: T + 'registry_changes/rows/uid:' + row.uid, body: { set: { state: 'declined', decided_at: at }, change_id: crypto.randomUUID(), if_revision: row.revision } });\n}\n};\n}\nreturn { create: create };\n})();\nvar UI = (function () {\n'use strict';\nfunction esc(s) { return String(s == null ? '' : s).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); }\nfunction when(t) { var d = new Date(t); return t && !isNaN(d) ? d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; }\nfunction pill(state, text) { return '<span class=\"pill ' + esc(state) + '\">' + esc(text) + '</span>'; }\nvar STEP = { done: 'Done', failed: 'Failed', running: 'Running' }, RUN = { done: 'Finished', waiting: 'Waiting', stopped: 'Stopped', running: 'Running' };\nvar FAIL = { 'continue': 'If it fails, go on', stop: 'If it fails, stop', wait: 'If it fails, wait' };\nfunction flow(d, trace) {\nreturn '<details class=\"flow\" id=\"flow-' + d.id + '\"><summary>' + esc(d.name) + (trace ? ' ' + pill(trace.state, RUN[trace.state]) : '') + '</summary>' +\n'<p><b>Starts when</b> ' + d.triggers.map(esc).join(' · ') + '</p><ol>' + d.steps.map(function (s) {\nvar t = trace && trace.steps.filter(function (x) { return x.id === s.id; })[0];\nreturn '<li><b>' + esc(s.name) + '</b>' + (t ? ' ' + pill(t.state, STEP[t.state]) + ' <span class=\"dim\">' + esc(t.note) + '</span>' : '') +\n'<br><span class=\"dim\">Needs: ' + esc(s.needs) + '. ' + FAIL[s.on_fail] + ': ' + esc(s.failure) + '</span></li>';\n}).join('') + '</ol><p><b>Keeps</b> ' + esc(d.keeps) + '</p></details>';\n}\nfunction roles(t) {\nreturn '<ul class=\"cards\">' + t.nodes.map(function (n) { return '<li><b>' + esc(n.name) + '</b><span class=\"dim\">' + esc(n.kind) + '</span><span>' + esc(n.role) + '</span><span class=\"dim\">Runs: ' + esc(n.runs) + '</span></li>'; }).join('') + '</ul>' +\n'<ul class=\"links\">' + t.links.map(function (l) {\nvar name = function (id) { return t.nodes.filter(function (n) { return n.id === id; })[0].name; };\nreturn '<li><b>' + esc(name(l.from)) + ' ↔ ' + esc(name(l.to)) + '</b> ' + esc(l.carries) + '<br><span class=\"dim\">' + esc(l.how) + '</span></li>';\n}).join('') + '</ul>';\n}\nreturn { esc: esc, when: when, pill: pill, flow: flow, roles: roles };\n})();\n(function () {\n'use strict';\nvar host = PhoneHost.create(window.Bridgit || window.Bridget), $ = function (s) { return document.querySelector(s); }, changes = [];\nfunction newest(k) { return function (a, b) { return String(b[k]).localeCompare(String(a[k])); }; }\nasync function load() {\nvar part = await Promise.all([host.deviceStatus(), host.rows('registry_checks'), host.rows('registry_changes')].map(function (p) { return p.catch(function (e) { return e; }); }));\nvar d = part[0], c = part[1], x = part[2], last = Array.isArray(c) && c.sort(newest('checked_at'))[0];\n$('#device').textContent = d instanceof Error ? 'This device’s part in events is unknown: ' + d.message : !d.enabled ? 'This device does not take part in events.' : d.fresh ? 'This device sends and receives events.' : 'This device takes part in events but needs to connect.';\n$('#last').innerHTML = c instanceof Error ? '<p class=\"error\">' + UI.esc(c.message) + '</p>' : !last ? '<p>No check saved yet. Open Event Registry on bridgit.cc.</p>' :\n'<p>' + UI.pill(last.state, last.state === 'attention' ? 'Needs attention' : last.state === 'ok' ? 'Working' : 'Nothing connected') + ' ' + (last.problems ? last.problems + (last.problems === 1 ? ' problem' : ' problems') : '') + '</p><p>' +\n'Event types ' + last.types + ' · Endpoints ' + last.endpoints + ' · Subscriptions ' + last.subscriptions + '</p><p class=\"dim\">Revision ' + last.revision_seen + ' · checked ' + UI.when(last.checked_at) + '</p>';\nchanges = Array.isArray(x) ? x.filter(function (r) { return r.state === 'waiting'; }).sort(newest('proposed_at')) : [];\n$('#changes').innerHTML = x instanceof Error ? '<li class=\"error\">' + UI.esc(x.message) + '</li>' : changes.length ? changes.map(function (r) {\nreturn '<li><b>' + (r.op === 'delete' ? 'Remove ' : 'Save ') + UI.esc(r.kind + '/' + r.item) + '</b><br>' + UI.esc(r.reason) + '<br><span class=\"dim\">' + UI.esc(r.by) + ' · ' + UI.when(r.proposed_at) + '</span><div class=\"row\"><button data-uid=\"' + UI.esc(r.uid) + '\">Decline</button></div></li>';\n}).join('') + '<li class=\"dim\">Approve on bridgit.cc.</li>' : '<li>None.</li>';\n}\n$('#how').innerHTML = UI.roles(Flow.TOPOLOGY) + Flow.DEFS.map(function (d) { return UI.flow(d); }).join('');\n$('#refresh').onclick = load;\n$('#changes').onclick = async function (ev) {\nvar b = ev.target.closest('button'), r = b && changes.filter(function (c) { return c.uid === b.dataset.uid; })[0];\nif (!r) return;\nb.disabled = true; $('#said').textContent = '';\ntry { await host.decline(r, new Date().toISOString()); } catch (e) { $('#said').textContent = 'Not declined: ' + e.message; }\nload();\n};\nload();\n})();</script></body></html>\n",
+   "sha256": "63547f0690757c22b3645856e21316d69eb952272a05529e163a3542d29088a6"
+  },
+  "orchestration.json": {
+   "media_type": "application/json",
+   "text": "{\n \"format\": \"event-registry-orchestration/1\",\n \"flows\": [\n  {\n   \"id\": \"check\",\n   \"name\": \"Check the registry\",\n   \"runs\": \"applet\",\n   \"triggers\": [\n    \"The page opens\",\n    \"Refresh\",\n    \"The timer, while the page is visible (refresh_seconds)\",\n    \"An agent calls check\"\n   ],\n   \"steps\": [\n    {\n     \"id\": \"records\",\n     \"name\": \"Read settings and saved changes\",\n     \"needs\": \"Shared mode\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"Uses the default settings. Changes are kept only until the page closes.\"\n    },\n    {\n     \"id\": \"registry\",\n     \"name\": \"Read the registry\",\n     \"needs\": \"Owner’s Google sign-in\",\n     \"on_fail\": \"stop\",\n     \"failure\": \"Keeps the last result and marks it as old.\"\n    },\n    {\n     \"id\": \"activity\",\n     \"name\": \"Read recent activity\",\n     \"needs\": \"Owner’s Google sign-in\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"Shows the registry without activity.\"\n    },\n    {\n     \"id\": \"devices\",\n     \"name\": \"Read linked devices\",\n     \"needs\": \"Owner’s Google sign-in\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"Shows device ids and makes no claim about them.\"\n    },\n    {\n     \"id\": \"assess\",\n     \"name\": \"Work out what needs attention\",\n     \"needs\": \"The registry\",\n     \"on_fail\": \"stop\",\n     \"failure\": \"Keeps the last result.\"\n    },\n    {\n     \"id\": \"settle\",\n     \"name\": \"Settle interrupted changes\",\n     \"needs\": \"The registry and saved changes\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"Tries again at the next check.\"\n    },\n    {\n     \"id\": \"record\",\n     \"name\": \"Save this check if something changed\",\n     \"needs\": \"Shared mode and record_checks\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"The result still shows. The history has a gap.\"\n    }\n   ],\n   \"keeps\": \"registry_checks: one row each time the revision or the problems change.\"\n  },\n  {\n   \"id\": \"change\",\n   \"name\": \"Change the registry\",\n   \"runs\": \"applet\",\n   \"triggers\": [\n    \"The owner fills in a form\",\n    \"A suggested fix\",\n    \"An agent proposes a change\"\n   ],\n   \"steps\": [\n    {\n     \"id\": \"validate\",\n     \"name\": \"Check the change and its effect\",\n     \"needs\": \"The registry\",\n     \"on_fail\": \"stop\",\n     \"failure\": \"Shows what to correct. Nothing is saved.\"\n    },\n    {\n     \"id\": \"propose\",\n     \"name\": \"Save it as waiting\",\n     \"needs\": \"Shared mode\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"Kept only until the page closes.\"\n    },\n    {\n     \"id\": \"approve\",\n     \"name\": \"Wait for the owner\",\n     \"needs\": \"The owner’s decision on this exact change\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"Waits without a time limit. Decline or withdraw ends it.\"\n    },\n    {\n     \"id\": \"recheck\",\n     \"name\": \"Read the registry again\",\n     \"needs\": \"Owner’s Google sign-in\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"If the effect is different now, the owner is asked again.\"\n    },\n    {\n     \"id\": \"apply\",\n     \"name\": \"Send one change\",\n     \"needs\": \"The revision just read\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"A newer revision sends it back to the owner. It is never forced.\"\n    },\n    {\n     \"id\": \"readback\",\n     \"name\": \"Read it back\",\n     \"needs\": \"Owner’s Google sign-in\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"Marked as unconfirmed. The next check settles it.\"\n    },\n    {\n     \"id\": \"result\",\n     \"name\": \"Save the result\",\n     \"needs\": \"Shared mode\",\n     \"on_fail\": \"continue\",\n     \"failure\": \"The registry has changed. The next check saves the result.\"\n    }\n   ],\n   \"keeps\": \"registry_changes: the change, who proposed it, its state and the revision it produced.\"\n  },\n  {\n   \"id\": \"event\",\n   \"name\": \"How an event travels\",\n   \"runs\": \"bridgit\",\n   \"triggers\": [\n    \"An applet or service on an enrolled device reports something\"\n   ],\n   \"steps\": [\n    {\n     \"id\": \"publish\",\n     \"name\": \"The device saves and signs the event\",\n     \"needs\": \"An endpoint that sends this type\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"Offline: kept on the device until the event expires, at most 24 hours.\"\n    },\n    {\n     \"id\": \"match\",\n     \"name\": \"The account matches it to subscriptions\",\n     \"needs\": \"A live subscription\",\n     \"on_fail\": \"stop\",\n     \"failure\": \"No match: nothing is delivered.\"\n    },\n    {\n     \"id\": \"pull\",\n     \"name\": \"The receiving device collects it\",\n     \"needs\": \"A linked device\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"Android checks about every 15 minutes. An expired event is dropped.\"\n    },\n    {\n     \"id\": \"store\",\n     \"name\": \"The device confirms it has the event\",\n     \"needs\": \"An endpoint that receives this type\",\n     \"on_fail\": \"wait\",\n     \"failure\": \"Collected again. Each receiver confirms separately.\"\n    },\n    {\n     \"id\": \"act\",\n     \"name\": \"The receiving flow decides what to do\",\n     \"needs\": \"That applet’s own permissions\",\n     \"on_fail\": \"stop\",\n     \"failure\": \"Receiving an event never gives permission to act.\"\n    }\n   ],\n   \"keeps\": \"The account keeps activity for 7 days, without event contents.\"\n  }\n ],\n \"topology\": {\n  \"nodes\": [\n   {\n    \"id\": \"account\",\n    \"name\": \"Bridgit account service\",\n    \"kind\": \"Cloud\",\n    \"role\": \"Keeps the registry and routes events\",\n    \"runs\": \"Rules, matching, 7 days of activity, the applet’s shared records\"\n   },\n   {\n    \"id\": \"web\",\n    \"name\": \"Owner’s browser\",\n    \"kind\": \"Any device with a browser\",\n    \"role\": \"Shows the registry and approves changes\",\n    \"runs\": \"The Event Registry page\"\n   },\n   {\n    \"id\": \"agent\",\n    \"name\": \"Managing agent\",\n    \"kind\": \"Any computer\",\n    \"role\": \"Checks, configures and proposes changes\",\n    \"runs\": \"agent/registry.mjs or the same APIs\"\n   },\n   {\n    \"id\": \"android\",\n    \"name\": \"Android phone or tablet\",\n    \"kind\": \"Bridgit 4.x or attested 3.0.x\",\n    \"role\": \"Sends and receives events\",\n    \"runs\": \"Event journal, sync about every 15 minutes, installed flows\"\n   },\n   {\n    \"id\": \"service\",\n    \"name\": \"Linux or Windows computer\",\n    \"kind\": \"Bridgit 4.x service\",\n    \"role\": \"Sends and receives events; subscriptions must name it\",\n    \"runs\": \"Event journal and sync\"\n   },\n   {\n    \"id\": \"apple\",\n    \"name\": \"iPhone, iPad or Mac\",\n    \"kind\": \"Browser only\",\n    \"role\": \"Shows the registry; cannot send or receive events yet\",\n    \"runs\": \"The Event Registry page\"\n   }\n  ],\n  \"links\": [\n   {\n    \"from\": \"web\",\n    \"to\": \"account\",\n    \"carries\": \"Reads, approved changes\",\n    \"how\": \"HTTPS, owner’s Google sign-in\"\n   },\n   {\n    \"from\": \"agent\",\n    \"to\": \"account\",\n    \"carries\": \"Reads, proposals, settings, approved changes\",\n    \"how\": \"HTTPS, a session the owner authorized\"\n   },\n   {\n    \"from\": \"android\",\n    \"to\": \"account\",\n    \"carries\": \"Events and confirmations\",\n    \"how\": \"HTTPS, signed by the attested device key\"\n   },\n   {\n    \"from\": \"service\",\n    \"to\": \"account\",\n    \"carries\": \"Events and confirmations\",\n    \"how\": \"HTTPS, signed by the service’s software key\"\n   },\n   {\n    \"from\": \"android\",\n    \"to\": \"android\",\n    \"carries\": \"Events between applets on one device\",\n    \"how\": \"On the device, for 5 minutes after a sync\"\n   }\n  ]\n }\n}\n",
+   "sha256": "81f0387c936e8fd73f82d9359bbff9c1c7859d8c253e2eab784f0a2af06c4486"
+  }
+ }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Event Registry · Bridgit</title>
+<style>:root { color-scheme: light dark; --bg: #fff; --fg: #1d1d1f; --dim: #5f5f66; --line: #d2d2d8; --soft: #f4f3f7; --accent: #6d587e; --on: #fff; --ok: #17663a; --warn: #8a4b08; --bad: #a4231a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #17161a; --fg: #f2f1f5; --dim: #b3b0bb; --line: #45424d; --soft: #232128; --accent: #c4aed8; --on: #17161a; --ok: #8fd6aa; --warn: #f0b870; --bad: #ff9d94; } }
+* { box-sizing: border-box; }
+body { font: 1rem/1.45 system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0; } h2 { font-size: 1.125rem; margin: 24px 0 8px; } p { margin: 6px 0; }
+button, select, input, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 44px; max-width: 100%; }
+button { cursor: pointer; } button.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; } button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { min-height: 0; width: 20px; height: 20px; } textarea { width: 100%; min-height: 96px; font-family: ui-monospace, monospace; font-size: 0.875rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top { justify-content: space-between; }
+nav { margin: 16px 0; border-bottom: 1px solid var(--line); } nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; } nav button[aria-current] { border-color: var(--accent); font-weight: 600; }
+.dim { color: var(--dim); font-size: 0.875rem; } .error { color: var(--bad); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; margin: 12px 0; } .stats button { text-align: left; background: var(--soft); } .stats b { display: block; font-size: 1.5rem; }
+ul.list, ul.cards, ul.links { list-style: none; padding: 0; margin: 8px 0; } ul.list > li, ul.links > li { border-top: 1px solid var(--line); padding: 10px 0; } ul.list .row { margin-top: 6px; }
+ul.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 8px; } ul.cards li { background: var(--soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.pill { display: inline-block; font-size: 0.8125rem; border: 1px solid currentColor; border-radius: 99px; padding: 0 8px; color: var(--dim); } .pill.ok, .pill.done, .pill.applied, .pill.received { color: var(--ok); } .pill.waiting, .pill.applying, .pill.unconfirmed, .pill.partly, .pill.attention { color: var(--warn); } .pill.problem, .pill.failed, .pill.stopped { color: var(--bad); }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: break-word; } th button { border: 0; padding: 0; background: none; font-weight: 600; text-align: left; outline-offset: -3px; } td:first-child { min-width: 130px; }
+dialog h2 { margin-top: 0; } dialog { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; width: min(620px, calc(100vw - 16px)); padding: 16px; } dialog::backdrop { background: rgb(0 0 0 / .45); }
+label { display: block; margin: 10px 0; } label > input:not([type=checkbox]), label > select { display: block; width: 100%; margin-top: 4px; } label.tick { display: flex; gap: 8px; align-items: center; min-height: 44px; margin: 0; } fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: 10px; border-radius: 8px; font-size: 0.875rem; }
+.flow { border-top: 1px solid var(--line); padding: 8px 0; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } .flow li { margin: 8px 0; }
+svg text { fill: var(--fg); font-size: 13px; } svg .dim { fill: var(--dim); font-size: 12px; } svg rect { fill: var(--soft); stroke: var(--line); } svg path { fill: none; stroke: var(--accent); stroke-width: 2; } svg path.direct { stroke-dasharray: 5 4; }
+</style>
+</head>
+<body><main>
+<div class="row top"><h1>Event Registry</h1><div class="row" id="actions"></div></div>
+<p class="dim">What your applets and devices tell each other.</p>
+<p id="message" role="status">Loading…</p>
+<nav id="tabs" aria-label="Event Registry" hidden></nav>
+<div id="view"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+</main>
+<script src="app.js"></script></body></html>

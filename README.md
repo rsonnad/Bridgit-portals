@@ -1,10 +1,10 @@
 # Bridgit portals
 
-[Browse the 10 packages and 2 layout entries](PORTALS.md) · [Machine-readable catalog](catalog.json)
+[Browse the 12 packages and 1 layout entry](PORTALS.md) · [Machine-readable catalog](catalog.json)
 
 Each folder under `portals/` contains a portal manifest, a changelog and
-either an applet package or a website layout entry. Layout entries
-(`portals/dog`, `portals/event-registry`) cannot be installed. These definitions
+either an applet package or a website layout entry. The layout entry
+(`portals/dog`) cannot be installed. These definitions
 run with Bridgit. The hosted services and client runtime are separate.
 
 ## Clone and verify

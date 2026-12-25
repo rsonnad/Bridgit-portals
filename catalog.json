@@ -121,12 +121,24 @@
   {
     "id": "event-registry",
     "name": "Event Registry",
-    "version": "0.2.0",
-    "packageVersion": "1.0.0",
-    "definition": "definition.json",
-    "type": "layout",
-    "note": "Website layout entry with no sections, not an installable package.",
-    "installable": false
+    "version": "0.3.0",
+    "packageVersion": "1.1.0",
+    "definition": "package/applet.json",
+    "type": "package",
+    "runsOn": {
+      "clients": [],
+      "note": "The page is built for bridgit.cc and not published there yet. The phone card waits for a 4.x client that can show a package’s own card."
+    },
+    "hostedServices": [
+      "Account event registry (reads, and changes the owner approves)",
+      "Shared backend for proposals, checks and settings"
+    ],
+    "cloudOff": {
+      "works": "no",
+      "note": "The registry lives in the account service. Devices keep their own event queues while offline."
+    },
+    "budget": "none declared",
+    "installable": true
   },
   {
     "id": "exercise-check",
