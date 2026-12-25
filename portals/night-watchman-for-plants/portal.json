@@ -1,8 +1,8 @@
 {
   "id": "night-watchman-for-plants",
   "name": "Night Watchman for Plants",
-  "version": "0.3.2",
-  "packageVersion": "1.1.2",
+  "version": "0.4.0",
+  "packageVersion": "2.0.0",
   "definition": "package/applet.json",
   "type": "package",
   "runsOn": {

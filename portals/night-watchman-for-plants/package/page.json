@@ -1,0 +1,527 @@
+{
+ "format": "bridgit-page/1",
+ "id": "overnight-log",
+ "title": "Night Watchman for Plants",
+ "summary": "The plants' status and care log, animal visits, how the applet runs, its devices and its configuration.",
+ "theme": {
+  "accent": "jade"
+ },
+ "fresh_s": 86400,
+ "sources": {
+  "care": {
+   "table": "care",
+   "limit": 48
+  },
+  "visits": {
+   "table": "threats",
+   "limit": 24
+  },
+  "settings": {
+   "table": "settings",
+   "limit": 1
+  }
+ },
+ "blocks": [
+  {
+   "type": "header",
+   "title": "Night Watchman for Plants"
+  },
+  {
+   "type": "status",
+   "tone": "bad",
+   "text": "The last plant check failed",
+   "only_if": {
+    "source": "care.items.0.failed",
+    "is": true
+   }
+  },
+  {
+   "type": "status",
+   "tone": "warn",
+   "text": "The plants need care",
+   "only_if": {
+    "source": "care.items.0.state",
+    "in": [
+     "dry",
+     "wilting"
+    ]
+   }
+  },
+  {
+   "type": "metrics",
+   "items": [
+    {
+     "label": "Plants",
+     "value": {
+      "$source": "care.items.0.state"
+     },
+     "format": "words",
+     "words": {
+      "healthy": "Plants look fine",
+      "dry": "Plants look dry",
+      "wilting": "Plants are wilting",
+      "too_dark": "Too dark to judge",
+      "unclear": "Could not tell",
+      "started": "Check not finished",
+      "no_photo": "Failed: no photo",
+      "no_answer": "Failed: no answer"
+     },
+     "empty": "No check yet"
+    },
+    {
+     "label": "Last check",
+     "value": {
+      "$source": "care.items.0.checked_at"
+     },
+     "format": "ago",
+     "empty": "Never"
+    },
+    {
+     "label": "Animal visits",
+     "value": {
+      "$source": "visits.count"
+     },
+     "format": "number",
+     "empty": "0"
+    },
+    {
+     "label": "Scheduled checks",
+     "value": {
+      "$source": "settings.items.0.care"
+     },
+     "format": "words",
+     "words": {
+      "true": "On",
+      "false": "Off"
+     },
+     "empty": "On"
+    },
+    {
+     "label": "Scare sound",
+     "value": {
+      "$source": "settings.items.0.sound"
+     },
+     "format": "words",
+     "words": {
+      "true": "On",
+      "false": "Off"
+     },
+     "empty": "On"
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "title": "Check history"
+  },
+  {
+   "type": "timeline",
+   "items": {
+    "$source": "care.items"
+   },
+   "time": "checked_at",
+   "label": "state",
+   "label_format": "words",
+   "label_words": {
+    "healthy": "Plants look fine",
+    "dry": "Plants look dry",
+    "wilting": "Plants are wilting",
+    "too_dark": "Too dark to judge",
+    "unclear": "Could not tell",
+    "started": "Check not finished",
+    "no_photo": "Failed: no photo",
+    "no_answer": "Failed: no answer"
+   },
+   "limit": 20,
+   "empty": "No checks yet."
+  },
+  {
+   "type": "gallery",
+   "photos": {
+    "$source": "care.items"
+   },
+   "photo": "photo",
+   "caption": "state",
+   "caption_format": "words",
+   "words": {
+    "healthy": "Plants look fine",
+    "dry": "Plants look dry",
+    "wilting": "Plants are wilting",
+    "too_dark": "Too dark to judge",
+    "unclear": "Could not tell",
+    "started": "Check not finished",
+    "no_photo": "Failed: no photo",
+    "no_answer": "Failed: no answer"
+   },
+   "limit": 12,
+   "empty": "No plant photos yet."
+  },
+  {
+   "type": "section",
+   "title": "Animal visits"
+  },
+  {
+   "type": "table",
+   "rows": {
+    "$source": "visits.items"
+   },
+   "limit": 24,
+   "columns": [
+    {
+     "key": "seen_at",
+     "label": "Seen",
+     "format": "ago"
+    },
+    {
+     "key": "animal",
+     "label": "Visitor",
+     "format": "words",
+     "words": {
+      "rabbit": "Rabbit",
+      "other_animal": "Other animal"
+     }
+    },
+    {
+     "key": "sound",
+     "label": "Sound"
+    }
+   ],
+   "empty": "No animal has come for the plants."
+  },
+  {
+   "type": "section",
+   "title": "How it runs"
+  },
+  {
+   "type": "table",
+   "rows": [
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "Starts",
+     "does": "On the interval, inside the hours, while Scheduled checks is on",
+     "fails": ""
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "1",
+     "does": "Open a log row. Needs: Phone storage",
+     "fails": "Stops"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "2",
+     "does": "Photograph the plants. Needs: Camera",
+     "fails": "Logged as no photo"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "3",
+     "does": "Ask Clef how they look. Needs: Internet, budget",
+     "fails": "Logged as no answer"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "4",
+     "does": "Save the answer. Needs: An answer",
+     "fails": "Stops; row stays unfinished"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "5",
+     "does": "Log a missing answer. Needs: A photo, no answer",
+     "fails": "Stops; row stays unfinished"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "6",
+     "does": "Log a missing photo. Needs: No photo",
+     "fails": "Stops; row stays unfinished"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "7",
+     "does": "Send a silent plant notice. Needs: Dry or wilting; none sent within the gap",
+     "fails": "Skipped; next check tries again"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "8",
+     "does": "Remember the notice. Needs: A sent notice",
+     "fails": "Stops; may notify again"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "9",
+     "does": "Say that checks are failing. Needs: 3 failures in 24 h; none sent in 24 h",
+     "fails": "Skipped; next failure tries again"
+    },
+    {
+     "flow": "1. Scheduled plant check",
+     "step": "10",
+     "does": "Remember that notice. Needs: A sent notice",
+     "fails": "Stops; may notify again"
+    },
+    {
+     "flow": "2. Check now",
+     "step": "Starts",
+     "does": "The Check plants now button",
+     "fails": ""
+    },
+    {
+     "flow": "2. Check now",
+     "step": "1-6",
+     "does": "The same six steps as a scheduled check. No notices",
+     "fails": "The same"
+    },
+    {
+     "flow": "3. Animal watch",
+     "step": "Starts",
+     "does": "Every few seconds while the watch is on",
+     "fails": ""
+    },
+    {
+     "flow": "3. Animal watch",
+     "step": "1",
+     "does": "Compare with the last picture. Needs: Camera",
+     "fails": "Shown as a failed check; next one tries again"
+    },
+    {
+     "flow": "3. Animal watch",
+     "step": "2",
+     "does": "Ask Clef if an animal is there. Needs: A changed picture, hourly limit, budget",
+     "fails": "No answer, no response"
+    },
+    {
+     "flow": "3. Animal watch",
+     "step": "3",
+     "does": "Start the animal response. Needs: 60% confidence, 2 min since the last",
+     "fails": "Next sighting tries again"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "Starts",
+     "does": "The animal watch sees a rabbit or another plant eater",
+     "fails": ""
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "1",
+     "does": "Log the visit. Needs: Phone storage",
+     "fails": "Skipped; the sound still plays"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "2",
+     "does": "Send a notice. Needs: Animal notices on",
+     "fails": "Skipped; the sound still plays"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "3",
+     "does": "Play the scare sound. Needs: Scare sound on",
+     "fails": "Two retries, then stops; log says Not confirmed"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "4",
+     "does": "Log the sound. Needs: A logged visit",
+     "fails": "Skipped"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "5",
+     "does": "Log that it was muted. Needs: Scare sound off",
+     "fails": "Skipped"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "6",
+     "does": "Photograph the visitor. Needs: Camera",
+     "fails": "Skipped; visit has no photo"
+    },
+    {
+     "flow": "4. Animal response",
+     "step": "7",
+     "does": "Add the photo. Needs: A photo and a logged visit",
+     "fails": "Skipped"
+    }
+   ],
+   "group_by": "flow",
+   "limit": 50,
+   "columns": [
+    {
+     "key": "step",
+     "label": "Step"
+    },
+    {
+     "key": "does",
+     "label": "What happens"
+    },
+    {
+     "key": "fails",
+     "label": "If it fails"
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "title": "Devices"
+  },
+  {
+   "type": "rich_text",
+   "html": "<figure><svg viewBox=\"0 0 380 386\" role=\"img\" aria-label=\"Plant camera to Watchman phone: Built in, or RTSP on the home Wi-Fi. Watchman phone to Phone speaker: Built in. Watchman phone to Clef: HTTPS, one photo per question. Managing agent to Watchman phone: Bridgit API or MCP. Watchman phone to Web page: HTTPS snapshot, after owner approval\"><line x1=\"78\" y1=\"40\" x2=\"190\" y2=\"146\" stroke=\"#7A9A86\" stroke-width=\"2\"/><line x1=\"190\" y1=\"146\" x2=\"78\" y2=\"252\" stroke=\"#7A9A86\" stroke-width=\"2\"/><line x1=\"190\" y1=\"146\" x2=\"302\" y2=\"40\" stroke=\"#7A9A86\" stroke-width=\"2\"/><line x1=\"190\" y1=\"346\" x2=\"190\" y2=\"146\" stroke=\"#7A9A86\" stroke-width=\"2\"/><line x1=\"190\" y1=\"146\" x2=\"302\" y2=\"252\" stroke=\"#7A9A86\" stroke-width=\"2\" stroke-dasharray=\"5 4\"/><rect x=\"120\" y=\"118\" width=\"140\" height=\"56\" rx=\"10\" fill=\"#164D31\" stroke=\"#164D31\"/><text x=\"190\" y=\"142\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#FFFFFF\">Watchman phone</text><text x=\"190\" y=\"161\" text-anchor=\"middle\" font-size=\"12\" fill=\"#FFFFFF\">runs everything</text><rect x=\"8\" y=\"12\" width=\"140\" height=\"56\" rx=\"10\" fill=\"#E4F5EA\" stroke=\"#164D31\"/><text x=\"78\" y=\"36\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#123524\">Plant camera</text><text x=\"78\" y=\"55\" text-anchor=\"middle\" font-size=\"12\" fill=\"#123524\">photos</text><rect x=\"8\" y=\"224\" width=\"140\" height=\"56\" rx=\"10\" fill=\"#E4F5EA\" stroke=\"#164D31\"/><text x=\"78\" y=\"248\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#123524\">Phone speaker</text><text x=\"78\" y=\"267\" text-anchor=\"middle\" font-size=\"12\" fill=\"#123524\">scare sound</text><rect x=\"232\" y=\"12\" width=\"140\" height=\"56\" rx=\"10\" fill=\"#E4F5EA\" stroke=\"#164D31\"/><text x=\"302\" y=\"36\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#123524\">Clef</text><text x=\"302\" y=\"55\" text-anchor=\"middle\" font-size=\"12\" fill=\"#123524\">one photo</text><rect x=\"120\" y=\"318\" width=\"140\" height=\"56\" rx=\"10\" fill=\"#E4F5EA\" stroke=\"#164D31\"/><text x=\"190\" y=\"342\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#123524\">Managing agent</text><text x=\"190\" y=\"361\" text-anchor=\"middle\" font-size=\"12\" fill=\"#123524\">API, MCP</text><rect x=\"232\" y=\"224\" width=\"140\" height=\"56\" rx=\"10\" fill=\"#E4F5EA\" stroke=\"#164D31\"/><text x=\"302\" y=\"248\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#123524\">Web page</text><text x=\"302\" y=\"267\" text-anchor=\"middle\" font-size=\"12\" fill=\"#123524\">snapshot</text></svg></figure>"
+  },
+  {
+   "type": "table",
+   "rows": [
+    {
+     "device": "Watchman phone",
+     "role": "Host: watch, flows, log, card. Android phone. By the plants, on power",
+     "link": "The hub: every link meets here"
+    },
+    {
+     "device": "Plant camera",
+     "role": "Eyes: plant and animal photos. Phone lens or LAN camera. Facing the plants",
+     "link": "To Watchman phone: Built in, or RTSP on the home Wi-Fi"
+    },
+    {
+     "device": "Phone speaker",
+     "role": "Voice: the scare sound. Part of the watchman phone. In earshot of the plants",
+     "link": "From Watchman phone: Built in"
+    },
+    {
+     "device": "Clef",
+     "role": "Judge: answers about one photo; counts the budget. Bridgit cloud model. Cloud",
+     "link": "From Watchman phone: HTTPS, one photo per question"
+    },
+    {
+     "device": "Managing agent",
+     "role": "Configures and reads the applet. Any computer with a paired key. Anywhere",
+     "link": "To Watchman phone: Bridgit API or MCP"
+    },
+    {
+     "device": "Web page",
+     "role": "Shows the log when published. bridgit.cc page, optional. Cloud",
+     "link": "From Watchman phone: HTTPS snapshot, after owner approval"
+    }
+   ],
+   "columns": [
+    {
+     "key": "device",
+     "label": "Device"
+    },
+    {
+     "key": "role",
+     "label": "Role and place"
+    },
+    {
+     "key": "link",
+     "label": "Connection"
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "title": "Configuration"
+  },
+  {
+   "type": "table",
+   "rows": [
+    {
+     "setting": "Camera",
+     "value": "rear"
+    },
+    {
+     "setting": "Check plants from",
+     "value": "00:00"
+    },
+    {
+     "setting": "Check plants until",
+     "value": "23:59"
+    },
+    {
+     "setting": "Seconds between plant checks",
+     "value": 1800
+    },
+    {
+     "setting": "Paid plant checks a day, at most",
+     "value": 48
+    },
+    {
+     "setting": "Hours between plant notices",
+     "value": 6
+    },
+    {
+     "setting": "Seconds between animal checks",
+     "value": 30
+    },
+    {
+     "setting": "Paid animal checks an hour, at most",
+     "value": 6
+    },
+    {
+     "setting": "Seconds the scare sound plays",
+     "value": 10
+    },
+    {
+     "setting": "Plant notices",
+     "value": true
+    },
+    {
+     "setting": "Animal notices",
+     "value": true
+    },
+    {
+     "setting": "Trouble notices",
+     "value": true
+    }
+   ],
+   "columns": [
+    {
+     "key": "setting",
+     "label": "Setting"
+    },
+    {
+     "key": "value",
+     "label": "Default",
+     "format": "words",
+     "words": {
+      "true": "On",
+      "false": "Off"
+     }
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "rows": {
+    "$source": "settings.items"
+   },
+   "columns": [
+    {
+     "key": "care",
+     "label": "Scheduled checks",
+     "format": "words",
+     "words": {
+      "true": "On",
+      "false": "Off"
+     }
+    },
+    {
+     "key": "sound",
+     "label": "Scare sound",
+     "format": "words",
+     "words": {
+      "true": "On",
+      "false": "Off"
+     }
+    }
+   ],
+   "empty": "Scheduled checks and scare sound are on."
+  }
+ ],
+ "states": {
+  "empty": "Nothing yet.",
+  "stale": "Last updated {ago}."
+ }
+}
