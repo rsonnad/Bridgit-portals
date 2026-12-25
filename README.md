@@ -16,10 +16,16 @@ node catalog.mjs
 ```
 
 The catalog check uses Node.js built-ins. It verifies IDs, versions, changelog
-entries and both generated indexes, each package's format, permission names and
+entries and the generated indexes, each package's format, permission names and
 card hashes, and runs Bridgit's published applet practice evaluator
 (vendored in `tools/practices/`) over every package. Pull requests run the same
 checks.
+
+## Configuration
+
+[CONFIGURATION.md](CONFIGURATION.md) lists every portal's settings with their
+defaults and limits, and the values its package fixes. The check fails for a
+setting without a label or default, or one that nothing uses.
 
 ## Versioning
 

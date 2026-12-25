@@ -13,7 +13,7 @@ const src = n => readFileSync(new URL('src/' + n, dir), 'utf8');
 const Flow = require('./src/flow.js');
 globalThis.Flow = Flow; globalThis.Registry = require('./src/registry.js');
 const { SETTINGS } = require('./src/applet.js');
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 
 // Comment lines, indentation and the Node export lines stay out of the pages.
 const js = names => names.map(src).join('\n').split('\n').filter(l => !/^\s*\/\/|^if \(typeof module/.test(l)).map(l => l.trimStart()).filter(Boolean).join('\n');
@@ -63,7 +63,7 @@ const pkg = {
     retention: { shared: 'Changes, checks and settings stay until the owner deletes them. The account service keeps its own activity for 7 days.' },
     execution: 'Runs in the web page, the phone card and the managing agent’s command line. No models and no background work.' },
   ui: {
-    inputs: {}, card: { title: 'Event Registry', asset: 'card.html', data: {} },
+    inputs: Object.fromEntries(Object.entries(SETTINGS).map(([k, { label, help }]) => [k, { label, ...(help ? { help } : {}) }])), card: { title: 'Event Registry', asset: 'card.html', data: {} },
     portal: { include: 'always', tables: tables.map(t => t.id), actions: [] },
     practices: { contract: 'bridgit-practices/1', catalog: '1.0.0',
       review: { decision: 'no-new-practice',

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const repo = fileURLToPath(new URL('..', import.meta.url))
 function run(change) {
   const dir = mkdtempSync(join(tmpdir(), 'portals-catalog-'))
-  for (const entry of ['catalog.mjs', 'catalog.json', 'PORTALS.md', 'portals', 'tools']) cpSync(join(repo, entry), join(dir, entry), { recursive: true })
+  for (const entry of ['catalog.mjs', 'configuration.mjs', 'catalog.json', 'PORTALS.md', 'CONFIGURATION.md', 'portals', 'tools']) cpSync(join(repo, entry), join(dir, entry), { recursive: true })
   change?.(dir)
   const result = spawnSync(process.execPath, ['catalog.mjs'], { cwd: dir, encoding: 'utf8' })
   return { status: result.status, out: result.stdout + result.stderr }
@@ -95,14 +95,17 @@ test('a package whose only hosted call is an ask_model step needs remote_models 
 })
 
 test('a watch that asks questions with model none is not a hosted model', () => {
-  const { status, out } = run(dir => edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
+  const { status, out } = run(dir => { edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
     p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
     assert.equal(p.processing.watches.length, 1)
     p.processing.watches[0].request.questions = { seen: { type: 'noul', instructions: 'Is a counter visible?' } }
     assert.ok(!(p.processing.flows ?? []).some(f => (f.steps ?? []).some(s => ['ask_model', 'service', 'appraise', 'kitchen'].includes(s.type))))
     p.data_policy.device_only.remote_models = false
     return p
-  }))
+  })
+    // Removing a watch changes the generated configuration list too.
+    spawnSync(process.execPath, ['catalog.mjs', '--write'], { cwd: dir })
+  })
   assert.doesNotMatch(out, /remote_models must be true|permissions\.remote must describe/)
   assert.equal(status, 0, out)
 })
@@ -156,4 +159,17 @@ test('the layout entries are listed apart and not installable', () => {
   }
   // exactly the portals that ship a package, however many there are
   assert.deepEqual(catalog.filter(p => p.installable).map(p => p.id), catalog.filter(p => existsSync(join(repo, 'portals', p.id, 'package'))).map(p => p.id))
+})
+
+test('a setting without a label, or one nothing uses, fails', () => {
+  const dog = 'portals/dog-monitor/package/applet.json'
+  const unlabelled = run(dir => edit(dir, dog, p => { delete p.ui.inputs.interval_s.label; return p }))
+  assert.equal(unlabelled.status, 1)
+  assert.match(unlabelled.out, /setting interval_s needs a label/)
+  const unused = run(dir => edit(dir, dog, p => { p.config_schema.properties.extra = { type: 'boolean' }; p.defaults.extra = true; p.ui.inputs.extra = { label: 'Extra' }; return p }))
+  assert.equal(unused.status, 1)
+  assert.match(unused.out, /nothing uses the setting extra/)
+  const noTable = run(dir => edit(dir, 'portals/event-registry/package/applet.json', p => { p.processing.tables = p.processing.tables.filter(t => t.id !== 'registry_settings'); return p }))
+  assert.equal(noTable.status, 1)
+  assert.match(noTable.out, /event-registry: nothing uses the setting refresh_seconds/)
 })

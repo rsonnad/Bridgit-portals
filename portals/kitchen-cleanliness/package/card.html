@@ -47,6 +47,7 @@ button:disabled{opacity:.5;cursor:default}
 button:focus-visible{outline:3px solid var(--messy);outline-offset:2px}
 .msg{margin:10px 2px 0;font-size:13px;color:var(--dirty)}
 p.people{margin:12px 2px 0;font-size:13px;color:var(--muted)}
+.set{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:14px}.set dt{color:var(--muted)}.set dd{margin:0;text-align:right;font-weight:600}
 footer{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
 </style></head>
 <body data-tone="none">
@@ -85,6 +86,11 @@ footer{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
     <div class="week" id="week"></div>
   </section>
 
+  <section class="panel" id="setPanel" hidden>
+    <h2>Settings</h2>
+    <dl class="set" id="set"></dl>
+  </section>
+
   <p class="people" id="people" hidden></p>
   <div class="row">
     <button id="refresh" type="button">Refresh</button>
@@ -116,7 +122,7 @@ function watchPath(s){if(!RECIPE.resource_id)throw Error('The kitchen watch isn�
 function showStatus(w){
   var c=w&&w.last_check, a=c&&c.answers, st=a&&a.state, vis=a&&a.visible;
   paused=!!(w&&w.user_paused); $('pause').textContent=paused?'Resume checks':'Pause checks';
-  if(!st){document.body.dataset.tone='none';$('badge').textContent='⏳';$('label').textContent=paused?'Paused':'No check yet';$('sub').textContent=paused?'Checks are paused':'The first check runs within 10 minutes';$('oddsPanel').hidden=true;return}
+  if(!st){document.body.dataset.tone='none';$('badge').textContent='⏳';$('label').textContent=paused?'Paused':'No check yet';$('sub').textContent=paused?'Checks are paused':'The first check runs within '+within(RECIPE.interval_s||600);$('oddsPanel').hidden=true;return}
   var hidden=vis&&typeof vis.noul==='number'&&vis.noul<0.6;
   var key=hidden?'unclear':st.choice;
   document.body.dataset.tone=LABELS.indexOf(key)>=0?key:'none';
@@ -126,6 +132,21 @@ function showStatus(w){
   var p=st.probabilities||{};
   $('odds').innerHTML=LABELS.map(function(l){var v=Math.round((p[l]||0)*100);return '<div class="odd"><span>'+esc(WORDS[l].replace('Needs a clean','Dirty').replace('A bit messy','Messy'))+'</span><span class="bar"><i class="c-'+l+'" style="width:'+v+'%"></i></span><b>'+v+'%</b></div>'}).join('');
   $('oddsPanel').hidden=false;
+}
+// How long a whole number of seconds is, exactly: 600 is "10 minutes", 90 is "90 seconds".
+function span(s){return s%3600===0?(s===3600?'hour':s/3600+' hours'):s%60===0?(s===60?'minute':s/60+' minutes'):s+' seconds'}
+function within(s){return s===3600?'an hour':s===60?'a minute':span(s)}
+// The saved settings this card was opened with. A setting the package doesn't have is left out, never guessed.
+function settingRows(r){
+  var on=function(v){return v?'On':'Off'};
+  return [['Camera',{rear:'Rear',front:'Front'}[r.camera]||r.camera],['Photo check',r.interval_s&&'Every '+span(r.interval_s)],
+    ['Paid checks',r.max_paid_per_hour&&'At most '+r.max_paid_per_hour+' an hour'],
+    ['Clean-up notices',typeof r.cleanup_notices==='boolean'&&on(r.cleanup_notices)],['Bedtime notices',typeof r.bedtime_notices==='boolean'&&on(r.bedtime_notices)]
+  ].filter(function(x){return x[1]});
+}
+function showSettings(){
+  var rows=settingRows(RECIPE);$('setPanel').hidden=!rows.length;
+  $('set').innerHTML=rows.map(function(x){return '<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('');
 }
 function counts(day){var out={},labels=(day&&day.labels)||{};LABELS.forEach(function(l){out[l]=(labels[l]&&labels[l].readings)||0});return out}
 function showTally(t){
@@ -195,7 +216,8 @@ async function togglePause(){
 $('refresh').addEventListener('click',function(){load();snap()});
 $('snap').addEventListener('click',snap);
 $('pause').addEventListener('click',togglePause);
-if(RECIPE.interval_s)$('foot').textContent='Checks the counter and sink every '+Math.round(RECIPE.interval_s/60)+' minutes. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.';
+if(RECIPE.interval_s)$('foot').textContent='Checks the counter and sink every '+span(RECIPE.interval_s)+'. When someone comes in, face photos go to your private web portal for 30 days so you can name who was in the kitchen.';
+showSettings();
 load();snap();
 // Keep the rating current while the card is open (reads only; no photo, no AI call).
 setInterval(function(){if(!document.hidden)load()},60000);
