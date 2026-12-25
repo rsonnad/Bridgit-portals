@@ -1,5 +1,9 @@
 # Chef’s Helper
 
+## 0.3.0
+
+Package 1.1.0: the applet’s work is four declared flows with gates, per-step failure rules and stored progress; its devices are a declared topology that is checked before a session starts; a new portal page shows both live, with setup and history; and an agent client configures, reads and steers it.
+
 ## 0.2.1
 
 Package 1.0.6: the practice record lists the practices it was reviewed against.

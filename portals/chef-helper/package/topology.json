@@ -1,0 +1,127 @@
+{
+ "format": "chef-topology/1",
+ "nodes": [
+  {
+   "id": "cooking_phone",
+   "label": "Cooking phone",
+   "kind": "phone",
+   "where": "In the kitchen, facing the worktop",
+   "required": true,
+   "platform": "Android phone or tablet with Bridgit",
+   "count": 1,
+   "role": "Runs every flow, takes the frames, keeps the tables and speaks the tips.",
+   "parts": [
+    {
+     "id": "engine",
+     "label": "Flows",
+     "required": true,
+     "runs": "All four flows, in Bridgit’s workflow engine, with the page open or closed."
+    },
+    {
+     "id": "camera",
+     "label": "Camera",
+     "required": true,
+     "options": [
+      "rear",
+      "front"
+     ],
+     "runs": "One frame per check, from the lens you choose."
+    },
+    {
+     "id": "tables",
+     "label": "Tables",
+     "required": true,
+     "runs": "Photos, ingredients and the session. The master copy."
+    },
+    {
+     "id": "speaker",
+     "label": "Speaker",
+     "required": false,
+     "runs": "Says new tips.",
+     "without": "Tips are still written on the page."
+    }
+   ]
+  },
+  {
+   "id": "kitchen_analysis",
+   "label": "Kitchen analysis",
+   "kind": "hosted service",
+   "where": "Bridgit’s cloud",
+   "required": true,
+   "platform": "GLM 5.3 Flash through OpenRouter",
+   "count": 1,
+   "role": "Lists ingredients in a photo; describes a cooking frame and may suggest a tip. Keeps no frames."
+  },
+  {
+   "id": "portal_copy",
+   "label": "Portal copy",
+   "kind": "hosted service",
+   "where": "Your Bridgit account",
+   "required": false,
+   "platform": "Bridgit portal",
+   "count": 1,
+   "role": "A copy of the tables for your other devices, and changes waiting for the phone.",
+   "without": "everything still works on the cooking phone."
+  },
+  {
+   "id": "viewer",
+   "label": "Another device",
+   "kind": "browser",
+   "where": "Anywhere you are signed in",
+   "required": false,
+   "platform": "Any web browser",
+   "count": "any",
+   "role": "Shows the session. The owner can also stop, mute, change goals and queue photos.",
+   "without": "use the cooking phone."
+  },
+  {
+   "id": "agent",
+   "label": "Your agent",
+   "kind": "agent",
+   "where": "Anywhere it can reach the phone",
+   "required": false,
+   "platform": "Any agent paired with the phone",
+   "count": "any",
+   "role": "Sets up the applet, reads its state and starts, stops or steers a session.",
+   "without": "use the page."
+  }
+ ],
+ "links": [
+  {
+   "id": "analysis",
+   "from": "cooking_phone",
+   "to": "kitchen_analysis",
+   "required": true,
+   "over": "Internet (HTTPS)",
+   "carries": "Up: a photo or frame, goals, ingredients, last tip. Down: ingredients, or the action and a tip.",
+   "if_down": "The check is skipped; the next one runs 10 seconds later."
+  },
+  {
+   "id": "sync",
+   "from": "cooking_phone",
+   "to": "portal_copy",
+   "required": false,
+   "over": "Internet (HTTPS)",
+   "carries": "Up: table rows and kitchen photos. Down: your changes from other devices.",
+   "if_down": "Rows wait on the phone and changes wait in the account."
+  },
+  {
+   "id": "view",
+   "from": "viewer",
+   "to": "portal_copy",
+   "required": false,
+   "over": "Internet (HTTPS, signed in)",
+   "carries": "The copied tables, and changes for the phone.",
+   "if_down": "The page says when it last heard from the phone."
+  },
+  {
+   "id": "control",
+   "from": "agent",
+   "to": "cooking_phone",
+   "required": false,
+   "over": "The phone’s Bridgit API (local network, private network or relay)",
+   "carries": "Settings, state, topology and commands.",
+   "if_down": "The session carries on without the agent."
+  }
+ ]
+}
