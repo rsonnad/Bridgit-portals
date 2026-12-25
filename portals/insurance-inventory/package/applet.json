@@ -1008,7 +1008,7 @@
     {
      "type": "header",
      "title": "Settings",
-     "text": "The newest row is what the applet last used. Your agent changes settings with POST /v1/applets/installed/{id}/update with config."
+     "text": "Unless changed: room worked out from each photo, up to 30 items a photo, up to 300 photos a day, and a budget of $1 a day and $10 a month. The newest row below is what the applet last used. Your agent changes settings with POST /v1/applets/installed/{id}/update with config."
     },
     {
      "type": "table",
@@ -1035,7 +1035,7 @@
        "label": "Reads a day"
       }
      ],
-     "empty": "Nothing recorded yet. Unless changed: room worked out from each photo, up to 30 items a photo, up to 300 photos a day."
+     "empty": "Nothing recorded yet."
     },
     {
      "type": "buttons",

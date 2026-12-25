@@ -17,6 +17,8 @@ const items = (group_by, extra) => ({ type: 'table', rows: source('items'), limi
   columns: [{ key: 'label', label: 'Item' }, money('new_usd', 'New, each'), money('used_usd', 'Used, each')],
   photo: { column: 'photo', box: 'box' }, owner_edit: true, owner_delete: true, ...extra });
 const defaults = each(SETTINGS, s => s.default);
+// In the section's own text: the portal hides every table's empty text while the whole applet is empty.
+const DEFAULTS = `Unless changed: room worked out from each photo, up to ${defaults.items_per_photo} items a photo, up to ${defaults.photo_reads_per_day} photos a day, and a budget of $${BUDGET.day_usd} a day and $${BUDGET.month_usd} a month.`;
 
 const pieces = [
   { type: 'header', eyebrow: 'Bridgit applet', text: 'Photograph your things, then create the inventory.' },
@@ -42,11 +44,11 @@ const pieces = [
   { type: 'table', rows: source('photos'), limit: 50, columns: [
     { key: 'taken_at', label: 'Taken', format: 'time' }, { key: 'status', label: 'Status', format: 'words', words: STATUS }, { key: 'room', label: 'Room' }, { key: 'tried_at', label: 'Last tried', format: 'time' }],
     photo: { column: 'photo' }, owner_edit: true, owner_delete: true, empty: 'No photos yet.' },
-  { type: 'header', title: 'Settings', text: `The newest row is what the applet last used. Your agent changes settings with ${SETTINGS_API}.` },
+  { type: 'header', title: 'Settings', text: `${DEFAULTS} The newest row below is what the applet last used. Your agent changes settings with ${SETTINGS_API}.` },
   { type: 'table', rows: source('setup'), limit: 10, columns: [
     { key: 'since', label: 'Recorded', format: 'time' }, { key: 'room', label: 'Room for Take photos' }, { key: 'items_per_photo', label: 'Items per photo' },
     { key: 'photo_reads_per_day', label: 'Reads a day' }],
-    empty: `Nothing recorded yet. Unless changed: room worked out from each photo, up to ${defaults.items_per_photo} items a photo, up to ${defaults.photo_reads_per_day} photos a day.` },
+    empty: 'Nothing recorded yet.' },
   { type: 'buttons', items: [{ id: 'setup', label: 'Record current settings', style: 'plain', do: { flow: { $flow: 'note_setup' } } }] },
   { type: 'header', title: 'How it works', text: ORCHESTRATION.trigger },
   { type: 'text', text: ORCHESTRATION.steps.map((s, i) => `${i + 1}. ${s}`).join(' ') },

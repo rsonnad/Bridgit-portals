@@ -93,6 +93,9 @@ test('limits the phone and the portal enforce', () => {
   for (const p of pieces.filter(p => p.type === 'table')) assert(p.columns.filter(c => ['number', 'money'].includes(c.format)).length <= 2 && p.columns.length <= 4, 'fits a phone');
   // The website's CSV download ignores a share step's `where`, so a filtered report would export everything there.
   assert(!words.includes('"where"'));
+  // The portal hides table empty texts while the applet is empty, so the defaults are in the section's own text.
+  const settings = pieces.find(p => p.title === 'Settings').text;
+  assert(settings.includes(pkg.defaults.items_per_photo + ' items') && settings.includes(pkg.defaults.photo_reads_per_day + ' photos'));
   // A button pressed on the portal can't read drafts or live sources: camera rows hold fixed values or settings only.
   for (const b of pieces.filter(p => p.type === 'buttons').flatMap(p => p.items).filter(b => b.do.camera)) assert(!JSON.stringify(b.do.camera.row).match(/\$draft|\$source/), b.id);
 });
