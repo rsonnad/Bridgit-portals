@@ -1,4 +1,8 @@
-# Kitchen cleanliness monitor
+# Kitchen Cleaning Monitor
+
+## 0.3.0
+
+Package 2.0.0: a working monitor with a Tapo camera. A house service for Linux connects to the camera, rates the counters, sink, stove and floor, keeps a history with pictures and sends notices. The portal (Now, History, Setup) is a web page and a Bridgit card. A REST API gives agents every setting. It runs without a camera and finds one on the network. The phone-camera version 1.3.5 is kept in `package/editions/1.3.5`.
 
 ## 0.2.2
 

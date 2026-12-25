@@ -21,6 +21,8 @@ const edit = (dir, path, fn) => {
   writeFileSync(file, JSON.stringify(fn(JSON.parse(readFileSync(file, 'utf8'))), null, 1) + '\n')
 }
 const PKG = 'portals/chef-helper/package/applet.json'
+// The kept phone-camera edition of the Kitchen package: the one with a watch that uses no model.
+const cameraEdition = p => ({ ...JSON.parse(readFileSync(join(repo, 'portals/kitchen-cleanliness/package/editions/1.3.5/applet.json'), 'utf8')), name: p.name, version: p.version })
 
 test('the repo as it is passes', () => {
   const { status, out } = run()
@@ -96,6 +98,7 @@ test('a package whose only hosted call is an ask_model step needs remote_models 
 
 test('a watch that asks questions with model none is not a hosted model', () => {
   const { status, out } = run(dir => { edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
+    p = cameraEdition(p)
     p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
     assert.equal(p.processing.watches.length, 1)
     p.processing.watches[0].request.questions = { seen: { type: 'noul', instructions: 'Is a counter visible?' } }
@@ -112,6 +115,7 @@ test('a watch that asks questions with model none is not a hosted model', () => 
 
 test('a watch that asks questions with no model named is a hosted model', () => {
   const { status, out } = run(dir => edit(dir, 'portals/kitchen-cleanliness/package/applet.json', p => {
+    p = cameraEdition(p)
     p.processing.watches = p.processing.watches.filter(w => w.request?.model === 'none')
     delete p.processing.watches[0].request.model
     p.processing.watches[0].request.questions = { seen: { type: 'noul', instructions: 'Is a counter visible?' } }

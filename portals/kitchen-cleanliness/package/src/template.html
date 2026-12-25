@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Kitchen Cleaning Monitor</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header><h1>Kitchen</h1><p id="state" class="pill"></p></header>
+<nav id="tabs" role="tablist" aria-label="Sections" hidden>
+<button role="tab" id="t-now" aria-controls="now" aria-selected="true">Now</button><button role="tab" id="t-history" aria-controls="history" aria-selected="false" tabindex="-1">History</button><button role="tab" id="t-setup" aria-controls="setup" aria-selected="false" tabindex="-1">Setup</button>
+</nav>
+<p id="message" role="status" hidden></p>
+<main>
+<section id="lock" hidden></section>
+<section id="now" role="tabpanel" aria-labelledby="t-now" hidden></section>
+<section id="history" role="tabpanel" aria-labelledby="t-history" hidden></section>
+<section id="setup" role="tabpanel" aria-labelledby="t-setup" hidden></section>
+</main>
+<dialog id="detail" aria-label="Check"></dialog>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
