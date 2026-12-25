@@ -153,13 +153,13 @@
   {
     "id": "insurance-inventory",
     "name": "Insurance inventory",
-    "version": "0.2.1",
-    "packageVersion": "3.0.6",
+    "version": "0.3.0",
+    "packageVersion": "3.1.0",
     "definition": "package/applet.json",
     "type": "package",
     "runsOn": {
       "clients": [],
-      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website."
+      "note": "No Bridgit 4.x client runs it yet: Android 4.x receives its workflows but does not start them, and the Apple, Windows and Linux clients link to the website. The earlier Android app (1.x) has the camera, appraisal, table and portal parts it uses; 3.1.0 passes that app’s package validator and has not been run on a device."
     },
     "hostedServices": [
       "Appraisal (Gemini 3.8 Flash through OpenRouter)"
