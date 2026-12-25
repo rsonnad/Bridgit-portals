@@ -1,10 +1,10 @@
 {
   "format": "bridgit-template/1",
   "id": "dog-monitor",
-  "version": "2.0.3",
+  "version": "2.1.0",
   "kind": "applet",
   "name": "Dog Monitor",
-  "summary": "Check on your dog, review observed meals and rest, and count sounds on a paired watch host.",
+  "summary": "Check on your dog, review observed meals, rest and sounds, and see which devices do what, on a paired watch host.",
   "runtime": {
     "adapter": "bridgit.package.v1",
     "applet_key": "dog-monitor",
@@ -14,19 +14,58 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
+      "monitor_camera",
+      "additional_cameras",
+      "bowl_camera",
       "camera",
+      "camera_starts_paused",
       "interval_s",
       "max_paid_per_hour",
+      "change_sensitivity",
+      "min_confidence",
+      "meal_deadline",
+      "sound_starts_paused",
+      "microphones",
+      "sound_sensitivity",
+      "sound_paid_per_hour",
+      "bowl_cooldown_s",
+      "checks_per_day",
+      "history_days",
+      "keep_photos",
+      "keep_moments",
+      "moment_every_s",
       "meal_notices",
       "activity_notices"
     ],
     "properties": {
+      "monitor_camera": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "additional_cameras": {
+        "type": "array",
+        "maxItems": 7,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "bowl_camera": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
       "camera": {
         "type": "string",
         "enum": [
           "rear",
           "front"
         ]
+      },
+      "camera_starts_paused": {
+        "type": "boolean"
       },
       "interval_s": {
         "type": "integer",
@@ -38,24 +77,26 @@
         "minimum": 1,
         "maximum": 60
       },
-      "additional_cameras": {
-        "type": "array",
-        "maxItems": 7,
-        "items": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64
-        }
-      },
-      "monitor_camera": {
+      "change_sensitivity": {
         "type": "string",
-        "minLength": 1,
-        "maxLength": 64
+        "enum": [
+          "low",
+          "normal",
+          "high"
+        ]
       },
-      "bowl_camera": {
+      "min_confidence": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1
+      },
+      "meal_deadline": {
         "type": "string",
-        "minLength": 1,
-        "maxLength": 64
+        "minLength": 5,
+        "maxLength": 5
+      },
+      "sound_starts_paused": {
+        "type": "boolean"
       },
       "microphones": {
         "type": "array",
@@ -66,6 +107,45 @@
           "maxLength": 64
         }
       },
+      "sound_sensitivity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "loud"
+        ]
+      },
+      "sound_paid_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60
+      },
+      "bowl_cooldown_s": {
+        "type": "integer",
+        "minimum": 60,
+        "maximum": 86400
+      },
+      "checks_per_day": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "history_days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30
+      },
+      "keep_photos": {
+        "type": "boolean"
+      },
+      "keep_moments": {
+        "type": "boolean"
+      },
+      "moment_every_s": {
+        "type": "integer",
+        "minimum": 900,
+        "maximum": 86400
+      },
       "meal_notices": {
         "type": "boolean"
       },
@@ -75,15 +155,28 @@
     }
   },
   "defaults": {
+    "monitor_camera": "rear",
+    "additional_cameras": [],
+    "bowl_camera": "rear",
     "camera": "rear",
+    "camera_starts_paused": true,
     "interval_s": 10,
     "max_paid_per_hour": 10,
-    "additional_cameras": [],
-    "monitor_camera": "rear",
-    "bowl_camera": "rear",
+    "change_sensitivity": "high",
+    "min_confidence": 0.8,
+    "meal_deadline": "18:00",
+    "sound_starts_paused": true,
     "microphones": [
       "builtin"
     ],
+    "sound_sensitivity": "normal",
+    "sound_paid_per_hour": 6,
+    "bowl_cooldown_s": 600,
+    "checks_per_day": 10,
+    "history_days": 30,
+    "keep_photos": false,
+    "keep_moments": false,
+    "moment_every_s": 1800,
     "meal_notices": true,
     "activity_notices": true
   },
@@ -139,7 +232,9 @@
           "repeat": true,
           "local": {
             "change_check": true,
-            "sensitivity": "high",
+            "sensitivity": {
+              "$input": "change_sensitivity"
+            },
             "learn_noise": true,
             "max_reuse_s": 900
           },
@@ -156,8 +251,12 @@
               "moving",
               "other"
             ],
-            "min_confidence": 0.8,
-            "keep_days": 30,
+            "min_confidence": {
+              "$input": "min_confidence"
+            },
+            "keep_days": {
+              "$input": "history_days"
+            },
             "seen": {
               "answer": "dog_present",
               "min": 0.6
@@ -175,7 +274,9 @@
               "when": {
                 "fewer_than": 1,
                 "of": "eating",
-                "by": "18:00"
+                "by": {
+                  "$input": "meal_deadline"
+                }
               },
               "do": {
                 "flow": {
@@ -184,7 +285,9 @@
               }
             }
           ],
-          "start_paused": true,
+          "start_paused": {
+            "$input": "camera_starts_paused"
+          },
           "additional_cameras": {
             "$input": "additional_cameras"
           }
@@ -194,7 +297,9 @@
         "id": "audio",
         "request": {
           "label": "Dog sounds",
-          "start_paused": true,
+          "start_paused": {
+            "$input": "sound_starts_paused"
+          },
           "data": [
             "sound"
           ],
@@ -214,14 +319,18 @@
             }
           },
           "sound": {
-            "sensitivity": "normal",
+            "sensitivity": {
+              "$input": "sound_sensitivity"
+            },
             "reuse_s": 300,
             "sources": {
               "$input": "microphones"
             }
           },
           "repeat": true,
-          "max_paid_per_hour": 6,
+          "max_paid_per_hour": {
+            "$input": "sound_paid_per_hour"
+          },
           "tally": {
             "track": "sound",
             "labels": [
@@ -230,8 +339,12 @@
               "eating",
               "drinking"
             ],
-            "min_confidence": 0.8,
-            "keep_days": 30
+            "min_confidence": {
+              "$input": "min_confidence"
+            },
+            "keep_days": {
+              "$input": "history_days"
+            }
           },
           "rules": [
             {
@@ -241,7 +354,9 @@
                 "of": "eating",
                 "within_s": 60
               },
-              "cooldown_s": 600,
+              "cooldown_s": {
+                "$input": "bowl_cooldown_s"
+              },
               "do": {
                 "flow": {
                   "$flow": "dinner"
@@ -255,7 +370,9 @@
                 "of": "drinking",
                 "within_s": 60
               },
-              "cooldown_s": 600,
+              "cooldown_s": {
+                "$input": "bowl_cooldown_s"
+              },
               "do": {
                 "flow": {
                   "$flow": "dinner"
@@ -273,19 +390,91 @@
         "trigger": {
           "type": "called"
         },
-        "max_paid_per_day": 10,
+        "max_paid_per_day": {
+          "$input": "checks_per_day"
+        },
         "steps": [
+          {
+            "id": "save",
+            "type": "record",
+            "table": "checks",
+            "row": {
+              "kind": "bowl",
+              "outcome": "incomplete",
+              "camera": {
+                "$input": "bowl_camera"
+              },
+              "started_by": "button"
+            }
+          },
+          {
+            "id": "note_caller",
+            "type": "update",
+            "only_if": {
+              "trigger": "caller",
+              "exists": true
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "started_by": {
+                "$trigger": "caller"
+              }
+            }
+          },
+          {
+            "id": "note_rule",
+            "type": "update",
+            "only_if": {
+              "trigger": "rule",
+              "exists": true
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "rule": {
+                "$trigger": "rule"
+              }
+            }
+          },
           {
             "id": "shot",
             "type": "photo",
             "camera": {
               "$input": "bowl_camera"
             },
-            "view": "bowl"
+            "view": "bowl",
+            "keep": {
+              "$input": "keep_photos"
+            },
+            "on_error": "skip"
+          },
+          {
+            "id": "no_photo",
+            "type": "update",
+            "only_if": {
+              "step": "shot.photo",
+              "exists": false
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "camera_failed"
+            }
           },
           {
             "id": "look",
             "type": "ask_model",
+            "only_if": {
+              "step": "shot.photo",
+              "exists": true
+            },
             "model": "clef",
             "photo": {
               "$step": "shot.photo"
@@ -300,7 +489,81 @@
                   "not_visible": "No bowl is visible, or the contents cannot be determined from this photo."
                 }
               }
+            },
+            "on_error": "skip"
+          },
+          {
+            "id": "no_answer",
+            "type": "update",
+            "only_if": {
+              "all": [
+                {
+                  "step": "shot.photo",
+                  "exists": true
+                },
+                {
+                  "step": "look.answers.bowl",
+                  "exists": false
+                }
+              ]
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "model_failed"
             }
+          },
+          {
+            "id": "finish",
+            "type": "update",
+            "only_if": {
+              "step": "look.answers.bowl",
+              "exists": true
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "done",
+              "bowl": {
+                "$step": "look.answers.bowl"
+              }
+            }
+          },
+          {
+            "id": "keep_photo",
+            "type": "record",
+            "only_if": {
+              "all": [
+                {
+                  "step": "shot.photo",
+                  "exists": true
+                },
+                {
+                  "step": "save.row_id",
+                  "exists": {
+                    "$input": "keep_photos"
+                  }
+                }
+              ]
+            },
+            "table": "photos",
+            "row": {
+              "photo": {
+                "$step": "shot.photo"
+              },
+              "kind": "bowl",
+              "camera": {
+                "$input": "bowl_camera"
+              },
+              "check": {
+                "$step": "save.row_id"
+              }
+            },
+            "on_error": "skip"
           },
           {
             "type": "notice",
@@ -311,7 +574,7 @@
                   "is": "full"
                 },
                 {
-                  "trigger": "at",
+                  "step": "save.row_id",
                   "exists": {
                     "$input": "meal_notices"
                   }
@@ -330,7 +593,7 @@
                   "is": "eaten"
                 },
                 {
-                  "trigger": "at",
+                  "step": "save.row_id",
                   "exists": {
                     "$input": "meal_notices"
                   }
@@ -349,7 +612,7 @@
                   "is": "not_visible"
                 },
                 {
-                  "trigger": "at",
+                  "step": "save.row_id",
                   "exists": {
                     "$input": "meal_notices"
                   }
@@ -358,6 +621,25 @@
             },
             "title": "Bowl check inconclusive",
             "text": "The camera could not clearly see the bowl and its contents."
+          },
+          {
+            "type": "notice",
+            "only_if": {
+              "all": [
+                {
+                  "step": "look.answers.bowl",
+                  "exists": false
+                },
+                {
+                  "step": "save.row_id",
+                  "exists": {
+                    "$input": "meal_notices"
+                  }
+                }
+              ]
+            },
+            "title": "Bowl check did not finish",
+            "text": "The camera or the AI model did not answer, so nothing is known about the bowl. Owner checks shows which one."
           }
         ]
       },
@@ -367,18 +649,90 @@
         "trigger": {
           "type": "called"
         },
-        "max_paid_per_day": 10,
+        "max_paid_per_day": {
+          "$input": "checks_per_day"
+        },
         "steps": [
+          {
+            "id": "save",
+            "type": "record",
+            "table": "checks",
+            "row": {
+              "kind": "activity",
+              "outcome": "incomplete",
+              "camera": {
+                "$input": "camera"
+              },
+              "started_by": "button"
+            }
+          },
+          {
+            "id": "note_caller",
+            "type": "update",
+            "only_if": {
+              "trigger": "caller",
+              "exists": true
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "started_by": {
+                "$trigger": "caller"
+              }
+            }
+          },
+          {
+            "id": "note_rule",
+            "type": "update",
+            "only_if": {
+              "trigger": "rule",
+              "exists": true
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "rule": {
+                "$trigger": "rule"
+              }
+            }
+          },
           {
             "id": "shot",
             "type": "photo",
             "camera": {
               "$input": "camera"
+            },
+            "keep": {
+              "$input": "keep_photos"
+            },
+            "on_error": "skip"
+          },
+          {
+            "id": "no_photo",
+            "type": "update",
+            "only_if": {
+              "step": "shot.photo",
+              "exists": false
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "camera_failed"
             }
           },
           {
             "id": "classify",
             "type": "ask_model",
+            "only_if": {
+              "step": "shot.photo",
+              "exists": true
+            },
             "model": "clef",
             "photo": {
               "$step": "shot.photo"
@@ -412,13 +766,45 @@
                   "unclear": "Can't tell, or no dog is visible."
                 }
               }
+            },
+            "on_error": "skip"
+          },
+          {
+            "id": "no_answer",
+            "type": "update",
+            "only_if": {
+              "all": [
+                {
+                  "step": "shot.photo",
+                  "exists": true
+                },
+                {
+                  "step": "classify.answers.activity",
+                  "exists": false
+                }
+              ]
+            },
+            "table": "checks",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "model_failed"
             }
           },
           {
-            "id": "save",
-            "type": "record",
+            "id": "finish",
+            "type": "update",
+            "only_if": {
+              "step": "classify.answers.activity",
+              "exists": true
+            },
             "table": "checks",
             "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "done",
               "activity": {
                 "$step": "classify.answers.activity"
               },
@@ -434,20 +820,299 @@
             }
           },
           {
+            "id": "keep_photo",
+            "type": "record",
+            "only_if": {
+              "all": [
+                {
+                  "step": "shot.photo",
+                  "exists": true
+                },
+                {
+                  "step": "save.row_id",
+                  "exists": {
+                    "$input": "keep_photos"
+                  }
+                }
+              ]
+            },
+            "table": "photos",
+            "row": {
+              "photo": {
+                "$step": "shot.photo"
+              },
+              "kind": "activity",
+              "camera": {
+                "$input": "camera"
+              },
+              "check": {
+                "$step": "save.row_id"
+              }
+            },
+            "on_error": "skip"
+          },
+          {
             "type": "notice",
+            "only_if": {
+              "all": [
+                {
+                  "step": "classify.answers.activity",
+                  "exists": true
+                },
+                {
+                  "step": "save.row_id",
+                  "exists": {
+                    "$input": "activity_notices"
+                  }
+                }
+              ]
+            },
             "title": "Pet activity",
             "text": [
               "Observed activity: ",
               {
                 "$step": "classify.answers.activity"
               }
-            ],
+            ]
+          },
+          {
+            "type": "notice",
             "only_if": {
-              "trigger": "at",
-              "exists": {
-                "$input": "activity_notices"
+              "all": [
+                {
+                  "step": "classify.answers.activity",
+                  "exists": false
+                },
+                {
+                  "step": "save.row_id",
+                  "exists": {
+                    "$input": "activity_notices"
+                  }
+                }
+              ]
+            },
+            "title": "Activity check did not finish",
+            "text": "The camera or the AI model did not answer, so nothing is known about your dog. Owner checks shows which one."
+          }
+        ]
+      },
+      {
+        "id": "moment",
+        "name": "Moments through the day",
+        "trigger": {
+          "type": "interval",
+          "seconds": {
+            "$input": "moment_every_s"
+          }
+        },
+        "only_if": {
+          "trigger": "at",
+          "exists": {
+            "$input": "keep_moments"
+          }
+        },
+        "max_paid_per_day": 96,
+        "steps": [
+          {
+            "id": "save",
+            "type": "record",
+            "table": "moments",
+            "row": {
+              "outcome": "incomplete",
+              "camera": {
+                "$input": "monitor_camera"
+              },
+              "started_by": "schedule"
+            }
+          },
+          {
+            "id": "note_caller",
+            "type": "update",
+            "only_if": {
+              "trigger": "caller",
+              "exists": true
+            },
+            "table": "moments",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "started_by": {
+                "$trigger": "caller"
               }
             }
+          },
+          {
+            "id": "note_rule",
+            "type": "update",
+            "only_if": {
+              "trigger": "rule",
+              "exists": true
+            },
+            "table": "moments",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "rule": {
+                "$trigger": "rule"
+              }
+            }
+          },
+          {
+            "id": "shot",
+            "type": "photo",
+            "camera": {
+              "$input": "monitor_camera"
+            },
+            "keep": {
+              "$input": "keep_moments"
+            },
+            "on_error": "skip"
+          },
+          {
+            "id": "no_photo",
+            "type": "update",
+            "only_if": {
+              "step": "shot.photo",
+              "exists": false
+            },
+            "table": "moments",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "camera_failed"
+            }
+          },
+          {
+            "id": "classify",
+            "type": "ask_model",
+            "only_if": {
+              "step": "shot.photo",
+              "exists": true
+            },
+            "model": "clef",
+            "photo": {
+              "$step": "shot.photo"
+            },
+            "questions": {
+              "dog_present": {
+                "type": "noul",
+                "instructions": "Is a dog visible in the attached photo? A painting, toy or picture of a dog does not count."
+              },
+              "activity": {
+                "type": "choice",
+                "instructions": "If a dog is visible in the attached photo, what is it doing right now? Pick the best match.",
+                "criteria": {
+                  "resting": "Lying or sitting quietly, with eyes open or closed. Describe visible resting only; a photo cannot establish sleep.",
+                  "eating": "Head at or in a food bowl or eating food.",
+                  "drinking": "Head at a water bowl, drinking.",
+                  "playing": "Playing with a toy, a person or another animal.",
+                  "moving": "Standing, walking, running or moving around.",
+                  "other": "Something else, or no dog is visible."
+                }
+              },
+              "mood": {
+                "type": "choice",
+                "instructions": "If a dog is visible in the attached photo, what mood does its body language show?",
+                "criteria": {
+                  "relaxed": "Calm and content: loose body or soft face.",
+                  "happy": "Happy or playful: wagging, bouncy, play bow, open relaxed mouth.",
+                  "alert": "Alert or interested: ears up, watching something intently.",
+                  "anxious": "Anxious, stressed or fearful: tucked tail, ears back, cowering, pacing.",
+                  "low": "Low, bored or unwell: withdrawn, droopy, lethargic while awake.",
+                  "unclear": "Can't tell, or no dog is visible."
+                }
+              }
+            },
+            "on_error": "skip"
+          },
+          {
+            "id": "no_answer",
+            "type": "update",
+            "only_if": {
+              "all": [
+                {
+                  "step": "shot.photo",
+                  "exists": true
+                },
+                {
+                  "step": "classify.answers.activity",
+                  "exists": false
+                }
+              ]
+            },
+            "table": "moments",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "model_failed"
+            }
+          },
+          {
+            "id": "finish",
+            "type": "update",
+            "only_if": {
+              "step": "classify.answers.activity",
+              "exists": true
+            },
+            "table": "moments",
+            "row": {
+              "$step": "save.row_id"
+            },
+            "set": {
+              "outcome": "done",
+              "activity": {
+                "$step": "classify.answers.activity"
+              },
+              "mood": {
+                "$step": "classify.answers.mood"
+              },
+              "dog_present": {
+                "$step": "classify.answers.dog_present"
+              },
+              "activity_confidence": {
+                "$step": "classify.confidence.activity"
+              }
+            }
+          },
+          {
+            "id": "keep_photo",
+            "type": "record",
+            "only_if": {
+              "all": [
+                {
+                  "step": "shot.photo",
+                  "exists": true
+                },
+                {
+                  "step": "save.row_id",
+                  "exists": {
+                    "$input": "keep_moments"
+                  }
+                },
+                {
+                  "step": "classify.answers.dog_present",
+                  "at_least": 0.75
+                }
+              ]
+            },
+            "table": "photos",
+            "row": {
+              "photo": {
+                "$step": "shot.photo"
+              },
+              "kind": "moment",
+              "camera": {
+                "$input": "monitor_camera"
+              },
+              "check": {
+                "$step": "save.row_id"
+              }
+            },
+            "on_error": "skip"
           }
         ]
       }
@@ -488,6 +1153,140 @@
           },
           "activity_confidence": {
             "type": "number"
+          },
+          "kind": {
+            "type": "choice",
+            "label": "Check",
+            "options": [
+              "activity",
+              "bowl"
+            ]
+          },
+          "bowl": {
+            "type": "choice",
+            "label": "Bowl",
+            "options": [
+              "full",
+              "eaten",
+              "not_visible"
+            ]
+          },
+          "outcome": {
+            "type": "choice",
+            "label": "Result",
+            "options": [
+              "done",
+              "camera_failed",
+              "model_failed",
+              "incomplete"
+            ]
+          },
+          "camera": {
+            "type": "text",
+            "label": "Camera"
+          },
+          "started_by": {
+            "type": "text",
+            "label": "Started by",
+            "description": "button, rule, schedule or agent."
+          },
+          "rule": {
+            "type": "text",
+            "label": "Rule",
+            "description": "The watch rule that started it, when one did."
+          }
+        }
+      },
+      {
+        "id": "moments",
+        "label": "Moments",
+        "keep_days": 30,
+        "max_rows": 3000,
+        "share_with_installer": false,
+        "columns": {
+          "activity": {
+            "type": "choice",
+            "options": [
+              "resting",
+              "eating",
+              "drinking",
+              "other",
+              "unclear",
+              "playing",
+              "moving"
+            ]
+          },
+          "mood": {
+            "type": "choice",
+            "options": [
+              "relaxed",
+              "happy",
+              "alert",
+              "anxious",
+              "low",
+              "unclear"
+            ]
+          },
+          "dog_present": {
+            "type": "number"
+          },
+          "activity_confidence": {
+            "type": "number"
+          },
+          "outcome": {
+            "type": "choice",
+            "label": "Result",
+            "options": [
+              "done",
+              "camera_failed",
+              "model_failed",
+              "incomplete"
+            ]
+          },
+          "camera": {
+            "type": "text",
+            "label": "Camera"
+          },
+          "started_by": {
+            "type": "text",
+            "label": "Started by",
+            "description": "button, rule, schedule or agent."
+          },
+          "rule": {
+            "type": "text",
+            "label": "Rule",
+            "description": "The watch rule that started it, when one did."
+          }
+        }
+      },
+      {
+        "id": "photos",
+        "label": "Kept photos",
+        "keep_days": 30,
+        "max_rows": 1000,
+        "share_with_installer": false,
+        "columns": {
+          "photo": {
+            "type": "photo",
+            "label": "Photo"
+          },
+          "kind": {
+            "type": "choice",
+            "label": "Check",
+            "options": [
+              "activity",
+              "bowl",
+              "moment"
+            ]
+          },
+          "camera": {
+            "type": "text",
+            "label": "Camera"
+          },
+          "check": {
+            "type": "text",
+            "label": "Row",
+            "description": "id of the Owner checks or Moments row the photo belongs to."
           }
         }
       }
@@ -508,15 +1307,43 @@
       "lan_camera_audio"
     ],
     "remote": [
-      "Photos and sound clips go to a cloud AI model (Clef) during checks you start and while the camera and sound watches run. After eating or drinking sounds the sound watch can also send a bowl photo. Paid calls count against the applet budget."
+      "Photos and sound clips go to a cloud AI model (Clef) during checks you start, while the camera and sound watches run, and at a set pace if you turn on Moments. After eating or drinking sounds, or when no meal was seen by your set time, a bowl photo is also sent. Paid calls count against the applet budget."
     ],
     "automatic_grants": false
   },
+  "privacy": {
+    "camera": {
+      "purpose": "Show the photo behind a check you asked to keep, and moments of your dog’s day.",
+      "keep_when": [
+        {
+          "table": "photos"
+        }
+      ],
+      "retention_days": 30,
+      "never_kept": "Camera watch photos and sound clips are never saved. Check photos are dropped unless Keep the photo with each check is on. Moments without a clearly visible dog are dropped."
+    }
+  },
   "ui": {
     "inputs": {
+      "monitor_camera": {
+        "label": "Monitoring camera",
+        "help": "The camera the watch uses."
+      },
+      "additional_cameras": {
+        "label": "Additional monitoring cameras",
+        "help": "Other cameras to sample, in order."
+      },
+      "bowl_camera": {
+        "label": "Bowl camera",
+        "help": "The camera that sees the bowl."
+      },
       "camera": {
         "label": "Foreground camera",
         "help": "The phone lens used for a foreground pet activity photo."
+      },
+      "camera_starts_paused": {
+        "label": "Camera watch waits for Start",
+        "help": "When off, it starts as soon as the owner approves."
       },
       "interval_s": {
         "label": "Seconds between checks",
@@ -526,21 +1353,57 @@
         "label": "Paid checks an hour, at most",
         "help": "Unchanged pictures reuse the last answer for free."
       },
-      "additional_cameras": {
-        "label": "Additional monitoring cameras",
-        "help": "Other cameras to sample, in order."
+      "change_sensitivity": {
+        "label": "Picture change sensitivity",
+        "help": "High notices smaller movements and pays for more checks."
       },
-      "monitor_camera": {
-        "label": "Monitoring camera",
-        "help": "The camera the watch uses."
+      "min_confidence": {
+        "label": "Least confidence to count",
+        "help": "0.5 to 1. A less certain answer is not counted, for pictures and sounds."
       },
-      "bowl_camera": {
-        "label": "Bowl camera",
-        "help": "The camera that sees the bowl."
+      "meal_deadline": {
+        "label": "Check the bowl if no meal by",
+        "help": "Local time, like 18:00."
+      },
+      "sound_starts_paused": {
+        "label": "Sound watch waits for Start",
+        "help": "When off, it starts as soon as the owner approves."
       },
       "microphones": {
         "label": "Monitoring microphones",
         "help": "Microphones to listen with. Leave empty for none."
+      },
+      "sound_sensitivity": {
+        "label": "Sound sensitivity",
+        "help": "How much louder than the quiet room a sound must be: quiet, normal or loud."
+      },
+      "sound_paid_per_hour": {
+        "label": "Paid sound checks an hour, at most",
+        "help": "1 to 60."
+      },
+      "bowl_cooldown_s": {
+        "label": "Seconds between bowl checks after sounds",
+        "help": "60 to 86400, for eating and for drinking separately."
+      },
+      "checks_per_day": {
+        "label": "Paid checks a day, for each button",
+        "help": "1 to 100."
+      },
+      "history_days": {
+        "label": "Days of counts to keep",
+        "help": "1 to 30. Owner checks are kept 30 days."
+      },
+      "keep_photos": {
+        "label": "Keep the photo with each check",
+        "help": "Kept on this device for 30 days, then deleted."
+      },
+      "keep_moments": {
+        "label": "Moments through the day",
+        "help": "Takes a photo at a set pace and keeps it when a dog is clearly visible. Each one is a paid check."
+      },
+      "moment_every_s": {
+        "label": "Seconds between moments",
+        "help": "900 to 86400."
       },
       "meal_notices": {
         "label": "Meal notices"
@@ -558,19 +1421,39 @@
           },
           "read": "tally"
         },
-        "last_check": {
-          "runs": "workflow",
-          "step": "look"
-        },
-        "owner_checks": {
-          "table": "checks",
-          "limit": 10
+        "camera": {
+          "watch": {
+            "$watch": "main"
+          },
+          "read": "status"
         },
         "sounds": {
           "watch": {
             "$watch": "audio"
           },
           "read": "tally"
+        },
+        "mic": {
+          "watch": {
+            "$watch": "audio"
+          },
+          "read": "status"
+        },
+        "last_check": {
+          "runs": "workflow",
+          "step": "look"
+        },
+        "owner_checks": {
+          "table": "checks",
+          "limit": 50
+        },
+        "moments": {
+          "table": "moments",
+          "limit": 50
+        },
+        "photos": {
+          "table": "photos",
+          "limit": 24
         }
       },
       "fresh_s": 120,
@@ -587,18 +1470,61 @@
           "type": "metrics",
           "items": [
             {
-              "label": "Observed minutes",
+              "label": "Camera watch",
+              "value": {
+                "$source": "camera.user_paused"
+              },
+              "format": "words",
+              "words": {
+                "true": "Stopped",
+                "false": "Running"
+              },
+              "empty": "Unknown"
+            },
+            {
+              "label": "Sound watch",
+              "value": {
+                "$source": "mic.user_paused"
+              },
+              "format": "words",
+              "words": {
+                "true": "Stopped",
+                "false": "Running"
+              },
+              "empty": "Unknown"
+            },
+            {
+              "label": "Dog last seen",
+              "value": {
+                "$source": "activity.last_seen_at"
+              },
+              "format": "ago",
+              "empty": "Not yet"
+            },
+            {
+              "label": "In the last photo",
+              "value": {
+                "$source": "camera.last_check.answers.activity.choice"
+              },
+              "format": "words",
+              "words": {
+                "resting": "Resting",
+                "eating": "Eating",
+                "drinking": "Drinking",
+                "playing": "Playing",
+                "moving": "Moving",
+                "other": "Other activity",
+                "unclear": "Unclear"
+              },
+              "empty": "No photo yet"
+            },
+            {
+              "label": "Watched today",
               "value": {
                 "$source": "activity.today.watched_minutes"
               },
-              "format": "minutes"
-            },
-            {
-              "label": "Readings",
-              "value": {
-                "$source": "activity.today.checks"
-              },
-              "format": "number"
+              "format": "minutes",
+              "empty": "Nothing yet"
             },
             {
               "label": "Bowl at last check",
@@ -612,144 +1538,6 @@
                 "not_visible": "Not in view"
               },
               "empty": "Not checked"
-            }
-          ]
-        },
-        {
-          "type": "table",
-          "rows": {
-            "$source": "activity.today.labels"
-          },
-          "columns": [
-            {
-              "key": "$key",
-              "label": "Activity"
-            },
-            {
-              "key": "episodes",
-              "label": "Episodes",
-              "format": "number"
-            },
-            {
-              "key": "minutes",
-              "label": "Minutes",
-              "format": "number"
-            }
-          ],
-          "empty": "Nothing counted yet today."
-        },
-        {
-          "type": "timeline",
-          "items": {
-            "$source": "activity.episodes"
-          },
-          "time": "start",
-          "label": "label",
-          "detail": "minutes",
-          "limit": 5,
-          "empty": "No episodes yet. Missing coverage is unknown."
-        },
-        {
-          "type": "note",
-          "text": "Sampled observations, not continuous coverage. Gaps and absence are unknown."
-        },
-        {
-          "type": "timeline",
-          "items": {
-            "$source": "owner_checks.items"
-          },
-          "time": "at",
-          "label": "activity",
-          "label_words": {
-            "resting": "Resting",
-            "eating": "Eating",
-            "drinking": "Drinking",
-            "playing": "Playing",
-            "moving": "Moving",
-            "other": "Other activity",
-            "unclear": "Unclear"
-          },
-          "limit": 10,
-          "empty": "No owner checks yet."
-        },
-        {
-          "type": "timeline",
-          "items": {
-            "$source": "sounds.episodes"
-          },
-          "time": "start",
-          "label": "label",
-          "limit": 10,
-          "empty": "No sound episodes recorded."
-        },
-        {
-          "type": "buttons",
-          "items": [
-            {
-              "label": "Start camera watch",
-              "do": {
-                "method": "POST",
-                "path": [
-                  "/v1/watches/",
-                  {
-                    "$watch": "main"
-                  },
-                  "/pause"
-                ],
-                "body": {
-                  "paused": false
-                }
-              },
-              "confirm": "Start sending camera photos to Clef for paid classification? A bowl check may turn the selected LAN camera to its saved position."
-            },
-            {
-              "label": "Stop camera watch",
-              "do": {
-                "method": "POST",
-                "path": [
-                  "/v1/watches/",
-                  {
-                    "$watch": "main"
-                  },
-                  "/pause"
-                ],
-                "body": {
-                  "paused": true
-                }
-              }
-            },
-            {
-              "label": "Start sound watch",
-              "do": {
-                "method": "POST",
-                "path": [
-                  "/v1/watches/",
-                  {
-                    "$watch": "audio"
-                  },
-                  "/pause"
-                ],
-                "body": {
-                  "paused": false
-                }
-              },
-              "confirm": "Send loud clips from the selected microphones to Clef? Eating or drinking sounds can turn the selected LAN camera to its saved bowl position and send a photo for a paid check."
-            },
-            {
-              "label": "Stop sound watch",
-              "do": {
-                "method": "POST",
-                "path": [
-                  "/v1/watches/",
-                  {
-                    "$watch": "audio"
-                  },
-                  "/pause"
-                ],
-                "body": {
-                  "paused": true
-                }
-              }
             }
           ]
         },
@@ -786,6 +1574,630 @@
               }
             }
           ]
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Start camera watch",
+              "do": {
+                "method": "POST",
+                "path": [
+                  "/v1/watches/",
+                  {
+                    "$watch": "main"
+                  },
+                  "/pause"
+                ],
+                "body": {
+                  "paused": false
+                }
+              },
+              "confirm": "Start sending camera photos to Clef for paid classification? A bowl check may turn the selected network camera to its saved position."
+            },
+            {
+              "label": "Stop camera watch",
+              "do": {
+                "method": "POST",
+                "path": [
+                  "/v1/watches/",
+                  {
+                    "$watch": "main"
+                  },
+                  "/pause"
+                ],
+                "body": {
+                  "paused": true
+                }
+              }
+            },
+            {
+              "label": "Start sound watch",
+              "do": {
+                "method": "POST",
+                "path": [
+                  "/v1/watches/",
+                  {
+                    "$watch": "audio"
+                  },
+                  "/pause"
+                ],
+                "body": {
+                  "paused": false
+                }
+              },
+              "confirm": "Send loud clips from the selected microphones to Clef? Eating or drinking sounds can start a paid bowl photo, and may turn the network camera."
+            },
+            {
+              "label": "Stop sound watch",
+              "do": {
+                "method": "POST",
+                "path": [
+                  "/v1/watches/",
+                  {
+                    "$watch": "audio"
+                  },
+                  "/pause"
+                ],
+                "body": {
+                  "paused": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "header",
+          "title": "History",
+          "text": "The number under an episode is its length in minutes."
+        },
+        {
+          "type": "table",
+          "rows": {
+            "$source": "activity.today.labels"
+          },
+          "columns": [
+            {
+              "key": "$key",
+              "label": "Activity",
+              "format": "words",
+              "words": {
+                "resting": "Resting",
+                "eating": "Eating",
+                "drinking": "Drinking",
+                "playing": "Playing",
+                "moving": "Moving",
+                "other": "Other activity",
+                "unclear": "Unclear"
+              }
+            },
+            {
+              "key": "episodes",
+              "label": "Episodes",
+              "format": "number"
+            },
+            {
+              "key": "minutes",
+              "label": "Minutes",
+              "format": "number"
+            }
+          ],
+          "empty": "Nothing counted yet today."
+        },
+        {
+          "type": "timeline",
+          "items": {
+            "$source": "activity.episodes"
+          },
+          "time": "start",
+          "label": "label",
+          "label_format": "words",
+          "label_words": {
+            "resting": "Resting",
+            "eating": "Eating",
+            "drinking": "Drinking",
+            "playing": "Playing",
+            "moving": "Moving",
+            "other": "Other activity",
+            "unclear": "Unclear"
+          },
+          "detail": "minutes",
+          "limit": 5,
+          "empty": "No episodes yet. Missing coverage is unknown."
+        },
+        {
+          "type": "timeline",
+          "items": {
+            "$source": "sounds.episodes"
+          },
+          "time": "start",
+          "label": "label",
+          "label_format": "words",
+          "label_words": {
+            "barking": "Barking",
+            "growling": "Growling",
+            "eating": "Eating sounds",
+            "drinking": "Drinking sounds"
+          },
+          "limit": 10,
+          "empty": "No sound episodes recorded."
+        },
+        {
+          "type": "table",
+          "rows": {
+            "$source": "owner_checks.items"
+          },
+          "limit": 20,
+          "columns": [
+            {
+              "key": "at",
+              "label": "When",
+              "format": "ago"
+            },
+            {
+              "key": "kind",
+              "label": "Check",
+              "format": "words",
+              "words": {
+                "activity": "Activity",
+                "bowl": "Bowl"
+              }
+            },
+            {
+              "key": "outcome",
+              "label": "Result",
+              "format": "words",
+              "words": {
+                "done": "Done",
+                "camera_failed": "Camera failed",
+                "model_failed": "No answer",
+                "incomplete": "Not finished"
+              }
+            },
+            {
+              "key": "activity",
+              "label": "Activity",
+              "format": "words",
+              "words": {
+                "resting": "Resting",
+                "eating": "Eating",
+                "drinking": "Drinking",
+                "playing": "Playing",
+                "moving": "Moving",
+                "other": "Other activity",
+                "unclear": "Unclear"
+              }
+            },
+            {
+              "key": "bowl",
+              "label": "Bowl",
+              "format": "words",
+              "words": {
+                "full": "Full",
+                "eaten": "Eaten from",
+                "not_visible": "Not in view"
+              }
+            }
+          ],
+          "empty": "No checks yet."
+        },
+        {
+          "type": "table",
+          "only_if": {
+            "source": "moments.count",
+            "at_least": 1
+          },
+          "rows": {
+            "$source": "moments.items"
+          },
+          "limit": 20,
+          "columns": [
+            {
+              "key": "at",
+              "label": "Moment",
+              "format": "ago"
+            },
+            {
+              "key": "outcome",
+              "label": "Result",
+              "format": "words",
+              "words": {
+                "done": "Done",
+                "camera_failed": "Camera failed",
+                "model_failed": "No answer",
+                "incomplete": "Not finished"
+              }
+            },
+            {
+              "key": "activity",
+              "label": "Activity",
+              "format": "words",
+              "words": {
+                "resting": "Resting",
+                "eating": "Eating",
+                "drinking": "Drinking",
+                "playing": "Playing",
+                "moving": "Moving",
+                "other": "Other activity",
+                "unclear": "Unclear"
+              }
+            }
+          ]
+        },
+        {
+          "type": "gallery",
+          "photos": {
+            "$source": "photos.items"
+          },
+          "photo": "photo",
+          "caption": "at",
+          "caption_format": "time",
+          "limit": 12,
+          "empty": "No photos kept. They are off unless you turn them on in the settings."
+        },
+        {
+          "type": "note",
+          "text": "Sampled observations, not continuous coverage. Gaps and absence are unknown."
+        },
+        {
+          "type": "header",
+          "title": "How it works"
+        },
+        {
+          "type": "table",
+          "rows": [
+            {
+              "when": "Camera watch: at your set pace",
+              "then": "Photo, compare on this device, ask Clef only if it changed, count",
+              "fails": "Leaves a gap, shown as unknown"
+            },
+            {
+              "when": "Sound watch: each loud sound",
+              "then": "Five seconds to Clef, count",
+              "fails": "Not counted"
+            },
+            {
+              "when": "Eating or drinking heard",
+              "then": "Bowl check",
+              "fails": "Dropped if one is running"
+            },
+            {
+              "when": "No meal seen by your set time",
+              "then": "Bowl check",
+              "fails": "Quiet if the camera took no photos today"
+            },
+            {
+              "when": "Check bowl now",
+              "then": "Open a row, photo, ask Clef, finish the row, notice",
+              "fails": "The row says what failed; no paid retry"
+            },
+            {
+              "when": "Check pet activity",
+              "then": "Open a row, photo, ask Clef, finish the row, notice",
+              "fails": "The row says what failed; no paid retry"
+            },
+            {
+              "when": "Moments, if turned on: at your set pace",
+              "then": "Same check, no notice; keeps the photo if a dog is clear",
+              "fails": "The row says what failed"
+            }
+          ],
+          "columns": [
+            {
+              "key": "when",
+              "label": "When"
+            },
+            {
+              "key": "then",
+              "label": "Then"
+            },
+            {
+              "key": "fails",
+              "label": "If it fails"
+            }
+          ]
+        },
+        {
+          "type": "header",
+          "title": "Devices"
+        },
+        {
+          "type": "table",
+          "rows": [
+            {
+              "group": "Host",
+              "device": "Monitoring host",
+              "role": "Runs the applet",
+              "link": "Android phone or tablet, on power and home Wi-Fi"
+            },
+            {
+              "group": "Cameras",
+              "device": {
+                "$input": "monitor_camera"
+              },
+              "role": "Watches the dog",
+              "link": "In the host, or on home Wi-Fi"
+            },
+            {
+              "group": "Cameras",
+              "device": {
+                "$input": "bowl_camera"
+              },
+              "role": "Sees the bowl",
+              "link": "In the host, or on home Wi-Fi"
+            },
+            {
+              "group": "Cameras",
+              "device": {
+                "$input": "camera"
+              },
+              "role": "Takes the photo for Check pet activity",
+              "link": "In the host"
+            },
+            {
+              "group": "Services",
+              "device": "Clef",
+              "role": "Answers the questions about a picture or a sound",
+              "link": "HTTPS, one paid call at a time, inside the budget"
+            },
+            {
+              "group": "Services",
+              "device": "Bridgit account",
+              "role": "Private web portal and page, when turned on",
+              "link": "HTTPS, off until approved"
+            },
+            {
+              "group": "People and agents",
+              "device": "Managing agent",
+              "role": "Reads status and history, proposes settings",
+              "link": "Bridgit’s API with its own key"
+            },
+            {
+              "group": "People and agents",
+              "device": "iPhone, iPad or Mac",
+              "role": "Checks started by hand",
+              "link": "Its own installation and history"
+            }
+          ],
+          "group_by": "group",
+          "columns": [
+            {
+              "key": "device",
+              "label": "Device",
+              "format": "words",
+              "words": {
+                "rear": "Rear lens",
+                "front": "Front lens",
+                "builtin": "Built-in microphone"
+              }
+            },
+            {
+              "key": "role",
+              "label": "What it does"
+            },
+            {
+              "key": "link",
+              "label": "Connection"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "only_if": {
+            "source": "camera.spec.additional_cameras",
+            "exists": true
+          },
+          "rows": {
+            "$source": "camera.spec.additional_cameras"
+          },
+          "columns": [
+            {
+              "key": "value",
+              "label": "Also takes turns watching",
+              "format": "words",
+              "words": {
+                "rear": "Rear lens",
+                "front": "Front lens",
+                "builtin": "Built-in microphone"
+              }
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "rows": {
+            "$source": "mic.spec.sound.sources"
+          },
+          "columns": [
+            {
+              "key": "value",
+              "label": "Listening with",
+              "format": "words",
+              "words": {
+                "rear": "Rear lens",
+                "front": "Front lens",
+                "builtin": "Built-in microphone"
+              }
+            }
+          ],
+          "empty": "No microphone chosen."
+        },
+        {
+          "type": "header",
+          "title": "Setup"
+        },
+        {
+          "type": "table",
+          "group_by": "group",
+          "rows": [
+            {
+              "group": "Cameras",
+              "setting": "Monitoring camera",
+              "value": {
+                "$input": "monitor_camera"
+              }
+            },
+            {
+              "group": "Cameras",
+              "setting": "Bowl camera",
+              "value": {
+                "$input": "bowl_camera"
+              }
+            },
+            {
+              "group": "Cameras",
+              "setting": "Foreground camera",
+              "value": {
+                "$input": "camera"
+              }
+            },
+            {
+              "group": "Camera watch",
+              "setting": "Camera watch waits for Start",
+              "value": {
+                "$input": "camera_starts_paused"
+              }
+            },
+            {
+              "group": "Camera watch",
+              "setting": "Seconds between checks",
+              "value": {
+                "$input": "interval_s"
+              }
+            },
+            {
+              "group": "Camera watch",
+              "setting": "Paid checks an hour, at most",
+              "value": {
+                "$input": "max_paid_per_hour"
+              }
+            },
+            {
+              "group": "Camera watch",
+              "setting": "Picture change sensitivity",
+              "value": {
+                "$input": "change_sensitivity"
+              }
+            },
+            {
+              "group": "Camera watch",
+              "setting": "Least confidence to count",
+              "value": {
+                "$input": "min_confidence"
+              }
+            },
+            {
+              "group": "Camera watch",
+              "setting": "Check the bowl if no meal by",
+              "value": {
+                "$input": "meal_deadline"
+              }
+            },
+            {
+              "group": "Sound watch",
+              "setting": "Sound watch waits for Start",
+              "value": {
+                "$input": "sound_starts_paused"
+              }
+            },
+            {
+              "group": "Sound watch",
+              "setting": "Sound sensitivity",
+              "value": {
+                "$input": "sound_sensitivity"
+              }
+            },
+            {
+              "group": "Sound watch",
+              "setting": "Paid sound checks an hour, at most",
+              "value": {
+                "$input": "sound_paid_per_hour"
+              }
+            },
+            {
+              "group": "Sound watch",
+              "setting": "Seconds between bowl checks after sounds",
+              "value": {
+                "$input": "bowl_cooldown_s"
+              }
+            },
+            {
+              "group": "Checks and history",
+              "setting": "Paid checks a day, for each button",
+              "value": {
+                "$input": "checks_per_day"
+              }
+            },
+            {
+              "group": "Checks and history",
+              "setting": "Days of counts to keep",
+              "value": {
+                "$input": "history_days"
+              }
+            },
+            {
+              "group": "Checks and history",
+              "setting": "Keep the photo with each check",
+              "value": {
+                "$input": "keep_photos"
+              }
+            },
+            {
+              "group": "Checks and history",
+              "setting": "Moments through the day",
+              "value": {
+                "$input": "keep_moments"
+              }
+            },
+            {
+              "group": "Checks and history",
+              "setting": "Seconds between moments",
+              "value": {
+                "$input": "moment_every_s"
+              }
+            },
+            {
+              "group": "Notices",
+              "setting": "Meal notices",
+              "value": {
+                "$input": "meal_notices"
+              }
+            },
+            {
+              "group": "Notices",
+              "setting": "Activity notices",
+              "value": {
+                "$input": "activity_notices"
+              }
+            }
+          ],
+          "columns": [
+            {
+              "key": "setting",
+              "label": "Setting"
+            },
+            {
+              "key": "value",
+              "label": "Now",
+              "format": "words",
+              "words": {
+                "true": "On",
+                "false": "Off",
+                "rear": "Rear lens",
+                "front": "Front lens",
+                "builtin": "Built-in microphone",
+                "low": "Low",
+                "normal": "Normal",
+                "high": "High",
+                "quiet": "Quiet",
+                "loud": "Loud"
+              }
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Change these in Installed applets, or ask your managing agent to propose a change for you to approve. Extra cameras and microphones are listed under Devices."
         }
       ]
     },
@@ -798,7 +2210,7 @@
       "highlights": [
         {
           "title": "Activity history",
-          "description": "See when each foreground check ran and which activity it recorded.",
+          "description": "See each check, what it observed and whether it finished. Keep its photo if you want.",
           "metrics": []
         },
         {
@@ -809,6 +2221,11 @@
         {
           "title": "Separate sensor controls",
           "description": "Start and stop the camera and sound watches independently.",
+          "metrics": []
+        },
+        {
+          "title": "See how it works",
+          "description": "The applet shows its devices, each step it takes and every setting in use.",
           "metrics": []
         }
       ],
@@ -827,7 +2244,7 @@
       "catalog": "1.0.0",
       "review": {
         "decision": "no-new-practice",
-        "reason": "Resumed camera and sound watches can send new samples to Clef. Preserve the explicit pause, separate optional LAN sources and previous edition recordings.",
+        "reason": "Adds saved-check outcomes, opt-in photos with a camera privacy block, opt-in moments, more settings, and card sections for devices, steps and setup. The watches keep their explicit start and their requests are unchanged at the default settings, so counts survive the update.",
         "practice_ids": [
           "GOV-001",
           "STATE-003",
@@ -845,14 +2262,21 @@
           "UI-002",
           "UI-003",
           "A11Y-002",
-          "LAYOUT-001"
+          "LAYOUT-001",
+          "STATE-001",
+          "DATA-001",
+          "MEDIA-001",
+          "API-001",
+          "UPGRADE-001",
+          "UI-001",
+          "TABLE-001"
         ]
       }
     }
   },
   "migration": {
     "strategy": "explicit_owner_opt_in",
-    "from": "2.0.2",
+    "from": "2.0.3",
     "rules": [],
     "rollback": "Keep the previous edition and its private recordings until the owner verifies the transfer."
   },
@@ -879,9 +2303,9 @@
       "role": "none"
     },
     "retention": {
-      "local": "Foreground checks retain the observed activity, mood, dog presence probability and activity confidence for up to 30 days and 500 rows. The review flow does not keep its photo. The scheduled tally covers observed samples and gaps.",
+      "local": "Saved checks keep the observed activity, mood, bowl, confidence, camera and outcome for up to 30 days and 500 rows, and Moments up to 30 days and 3,000 rows. Photos are kept only when the owner turns them on, for up to 30 days. The scheduled counts cover observed samples and gaps for the chosen number of days, at most 30.",
       "server": "Clef receives photos or sound samples and questions. Bridgit logs service usage and cost metadata."
     },
-    "execution": "Owner-started photo checks run in the foreground. Resume scheduled watches on a supported host to sample photos and classify loud sounds."
+    "execution": "Owner-started photo checks run in the foreground. On a supported host, started watches sample photos and classify loud sounds, and Moments, when turned on, take a photo at a set pace."
   }
 }
