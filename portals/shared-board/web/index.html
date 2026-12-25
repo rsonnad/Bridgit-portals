@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared Board</title>
+<style>:root { color-scheme: light dark; --bg: #fff; --ink: #1d1d1f; --soft: #5c5c63; --line: #8a8a92; --hair: #dcdce2; --fill: #f3f3f6; --act: #1f4fbf; --act-ink: #fff; --bad: #a3180d; --ok: #17652c;
+  --yellow: #fff6cc; --blue: #dfeeff; --green: #def5e2; --pink: #ffe4ec; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161618; --ink: #f2f2f4; --soft: #b4b4bc; --line: #7d7d86; --hair: #3a3a40; --fill: #26262a; --act: #a9c4ff; --act-ink: #10131a; --bad: #ffb0a6; --ok: #9ddcae;
+  --yellow: #3b3515; --blue: #18304d; --green: #193a22; --pink: #46202d; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { font: 1rem/1.45 system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 760px; background: var(--bg); color: var(--ink); overflow-wrap: anywhere; }
+header { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; }
+h1 { font-size: 1.5rem; margin: 0; } h2 { font-size: 1.2rem; margin: 28px 0 8px; } h3 { font-size: 1.05rem; margin: 0; }
+#status { grid-column: 1 / -1; margin: 2px 0 10px; color: var(--soft); } #status.bad, .error { color: var(--bad); } .ok { color: var(--ok); }
+button, .file, select, input, textarea, summary { font: inherit; color: inherit; min-height: 44px; }
+button, .file { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; }
+button.primary { background: var(--act); border-color: var(--act); color: var(--act-ink); font-weight: 600; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible, .file:focus-within { outline: 3px solid var(--act); outline-offset: 2px; }
+.file input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
+input, textarea, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+select, input[type=number] { width: auto; max-width: 100%; } input[type=checkbox] { width: 24px; min-height: 24px; height: 24px; }
+textarea { min-height: 88px; resize: vertical; }
+nav { display: flex; gap: 4px; border-bottom: 1px solid var(--hair); margin-bottom: 16px; }
+nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; } nav button[aria-selected=true] { border-color: var(--act); font-weight: 600; }
+form, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } form { margin-bottom: 20px; } .row { width: 100%; justify-content: space-between; }
+#notice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
+ul { list-style: none; padding: 0; margin: 0; }
+.note { border-radius: 12px; padding: 14px; margin-bottom: 12px; background: var(--fill); }
+.note.yellow { background: var(--yellow); } .note.blue { background: var(--blue); } .note.green { background: var(--green); } .note.pink { background: var(--pink); }
+.body { white-space: pre-wrap; margin: 4px 0 8px; } .meta { font-size: .875rem; color: var(--soft); margin: 0 0 8px; } .note .meta { color: inherit; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; } .media li { padding: 6px 0; } .media .acts { margin-top: 4px; }
+.note input, .note textarea { margin-bottom: 8px; }
+video, audio { display: block; width: 100%; max-height: 60vh; margin: 6px 0; }
+.list > li { padding: 12px 0; border-bottom: 1px solid var(--hair); }
+dl { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 6px 16px; margin: 0; } dt { color: var(--soft); } dd { margin: 0; }
+.set button { justify-self: start; } .set { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; } .set .meta { grid-column: 1 / -1; margin: 0; } .set input:not([type]) { min-width: 0; width: 220px; }
+summary { padding: 10px 0; cursor: pointer; } details { border-bottom: 1px solid var(--hair); } ol { padding-left: 22px; margin: 0 0 12px; } ol li { margin-bottom: 10px; }
+svg { width: 100%; max-width: 460px; height: auto; display: block; margin: 0 0 12px; }
+@media (max-width: 420px) { .set { grid-template-columns: 1fr; } .set input:not([type]) { width: 100%; } }</style>
+</head>
+<body>
+<header>
+  <h1 id="name">Shared Board</h1>
+  <button id="refresh" type="button">Refresh</button>
+  <p id="status" role="status">Loading…</p>
+</header>
+<div id="notice" role="alert" hidden></div>
+<nav role="tablist" aria-label="Shared Board">
+  <button role="tab" id="tab-board" aria-controls="board" aria-selected="true">Board</button>
+  <button role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1">History</button>
+  <button role="tab" id="tab-setup" aria-controls="setup" aria-selected="false" tabindex="-1">Setup</button>
+</nav>
+<main>
+  <section id="board" role="tabpanel" aria-labelledby="tab-board">
+    <div id="blocked" hidden></div>
+    <form id="new" hidden>
+      <input id="new-title" placeholder="Title" aria-label="Title of the new note" maxlength="200">
+      <textarea id="new-body" placeholder="Write a note" aria-label="Text of the new note" maxlength="2000"></textarea>
+      <div class="row"><label>Colour <select id="new-color"></select></label><button id="add" class="primary" disabled>Add note</button></div>
+      <p class="error" id="new-error" role="alert" hidden></p>
+    </form>
+    <ul id="notes"></ul>
+    <p id="empty" hidden>No notes yet.</p>
+    <div id="loose"></div>
+  </section>
+  <section id="history" role="tabpanel" aria-labelledby="tab-history" hidden></section>
+  <section id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden></section>
+</main>
+<script>var PAGE={"about":"One notice board for your household: notes with video and audio that you can correct, remove and bring back, the same on every device signed in to your account and for the people you invite.","version":"2.0.0","tables":[{"id":"board_notes","label":"Notes","keep_days":3650,"max_rows":5000,"columns":{"uid":{"type":"text","label":"Note id"},"title":{"type":"text","label":"Title"},"body":{"type":"text","label":"Note"},"color":{"type":"choice","label":"Colour","options":["yellow","blue","green","pink"]},"position":{"type":"number","label":"Place on the board"},"created_at":{"type":"time","label":"Added"}}},{"id":"board_media","label":"Files","keep_days":3650,"max_rows":5000,"columns":{"uid":{"type":"text","label":"File row id"},"note_uid":{"type":"text","label":"Note id"},"name":{"type":"text","label":"Name"},"file":{"type":"file","label":"File"},"media_type":{"type":"text","label":"Media type"},"size_bytes":{"type":"integer","label":"Size (bytes)"},"created_at":{"type":"time","label":"Added"}}},{"id":"board_changes","label":"Changes","keep_days":3650,"max_rows":10000,"columns":{"uid":{"type":"text","label":"Change id"},"target":{"type":"choice","label":"What changed","options":["note","media","board"]},"target_uid":{"type":"text","label":"Note or file id"},"op":{"type":"choice","label":"Change","options":["edit","move","remove","restore","configure"]},"title":{"type":"text","label":"Title at the time"},"set":{"type":"json","label":"New values","description":"Only the values this change sets. edit: any of title, body, color. move: position. configure: settings by key, null for back to default. remove and restore: empty."},"base":{"type":"text","label":"Last change its writer had seen"},"rev":{"type":"integer","label":"1 + the highest rev its writer had seen for this note, file or board"},"created_at":{"type":"time","label":"Changed"}}}],"orchestration":[{"id":"open_board","label":"Open and refresh","runs":"board","triggers":["The board is opened","Every \"check for changes\" interval while it is open","The device is back online","Refresh is tapped"],"keeps":"The notes and changes read so far, and how far it has read, while the board is open.","steps":[{"id":"find_board","does":"Find the shared copy this account owns or was invited to","needs":"Internet and a signed-in account","on_failure":"stop"},{"id":"read_new","does":"Read what changed since the last read","needs":"Permission to view the board","on_failure":"stop"},{"id":"send_waiting","does":"Send changes that are still waiting on this device","needs":"Permission to edit the board","on_failure":"wait"},{"id":"read_files","does":"Check which files are still stored","needs":"File access from this device","on_failure":"continue"}]},{"id":"save_change","label":"Save a change","runs":"board","triggers":["A note is added, changed, moved, removed or restored","A setting is changed","The agent API is called"],"keeps":"The change, with its own id, on this device until the shared copy has it.","steps":[{"id":"check_input","does":"Check lengths, choices and limits","needs":"Nothing","on_failure":"stop"},{"id":"check_latest","does":"Read the newest version and stop if someone else changed the same thing","needs":"Internet; skipped when offline","on_failure":"stop"},{"id":"keep","does":"Keep the change on this device","needs":"Storage in the browser","on_failure":"stop"},{"id":"send","does":"Send it to the shared copy","needs":"Internet and permission to edit","on_failure":"wait"},{"id":"read_back","does":"Read it back; only then does it count as saved","needs":"Internet","on_failure":"wait"}]},{"id":"attach_file","label":"Attach a video or audio file","runs":"board","triggers":["A file is chosen on a note","The agent API is called"],"keeps":"Nothing until the upload ends. An upload that no note names is deleted by the service after 7 days.","steps":[{"id":"check_file","does":"Check the type and size against the settings","needs":"Attachments switched on","on_failure":"stop"},{"id":"upload","does":"Store the file in the account’s private storage","needs":"Internet, permission to edit and free storage","on_failure":"stop"},{"id":"keep","does":"Keep the link between the note and the file","needs":"Storage in the browser","on_failure":"stop"},{"id":"send","does":"Send the link to the shared copy","needs":"Internet and permission to edit","on_failure":"wait"},{"id":"read_back","does":"Read it back; only then does it count as saved","needs":"Internet","on_failure":"wait"}]},{"id":"remove_file","label":"Remove a file","runs":"board","triggers":["Remove is confirmed on a file","The agent API is called"],"keeps":"Who removed the file and when. The file itself is gone.","steps":[{"id":"keep","does":"Keep the removal on this device","needs":"Storage in the browser","on_failure":"stop"},{"id":"send","does":"Send it to the shared copy","needs":"Internet and permission to edit","on_failure":"wait"},{"id":"read_back","does":"Read it back","needs":"Internet","on_failure":"wait"},{"id":"delete_bytes","does":"Delete the stored file","needs":"The board’s owner, or whoever added the file","on_failure":"continue"}]},{"id":"turn_on","label":"Start the shared board","runs":"board","triggers":["The owner taps Start a shared board","The agent API is called with the owner’s session"],"keeps":"One shared copy for each account and board.","steps":[{"id":"create_copy","does":"Create the shared copy, or return the one that exists","needs":"The owner’s own sign-in","on_failure":"stop"},{"id":"read_new","does":"Read what it already holds","needs":"Internet","on_failure":"stop"}]},{"id":"device_sync","label":"Sync the Android app","runs":"app","triggers":["The owner switches on Cloud copy for this applet","A row is written on the device","The app’s own background schedule"],"keeps":"The device’s own rows, what it has sent and how far it has read.","steps":[{"id":"push","does":"Send the device’s new rows, signed with the device’s key","needs":"Cloud copy on and the device linked to the account","on_failure":"wait"},{"id":"pull","does":"Copy everyone else’s rows into the device’s own tables","needs":"Internet","on_failure":"wait"}]}],"topology":{"nodes":[{"id":"web","kind":"Browser","role":"Main board","where":"Any phone, tablet or computer","runs":["The full board: notes, files, history and setup","Keeps changes that are still waiting"],"ready":"Needs the board page on bridgit.cc"},{"id":"android","kind":"Android phone or tablet","role":"Synced device","where":"Bridgit 4.x for Android","runs":["Keeps its own copy of the tables","Syncs in the background when Cloud copy is on","Files screen: add, play and remove","Activity page (view only)"],"ready":"Needs this package in the applet library"},{"id":"cloud","kind":"Bridgit account","role":"Shared copy","where":"Bridgit’s cloud","runs":["Holds every note, change and file of the board","Checks who may view or edit","Numbers every change so all devices agree"],"ready":"Released"},{"id":"agent","kind":"Managing agent","role":"Reads and configures","where":"Any computer with Node.js","runs":["The agent API and command line: everything the board page can do"],"ready":"Works with an account session; use one invited as an editor"},{"id":"other","kind":"iPhone, iPad, Mac, Windows, Linux","role":"Through the browser","where":"Bridgit apps without an applet runner","runs":["Open the board page in a browser"],"ready":"No app part yet"}],"links":[{"from":"web","to":"cloud","carries":"Changes and files, both ways","how":"HTTPS through bridgit.cc","proves":"The account sign-in"},{"from":"android","to":"cloud","carries":"Rows both ways in the background; files on request","how":"HTTPS to Bridgit","proves":"The device’s own key and its account link"},{"from":"agent","to":"cloud","carries":"Changes, files, settings and people","how":"HTTPS","proves":"An account session"},{"from":"agent","to":"android","carries":"Cloud copy on or off; files up to 1 MB","how":"The device’s control API","proves":"A control key the owner granted"},{"from":"other","to":"web","carries":"Opens the board page","how":"A link","proves":"The account sign-in"}]}};
+var Settings = (function () {
+'use strict';
+var LIST = [
+{ key: 'board_name', type: 'string', min: 1, max: 60, def: 'Shared Board', label: 'Board name', help: 'Shown at the top on every device.' },
+{ key: 'sort', type: 'string', options: ['position', 'newest'], words: { position: 'The order you set', newest: 'Newest first' }, def: 'position', label: 'Note order' },
+{ key: 'default_color', type: 'string', options: ['yellow', 'blue', 'green', 'pink'], words: { yellow: 'Yellow', blue: 'Blue', green: 'Green', pink: 'Pink' }, def: 'yellow', label: 'Colour of new notes' },
+{ key: 'refresh_s', type: 'integer', min: 15, max: 3600, def: 30, label: 'Check for changes every (seconds)', help: '15 to 3600, while the board is open.' },
+{ key: 'attachments', type: 'boolean', def: true, label: 'Allow video and audio' },
+{ key: 'max_file_mb', type: 'integer', min: 1, max: 30, def: 30, label: 'Largest file (MB)', help: '1 to 30.' }
+];
+var BY = {};
+LIST.forEach(function (s) { BY[s.key] = s; });
+function problem(key, v) {
+var s = BY[key];
+if (!s) return 'There is no setting called ' + key + '.';
+if (s.options) return s.options.indexOf(v) >= 0 ? null : s.label + ' must be one of ' + s.options.join(', ') + '.';
+if (s.type === 'boolean') return typeof v === 'boolean' ? null : s.label + ' must be true or false.';
+if (s.type === 'integer') return Number.isInteger(v) && v >= s.min && v <= s.max ? null : s.label + ' must be a whole number from ' + s.min + ' to ' + s.max + '.';
+return typeof v === 'string' && v.trim().length >= s.min && v.length <= s.max ? null : s.label + ' must be ' + s.min + ' to ' + s.max + ' characters.';
+}
+function resolve(board) {
+return LIST.map(function (s) {
+var b = board && board[s.key], out = { key: s.key, label: s.label, type: s.type, default: s.def };
+['help', 'options', 'words', 'min', 'max'].forEach(function (k) { if (s[k] != null) out[k] = s[k]; });
+if (b !== undefined && b !== null && !problem(s.key, b)) { out.value = b; out.source = 'board'; }
+else { out.value = s.def; out.source = 'default'; }
+return out;
+});
+}
+function values(list) { var o = {}; list.forEach(function (s) { o[s.key] = s.value; }); return o; }
+return { LIST: LIST, problem: problem, resolve: resolve, values: values };
+})();
+var Flows = (function (LIST) {
+'use strict';
+function get(id) { return LIST.filter(function (f) { return f.id === id; })[0] || null; }
+function runner(o) {
+var now = (o && o.now) || Date.now, max = (o && o.keep) || 30, runs = [], n = 0;
+async function run(id, trigger, handlers, ctx) {
+var flow = get(id);
+if (!flow || flow.runs !== 'board') throw new Error('No flow ' + id + ' to run here.');
+var ids = flow.steps.map(function (s) { return s.id; });
+ids.forEach(function (s) { if (typeof handlers[s] !== 'function') throw new Error(id + '.' + s + ' has no handler.'); });
+Object.keys(handlers).forEach(function (s) { if (ids.indexOf(s) < 0) throw new Error(id + ' declares no step ' + s + '.'); });
+var rec = { n: ++n, flow: id, trigger: trigger, started_at: now(), state: 'running', steps: ids.map(function (s) { return { id: s, state: 'pending' }; }) }, error = null;
+runs.unshift(rec); runs.length = Math.min(runs.length, max);
+for (var i = 0; i < flow.steps.length; i++) {
+var step = flow.steps[i], out = rec.steps[i], t = now();
+out.state = 'running';
+try {
+var r = await handlers[step.id](ctx || {});
+if (r && r.skip) { out.state = 'skipped'; out.why = r.skip; } else out.state = 'done';
+} catch (e) {
+out.state = 'failed'; out.code = e.code || null; out.why = e.message;
+if (step.on_failure !== 'continue') {
+error = e;
+rec.state = step.on_failure === 'wait' && !e.refused ? 'waiting' : 'stopped';
+} else rec.partial = e.message;
+}
+out.ms = now() - t;
+if (error) break;
+}
+if (!error) rec.state = 'done';
+rec.steps.forEach(function (s) { if (s.state === 'pending') s.state = 'not_run'; });
+rec.ended_at = now();
+Object.defineProperty(rec, 'error', { value: error, enumerable: false, configurable: true });
+return rec;
+}
+return { run: run, runs: function () { return runs.slice(); } };
+}
+return { LIST: LIST, get: get, runner: runner };
+})(typeof PAGE !== 'undefined' ? PAGE.orchestration || [] : require('./flows.json'));
+var Topology = (function (MAP) {
+'use strict';
+var NODES = MAP.nodes || [], LINKS = MAP.links || [];
+var BOX = { web: [10, 10], android: [10, 130], agent: [10, 250], cloud: [230, 130], other: [230, 10] };
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function svg(hereId) {
+var W = 130, H = 50, out = '<svg viewBox="0 0 370 310" role="img" aria-label="' + LINKS.map(function (l) { return name(l.from) + ' to ' + name(l.to); }).join('; ') + '">';
+LINKS.forEach(function (l) {
+var a = BOX[l.from], b = BOX[l.to], x1 = a[0] + W / 2, y1 = a[1] + H / 2, x2 = b[0] + W / 2, y2 = b[1] + H / 2;
+out += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="currentColor" stroke-width="1.5"' + (l.from === 'other' ? ' stroke-dasharray="4 4"' : '') + '/>';
+});
+NODES.forEach(function (n) {
+var p = BOX[n.id], label = { web: 'Browser', android: 'Android app', cloud: 'Shared copy', agent: 'Managing agent', other: 'Other devices' }[n.id], here = n.id === hereId;
+out += '<rect x="' + p[0] + '" y="' + p[1] + '" width="' + W + '" height="' + H + '" rx="10" fill="' + (here ? '#dfe9ff' : '#ffffff') + '" stroke="currentColor" stroke-width="' + (here ? 2.5 : 1.2) + '"/>' +
+'<text x="' + (p[0] + W / 2) + '" y="' + (p[1] + (here ? 22 : 30)) + '" text-anchor="middle" font-size="14" fill="#1d1d1f">' + esc(label) + '</text>' +
+(here ? '<text x="' + (p[0] + W / 2) + '" y="' + (p[1] + 39) + '" text-anchor="middle" font-size="12" fill="#1d1d1f">You are here</text>' : '');
+});
+return out + '</svg>';
+}
+function name(id) { return NODES.filter(function (n) { return n.id === id; })[0].kind; }
+return { NODES: NODES, LINKS: LINKS, svg: svg, name: name };
+})(typeof PAGE !== 'undefined' ? PAGE.topology || {} : require('./topology.json'));
+var Board = (function (Settings, Flows, Topology) {
+'use strict';
+var TABLES = ['board_notes', 'board_media', 'board_changes'];
+var LIMIT = { title: 200, body: 2000, row_bytes: 4096 };
+var COLORS = ['yellow', 'blue', 'green', 'pink'];
+var FIELDS = ['title', 'body', 'color'];
+function uuid() {
+var c = (typeof crypto !== 'undefined') && crypto;
+if (c && c.randomUUID) return c.randomUUID();
+var b = new Uint8Array(16);
+c.getRandomValues(b);
+b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+function refuse(code, message, extra) { return Object.assign(new Error(message), { code: code, refused: true }, extra || {}); }
+function bytes(v) { return new TextEncoder().encode(JSON.stringify(v)).length; }
+function text(v) { return v == null ? '' : String(v); }
+function byRev(a, b) {
+return (a.rev || 0) - (b.rev || 0) || text(a.created_at).localeCompare(text(b.created_at)) || text(a.uid).localeCompare(text(b.uid));
+}
+function fold(rows) {
+var byUid = {}, media = {}, groups = {}, lastOf = {}, history = [];
+(rows.board_notes || []).forEach(function (n) {
+byUid[n.uid] = { uid: n.uid, title: text(n.title), body: text(n.body), color: COLORS.indexOf(n.color) >= 0 ? n.color : null,
+position: typeof n.position === 'number' ? n.position : 1e9, created_at: n.at || n.created_at, author: n.author || null,
+changed_at: null, changed_by: null, waiting: !!n.waiting, removed: null, conflicts: {}, versions: [], media: [], last: '', rev: 0 };
+byUid[n.uid].versions.push({ uid: n.uid, at: n.at || n.created_at, author: n.author || null, title: text(n.title), body: text(n.body), color: byUid[n.uid].color });
+history.push({ uid: n.uid, op: 'add', target: 'note', target_uid: n.uid, title: text(n.title), detail: text(n.body), at: n.at || n.created_at, seq: n.seq, author: n.author || null, waiting: !!n.waiting });
+});
+(rows.board_media || []).forEach(function (m) {
+media[m.uid] = { uid: m.uid, note_uid: m.note_uid || null, name: text(m.name) || 'File', file: text(m.file).replace(/^file:/, ''), media_type: m.media_type || null,
+size_bytes: m.size_bytes == null ? null : m.size_bytes, created_at: m.at || m.created_at, author: m.author || null, waiting: !!m.waiting, removed: null };
+history.push({ uid: m.uid, op: 'attach', target: 'media', target_uid: m.uid, note_uid: m.note_uid || null, title: text(m.name), detail: '', at: m.at || m.created_at, seq: m.seq, author: m.author || null, waiting: !!m.waiting });
+});
+(rows.board_changes || []).forEach(function (c) {
+var key = c.target + ':' + text(c.target_uid);
+(groups[key] = groups[key] || []).push(c);
+history.push({ uid: c.uid, op: c.op, target: c.target, target_uid: c.target_uid || null, title: text(c.title), set: c.set || {}, at: c.at || c.created_at, seq: c.seq, author: c.author || null, waiting: !!c.waiting });
+});
+var board = {};
+Object.keys(groups).forEach(function (key) {
+var list = groups[key].sort(byRev), at = {}, top = list[list.length - 1];
+list.forEach(function (c, i) { at[c.uid] = i; });
+lastOf[key] = { uid: top.uid, rev: top.rev || list.length };
+var target = list[0].target, note = target === 'note' ? byUid[list[0].target_uid] : null, file = target === 'media' ? media[list[0].target_uid] : null;
+list.forEach(function (c, i) {
+var set = c.set || {};
+if (target === 'board') { Object.keys(set).forEach(function (k) { board[k] = set[k]; }); return; }
+if (file) { if (c.op === 'remove') file.removed = { at: c.at || c.created_at, author: c.author || null }; return; }
+if (!note) return; // its note has not arrived yet
+if (c.op === 'remove') note.removed = { at: c.at || c.created_at, author: c.author || null };
+if (c.op === 'restore') note.removed = null;
+if (c.op === 'move' && typeof set.position === 'number') note.position = set.position;
+if (c.op === 'edit') {
+var seen = c.base && at[c.base] != null ? at[c.base] : -1, unseen = list.slice(seen + 1, i);
+FIELDS.forEach(function (f) {
+if (!Object.prototype.hasOwnProperty.call(set, f)) return;
+var other = unseen.filter(function (d) { return d.op === 'edit' && d.set && Object.prototype.hasOwnProperty.call(d.set, f) && text(d.set[f]) !== text(set[f]); }).pop();
+if (other) note.conflicts[f] = { shown: { value: set[f], author: c.author || null }, other: { value: other.set[f], author: other.author || null } };
+else delete note.conflicts[f];
+note[f] = f === 'color' ? (COLORS.indexOf(set[f]) >= 0 ? set[f] : null) : text(set[f]);
+});
+note.changed_at = c.at || c.created_at; note.changed_by = c.author || null;
+note.versions.push({ uid: c.uid, at: c.at || c.created_at, author: c.author || null, title: note.title, body: note.body, color: note.color });
+}
+if (c.waiting) note.waiting = true;
+});
+if (note) { note.last = top.uid; note.rev = lastOf[key].rev; }
+});
+var loose = [];
+Object.keys(media).forEach(function (id) {
+var m = media[id]; if (m.removed) return;
+if (m.note_uid && byUid[m.note_uid]) byUid[m.note_uid].media.push(m); else loose.push(m);
+});
+var order = function (a, b) { return a.position - b.position || text(a.created_at).localeCompare(text(b.created_at)) || a.uid.localeCompare(b.uid); };
+var all = Object.keys(byUid).map(function (k) { byUid[k].media.sort(function (a, b) { return text(a.created_at).localeCompare(text(b.created_at)); }); return byUid[k]; });
+history.sort(function (a, b) { return (b.seq == null ? Infinity : b.seq) - (a.seq == null ? Infinity : a.seq) || text(b.at).localeCompare(text(a.at)); });
+return { notes: all.filter(function (n) { return !n.removed; }).sort(order), removed: all.filter(function (n) { return n.removed; }), loose: loose,
+board: board, history: history, byUid: byUid, media: media, lastOf: lastOf };
+}
+function clash(rows, uid, base, set) {
+var list = (rows.board_changes || []).filter(function (c) { return c.target === 'note' && c.target_uid === uid; }).sort(byRev), from = -1;
+list.forEach(function (c, i) { if (c.uid === base) from = i; });
+var out = {};
+list.slice(from + 1).forEach(function (c) {
+if (c.op === 'edit') FIELDS.forEach(function (f) { if (c.set && f in c.set && f in set && text(c.set[f]) !== text(set[f])) out[f] = 1; });
+});
+return Object.keys(out);
+}
+function create(host, o) {
+o = o || {};
+var rows = { board_notes: {}, board_media: {}, board_changes: {} }, state = fold({}), loaded = false, files = null, loadError = null, lastRead = null;
+var runner = Flows.runner({ now: o.now });
+var settings = Settings.resolve(null);
+function plain() {
+var out = {};
+TABLES.forEach(function (t) {
+var have = rows[t];
+out[t] = Object.keys(have).map(function (k) { return have[k]; });
+host.waiting().forEach(function (w) { if (w.table === t && !have[w.uid]) out[t].push(Object.assign({}, w.values, { uid: w.uid, at: w.at, author: null, waiting: true })); });
+});
+return out;
+}
+function refold() {
+state = fold(plain());
+if (files) Object.keys(state.media).forEach(function (k) { var m = state.media[k]; m.gone = !m.waiting && !files[m.file]; if (files[m.file]) { m.size_bytes = files[m.file].bytes; m.media_type = files[m.file].content_type; m.mine = files[m.file].mine; } });
+settings = Settings.resolve(state.board);
+return state;
+}
+async function read() {
+var got = await host.pull();
+if (got.reset) TABLES.forEach(function (t) { rows[t] = {}; });
+got.rows.forEach(function (r) { if (rows[r.table]) rows[r.table][r.uid] = r; });
+loaded = true; loadError = null; lastRead = Date.now();
+refold();
+}
+function value(k) { return Settings.values(settings)[k]; }
+function mayWrite() { if (host.info().role === 'viewer') throw refuse('read_only', 'You can view this board but not change it.'); }
+function change(target, uid, op, set, title) {
+var last = state.lastOf[target + ':' + text(uid)];
+var v = { uid: uuid(), target: target, op: op, title: text(title).slice(0, LIMIT.title), set: set || {}, base: last ? last.uid : '', rev: last ? last.rev + 1 : 1, created_at: new Date().toISOString() };
+if (uid) v.target_uid = uid;
+return { table: 'board_changes', uid: v.uid, values: v };
+}
+function fits(row) {
+if (bytes(row.values) > LIMIT.row_bytes) throw refuse('row_too_large', 'This note is too long. Shorten it, or split it into two notes.');
+return row;
+}
+function noteOf(uid) { var n = state.byUid[uid]; if (!n) throw refuse('not_found', 'That note isn’t on the board.'); return n; }
+function cleanSet(set) {
+var out = {};
+Object.keys(set).forEach(function (f) {
+if (FIELDS.indexOf(f) < 0) throw refuse('invalid_field', 'A note has a title, a body and a colour.');
+if (f === 'color') { if (set.color != null && COLORS.indexOf(set.color) < 0) throw refuse('invalid_color', 'Colour must be one of ' + COLORS.join(', ') + '.'); out.color = set.color || ''; return; }
+out[f] = text(set[f]);
+if (out[f].length > LIMIT[f]) throw refuse('too_long', (f === 'title' ? 'A title' : 'A note') + ' is at most ' + LIMIT[f] + ' characters.');
+});
+return out;
+}
+function saving(ctx, make) {
+return {
+keep: async function () { ctx.made = make().map(fits); ctx.ops = ctx.made.map(function (r) { return host.keep(r.table, r.uid, r.values); }); refold(); },
+send: async function () { await host.push(); },
+read_back: async function () {
+await read();
+ctx.ops.forEach(function (op, i) {
+var s = host.status(op);
+if (s.held) throw refuse(s.held, s.message);
+if (s.waiting || !rows[ctx.made[i].table][ctx.made[i].uid]) throw new Error('It wasn’t there when read back.');
+});
+}
+};
+}
+function result(run, uid) {
+refold();
+if (run.state === 'done') return { state: 'saved', uid: uid, message: run.partial ? 'Saved, but ' + run.partial : 'Saved.', run: run };
+var e = run.error;
+if (run.state === 'waiting') return { state: 'waiting', uid: uid, code: e.code || null, message: 'Not confirmed yet. It is kept on this device until it is. ' + e.message, run: run };
+return { state: 'stopped', uid: uid, code: e.code || null, message: e.message, error: e, run: run };
+}
+async function save(trigger, check, make, uid) {
+var ctx = {}, h = saving(ctx, make);
+h.check_input = async function () { mayWrite(); if (check.input) check.input(); };
+h.check_latest = async function () {
+try { await read(); } catch (e) { if (e.refused) throw e; return { skip: 'Couldn’t read the newest version: ' + e.message }; }
+if (check.latest) check.latest();
+};
+return result(await runner.run('save_change', trigger, h, ctx), uid);
+}
+var api = {
+get state() { return state; }, get settings() { return settings; }, get loaded() { return loaded; }, get loadError() { return loadError; }, get lastRead() { return lastRead; },
+value: value, runs: runner.runs, host: host,
+open: async function (trigger) {
+var run = await runner.run('open_board', trigger || 'opened', {
+find_board: function () { return host.find(); },
+read_new: read,
+send_waiting: async function () { if (!host.waiting().length) return { skip: 'Nothing is waiting' }; await host.push(); await read(); },
+read_files: async function () { files = await host.files(); refold(); if (!files) return { skip: 'Files can’t be read from here' }; }
+});
+if (run.state === 'stopped') loadError = run.error;
+refold();
+return run;
+},
+turnOn: async function () {
+var run = await runner.run('turn_on', 'started by the owner', { create_copy: function () { return host.create(); }, read_new: read });
+if (run.state === 'done') loadError = null;
+return result(run);
+},
+addNote: function (n, trigger) {
+var uid = uuid(), v;
+return save(trigger || 'note added', { input: function () {
+v = cleanSet({ title: text(n.title).trim(), body: text(n.body).trim(), color: n.color || value('default_color') });
+if (!v.title && !v.body) throw refuse('empty', 'Write a title or a note first.');
+} }, function () {
+var top = state.notes.reduce(function (m, x) { return x.position < 1e9 ? Math.max(m, x.position) : m; }, 0);
+return [{ table: 'board_notes', uid: uid, values: { uid: uid, title: v.title, body: v.body, color: v.color, position: typeof n.position === 'number' ? n.position : top + 1, created_at: new Date().toISOString() } }];
+}, uid);
+},
+editNote: function (uid, set, opt, trigger) {
+opt = opt || {}; var clean;
+return save(trigger || 'note changed', {
+input: function () { noteOf(uid); clean = cleanSet(set); if (!Object.keys(clean).length) throw refuse('empty', 'Nothing was changed.'); },
+latest: function () {
+var n = noteOf(uid);
+if (n.removed) throw refuse('removed', 'Someone removed this note. Restore it from History to change it.');
+var both = opt.base === undefined || opt.force ? [] : clash(plain(), uid, opt.base, clean);
+if (both.length) throw refuse('revision_conflict', 'Someone else changed this note while you were editing.', { fields: both, theirs: { title: n.title, body: n.body, color: n.color, author: n.changed_by }, latest: n.last });
+}
+}, function () { return [change('note', uid, 'edit', clean, clean.title != null ? clean.title : noteOf(uid).title)]; }, uid);
+},
+moveNote: function (uid, by, trigger) {
+return save(trigger || 'note moved', { input: function () { noteOf(uid); if (by !== -1 && by !== 1) throw refuse('invalid_move', 'Move up (-1) or down (1).'); } }, function () {
+var list = state.notes, i = list.indexOf(state.byUid[uid]), j = i + by;
+if (i < 0 || j < 0 || j >= list.length) throw refuse('invalid_move', by < 0 ? 'It is already first.' : 'It is already last.');
+var near = list[j].position, far = list[j + by] ? list[j + by].position : near + by, mid = (near + far) / 2, before = by < 0 ? mid < near : mid > near;
+if (before && near < 1e9 && (list[j + by] ? mid !== far : true)) return [change('note', uid, 'move', { position: mid }, list[i].title)];
+var next = list.slice(); next.splice(j, 0, next.splice(i, 1)[0]);
+return next.map(function (n, k) { return n.position === k + 1 ? null : change('note', n.uid, 'move', { position: k + 1 }, n.title); }).filter(Boolean);
+}, uid);
+},
+removeNote: function (uid, trigger) {
+return save(trigger || 'note removed', { input: function () { noteOf(uid); } }, function () { return [change('note', uid, 'remove', null, noteOf(uid).title)]; }, uid);
+},
+restoreNote: function (uid, trigger) {
+return save(trigger || 'note restored', { input: function () { if (!noteOf(uid).removed) throw refuse('not_removed', 'That note is on the board already.'); } }, function () { return [change('note', uid, 'restore', null, noteOf(uid).title)]; }, uid);
+},
+configure: function (set, trigger) {
+return save(trigger || 'settings changed', { input: function () {
+if (!set || !Object.keys(set).length) throw refuse('empty', 'Nothing was changed.');
+Object.keys(set).forEach(function (k) {
+var why = set[k] === null && Settings.LIST.some(function (s) { return s.key === k; }) ? null : Settings.problem(k, set[k]);
+if (why) throw refuse('invalid_setting', why);
+});
+} }, function () { return [change('board', null, 'configure', set, 'Settings')]; });
+},
+attach: async function (noteUid, file, progress, trigger) {
+var ctx = {}, h = saving(ctx, function () {
+var uid = ctx.uid = uuid(), v = { uid: uid, name: text(file.name).slice(0, LIMIT.title) || 'File', file: 'file:' + ctx.stored.file_id, media_type: ctx.stored.content_type, size_bytes: ctx.stored.bytes, created_at: new Date().toISOString() };
+if (noteUid) v.note_uid = noteUid;
+return [{ table: 'board_media', uid: uid, values: v }];
+});
+h.check_file = async function () {
+mayWrite();
+if (noteUid) noteOf(noteUid);
+var max = value('max_file_mb');
+if (!value('attachments')) throw refuse('attachments_off', 'Video and audio are switched off in Setup.');
+if (!file || !file.size) throw refuse('empty_file', 'That file is empty.');
+if (!/^(video|audio)\//.test(text(file.media_type))) throw refuse('invalid_media_type', 'Only video and audio files can be added.');
+if (file.size > max * 1048576) throw refuse('file_too_large', 'That file is ' + (file.size / 1048576).toFixed(1) + ' MB. The limit is ' + max + ' MB.');
+};
+h.upload = async function () { ctx.stored = await host.upload(file, progress || function () {}); if (files) files[ctx.stored.file_id] = Object.assign({ mine: true }, ctx.stored); };
+return result(await runner.run('attach_file', trigger || 'file chosen', h, ctx), ctx.uid);
+},
+detach: async function (mediaUid, trigger) {
+var ctx = {}, m = state.media[mediaUid], h = saving(ctx, function () { mayWrite(); if (!m) throw refuse('not_found', 'That file isn’t on the board.'); return [change('media', mediaUid, 'remove', null, m.name)]; });
+h.delete_bytes = async function () {
+if (files && !files[m.file]) return { skip: 'The file was already gone' };
+try { await host.deleteFile(m.file); } catch (e) { throw new Error('the file is still stored: ' + e.message); }
+if (files) delete files[m.file];
+};
+return result(await runner.run('remove_file', trigger || 'file removed', h, ctx), mediaUid);
+},
+describe: function () {
+var i = host.info();
+return { applet: 'shared-board', name: value('board_name'), here: host.node,
+status: { state: loadError ? 'unavailable' : loaded ? 'ready' : 'loading', error: loadError ? { code: loadError.code || null, message: loadError.message } : null,
+role: i.role, scope: i.scope, boards: i.boards, last_read_at: lastRead, waiting: host.waiting().length, held: host.held().length, files_available: !!files },
+counts: { notes: state.notes.length, removed_notes: state.removed.length, files: Object.keys(state.media).filter(function (k) { return !state.media[k].removed; }).length,
+changes: state.history.length, stored_bytes: files ? Object.keys(files).reduce(function (s, k) { return s + files[k].bytes; }, 0) : null },
+settings: settings, orchestration: Flows.LIST, runs: runner.runs(), topology: { nodes: Topology.NODES, links: Topology.LINKS } };
+}
+};
+return api;
+}
+return { TABLES: TABLES, LIMIT: LIMIT, COLORS: COLORS, uuid: uuid, fold: fold, refuse: refuse, create: create };
+})(typeof Settings !== 'undefined' ? Settings : require('./settings.js'), typeof Flows !== 'undefined' ? Flows : require('./flows.js'), typeof Topology !== 'undefined' ? Topology : require('./topology.js'));
+var RecordsHost = (function () {
+'use strict';
+var APPLET = 'shared-board', BATCH = 200;
+var NETWORK = 'Couldn’t reach Bridgit. Check your connection.';
+var ALL = { read_only: 'You can view this board but not change it.', scope_deleting: 'The owner is deleting this board.', grant_changed: 'Your access to this board changed before it could be sent.', other_board: 'It was written for a different board.' };
+var LATER = { erasure_pending: 1, link_changed: 1, signed_out: 1, reservation_expired: 1 };
+var HELD = { row_too_large: 'It is too long to save.', file_unavailable: 'Its file is no longer stored. Add the file again.', parent_held: 'It belongs to something that couldn’t be saved.' };
+function err(code, message, refused, extra) { var e = new Error(message); e.code = code; e.refused = !!refused; return Object.assign(e, extra || {}); }
+function create(cfg, uuid) {
+var KEY = 'bridgit.shared-board.' + (cfg.instance || 'default');
+var scope = null, role = null, grant = null, cursor = 0, seen = {}, resetNext = false, boards = [];
+var base = (cfg.base || '') + '/v1/records', doFetch = cfg.fetch || function (u, i) { return fetch(u, i); };
+function load() {
+var s = null;
+try { s = JSON.parse(cfg.store.get(KEY) || 'null'); } catch (e) { s = null; }
+return s && s.origin ? s : { origin: uuid(), generation: 1, last: 0, outbox: [], held: [] };
+}
+function save(s) {
+try { cfg.store.set(KEY, JSON.stringify(s)); }
+catch (e) { throw err('storage_unavailable', 'This device couldn’t keep the change. Free some space or allow storage for this page.', true); }
+}
+function lock(fn) { return cfg.lock ? cfg.lock(KEY, fn) : fn(); }
+async function call(method, path, body, headers, raw) {
+var init = { method: method, credentials: 'include', headers: Object.assign({}, cfg.headers || {}, headers || {}) }, r;
+if (body !== undefined && !headers) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); } else if (body !== undefined) init.body = body;
+try { r = await doFetch(base + path, init); } catch (e) { throw err('offline', NETWORK); }
+if (raw && r.ok) return r;
+var j = await r.json().catch(function () { return null; });
+if (r.ok && j) return j;
+if (r.status === 401) throw err('signed_out', 'Sign in to Bridgit to use this board.');
+var code = j && (j.error || j.code);
+if (!code) throw err(r.status === 404 ? 'route_missing' : 'offline', r.status === 404 ? 'This address doesn’t offer shared boards yet.' : NETWORK, r.status === 404, { status: r.status });
+throw err(code, ALL[code] || j.message || code, false, { status: r.status, body: j });
+}
+function tables() {
+return cfg.tables.map(function (t) {
+var c = {}; Object.keys(t.columns).forEach(function (k) { c[k] = t.columns[k].type; });
+return { id: t.id, mode: 'insert_only', columns: c };
+});
+}
+function ended() { return err('access_ended', 'This board was deleted or is no longer shared with you.', true); }
+function use(s) {
+if (scope !== s.scope_id) { cursor = 0; resetNext = true; }
+scope = s.scope_id; role = s.role || 'owner'; grant = s.grant_rev || 1;
+var st = load(), dirty = false;
+st.outbox.forEach(function (it) { if (!it.scope) { it.scope = scope; it.grant = grant; dirty = true; } });
+if (dirty) save(st);
+}
+async function find() {
+var list = (await call('GET', '/scopes')).scopes.filter(function (s) { return s.applet === APPLET && (s.instance || 'default') === (cfg.instance || 'default') && s.state === 'active'; });
+boards = list.map(function (s) { return { scope_id: s.scope_id, role: s.role }; });
+var want = scope || cfg.scope || load().scope, pick = list.filter(function (s) { return s.scope_id === want; })[0];
+if (want && !pick) throw ended();
+pick = pick || list.filter(function (s) { return s.role === 'owner'; })[0] || list[0];
+if (!pick) { throw err('no_board', 'This account has no shared board yet.', true); }
+use(pick);
+if (role === 'owner' && missing(pick.tables)) use(await call('POST', '/scopes', { applet: APPLET, instance: cfg.instance || 'default', tables: union(pick.tables) }));
+}
+function union(have) {
+return tables().map(function (t) { var h = (have || []).filter(function (x) { return x.id === t.id; })[0]; return h ? { id: t.id, mode: h.mode, columns: Object.assign({}, h.columns, t.columns) } : t; });
+}
+function missing(have) {
+return tables().some(function (t) { var h = (have || []).filter(function (x) { return x.id === t.id; })[0]; return !h || Object.keys(t.columns).some(function (c) { return !(c in h.columns); }); });
+}
+async function ensure() { if (!scope) await find(); }
+async function pull() {
+await ensure();
+var rows = [], reset = resetNext, j;
+do {
+try { j = await call('GET', '/' + scope + '/changes?after=' + cursor + '&limit=500'); }
+catch (e) { throw e.status === 404 ? ended() : e; }
+j.changes.forEach(function (c) {
+cursor = Math.max(cursor, c.seq);
+if (c.op !== 'insert') return;
+seen[c.op_id] = 1;
+rows.push(Object.assign({}, c.values, { table: c.table, uid: c.row_id, author: c.author, at: new Date(c.created_at).toISOString(), seq: c.seq }));
+});
+} while (j.next != null);
+resetNext = false;
+settle();
+return { rows: rows, reset: reset };
+}
+function settle() {
+var s = load(), n = s.outbox.length + s.held.length, open = function (it) { return !seen[it.op_id]; };
+s.outbox.forEach(function (it) { if (!open(it) && it.n) s.last = Math.max(s.last, it.n); });
+s.outbox = s.outbox.filter(open); s.held = s.held.filter(open);
+if (s.outbox.length + s.held.length !== n) save(s);
+}
+function keep(table, uid, values) {
+var s = load(), op = uuid();
+s.outbox.push({ op_id: op, table: table, uid: uid, values: values, at: new Date().toISOString(), scope: scope, grant: grant });
+save(s);
+return op;
+}
+function hold(s, pick, reason) {
+var gone = {}, parents = {}, grew = true;
+s.outbox.forEach(function (it) { if (pick(it) && !it.stored) gone[it.op_id] = reason; });
+while (grew) {
+grew = false;
+s.outbox.forEach(function (it) { if (gone[it.op_id] && it.table !== 'board_changes') parents[it.uid] = 1; });
+s.outbox.forEach(function (it) { if (!gone[it.op_id] && !it.stored && (parents[it.values.note_uid] || parents[it.values.target_uid])) { gone[it.op_id] = 'parent_held'; grew = true; } });
+}
+s.held = s.held.concat(s.outbox.filter(function (it) { return gone[it.op_id]; }).map(function (it) { return Object.assign({}, it, { reason: gone[it.op_id], n: undefined }); }));
+s.outbox = s.outbox.filter(function (it) { return !gone[it.op_id]; });
+renumber(s);
+}
+function renumber(s) { s.outbox.forEach(function (it) { if (!it.stored) delete it.n; }); save(s); }
+function push() { return lock(flush); }
+async function flush() {
+if (!load().outbox.length) return;
+await ensure();
+var alone = false, renumbered = 0;
+for (var guard = 0; guard < 1000; guard++) {
+var s = load();
+if (s.outbox.some(function (it) { return it.scope !== scope && !it.stored; })) { hold(s, function (it) { return it.scope !== scope; }, 'other_board'); s = load(); }
+var todo = s.outbox.filter(function (it) { return !it.stored; });
+if (!todo.length) return;
+var g = todo[0].grant, batch = [];
+for (var i = 0; i < todo.length && batch.length < (alone ? 1 : BATCH) && todo[i].grant === g; i++) batch.push(todo[i]);
+batch.forEach(function (it, k) { if (it.n == null) it.n = (k ? batch[k - 1].n : s.last) + 1; });
+save(s);
+try {
+await call('POST', '/' + scope + '/changes', { origin: s.origin, generation: s.generation, grant_rev: g, changes: batch.map(function (it) { return { op_id: it.op_id, origin_seq: it.n, table: it.table, row_id: it.uid, op: 'insert', values: it.values }; }) });
+var ids = {}; batch.forEach(function (it) { ids[it.op_id] = 1; });
+var done = load(); done.last = Math.max(done.last, batch[batch.length - 1].n); done.outbox.forEach(function (it) { if (ids[it.op_id]) it.stored = 1; }); save(done);
+alone = false;
+} catch (e) {
+if (!e.status || e.status >= 500 || e.status === 429 || LATER[e.code]) throw e;
+var now = load();
+if (e.code === 'origin_gap' && e.body && e.body.expected && renumbered++ < 3) { now.last = e.body.expected - 1; renumber(now); continue; }
+if ((e.code === 'origin_taken' || e.code === 'generation_retired') && renumbered++ < 3) { now.origin = uuid(); now.generation = 1; now.last = 0; renumber(now); continue; }
+if (e.code === 'grant_changed') { hold(now, function (it) { return it.grant === g; }, 'grant_changed'); if (e.body && e.body.grant_rev) grant = e.body.grant_rev; await find(); continue; }
+if (ALL[e.code]) { hold(now, function () { return true; }, e.code); if (e.code === 'read_only') role = 'viewer'; return; }
+if (e.status === 404) throw ended();
+renumber(now);
+if (batch.length > 1 && !alone) { alone = true; continue; }
+hold(load(), function (it) { return it.op_id === batch[0].op_id; }, e.code || 'refused');
+}
+}
+}
+function choose(id) { var s = load(); s.scope = id; save(s); scope = role = null; }
+function reason(h) { return ALL[h.reason] || HELD[h.reason] || 'Bridgit refused it (' + h.reason + ').'; }
+async function upload(file, progress) {
+await ensure();
+var id = uuid(), h = { 'content-type': file.media_type, 'x-file-id': id }, body = file.blob || file.bytes;
+if (typeof XMLHttpRequest === 'undefined' || cfg.fetch) return call('POST', '/' + scope + '/files', body, h);
+return new Promise(function (ok, no) {
+var x = new XMLHttpRequest();
+x.open('POST', base + '/' + scope + '/files'); x.withCredentials = true;
+Object.keys(h).forEach(function (k) { x.setRequestHeader(k, h[k]); });
+x.upload.onprogress = function (e) { if (e.lengthComputable) progress(e.loaded / e.total); };
+x.onerror = function () { no(err('offline', NETWORK)); };
+x.onload = function () {
+var j = null; try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+if (x.status >= 200 && x.status < 300 && j) return ok(j);
+no(err((j && j.error) || (x.status === 404 ? 'route_missing' : 'upload_failed'), x.status === 404 ? 'Files can’t be added from this page yet.' : (j && j.message) || 'The upload didn’t finish. Try again.', true));
+};
+x.send(body);
+});
+}
+return {
+node: cfg.node || 'web',
+find: find, pull: pull, keep: keep, push: push, upload: upload,
+create: async function () { use(await call('POST', '/scopes', { applet: APPLET, instance: cfg.instance || 'default', tables: tables() })); boards = [{ scope_id: scope, role: role }]; },
+status: function (op) {
+var s = load(), h = s.held.filter(function (x) { return x.op_id === op; })[0];
+if (h) return { held: h.reason, message: 'Not saved. ' + reason(h) };
+return { waiting: !seen[op] };
+},
+waiting: function () { return load().outbox; },
+held: function () { return load().held.map(function (h) { return Object.assign({ message: reason(h) }, h); }); },
+discardHeld: function () { var s = load(); s.held = []; save(s); },
+info: function () { return { role: role, scope: scope, boards: boards }; },
+choose: choose,
+files: async function () {
+var out = {}, after = '', j;
+do {
+try { j = await call('GET', '/' + scope + '/files?limit=500' + (after ? '&after=' + after : '')); }
+catch (e) { if (e.status === 404) return null; throw e; }
+j.files.forEach(function (f) { out[f.file_id] = f; }); after = j.next;
+} while (after);
+return out;
+},
+fileUrl: function (id) { return base + '/' + scope + '/files/' + id; },
+readFile: async function (id) { var r = await call('GET', '/' + scope + '/files/' + id, undefined, null, true); return { media_type: r.headers.get('content-type'), bytes: new Uint8Array(await r.arrayBuffer()) }; },
+deleteFile: function (id) { return call('DELETE', '/' + scope + '/files/' + id); },
+members: async function () { await ensure(); return (await call('GET', '/' + scope + '/members')).members; },
+setMember: async function (email, r) { await ensure(); return call('PUT', '/' + scope + '/members', { email: email, role: r }); },
+removeMember: async function (email) { await ensure(); return call('DELETE', '/' + scope + '/members?email=' + encodeURIComponent(email)); },
+deleteBoard: async function () { await ensure(); var r = await call('DELETE', '/scopes/' + scope); choose(null); return r; }
+};
+}
+return { create: create };
+})();
+var Host = RecordsHost.create({
+base: (window.BOARD || {}).base || '', instance: (window.BOARD || {}).instance || 'default', scope: (window.BOARD || {}).scope || null, tables: PAGE.tables, node: 'web',
+store: { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); } },
+lock: navigator.locks ? function (k, fn) { return navigator.locks.request(k, fn); } : null
+}, Board.uuid);
+(function () {
+'use strict';
+var board = Board.create(Host);
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var tab = 'board', shown = 50, open = {}, timer = null, busy = 0, people = null, dirty = false;
+var NAMES = { yellow: 'Yellow', blue: 'Blue', green: 'Green', pink: 'Pink' };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function when(t) {
+var d = new Date(t); if (isNaN(d)) return '';
+var same = d.toDateString() === new Date().toDateString();
+return d.toLocaleString([], same ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function who(a) { return !a ? 'this device' : /^bgi_/.test(a) ? 'a Bridgit device (' + a.slice(-4) + ')' : a; }
+function size(n) { return n == null ? '' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
+function colors(v) { return Board.COLORS.map(function (c) { return '<option value="' + c + '"' + (c === v ? ' selected' : '') + '>' + NAMES[c] + '</option>'; }).join(''); }
+function say(el, message) { el.textContent = message || ''; el.hidden = !message; }
+function status(text) {
+var el = $('#status'), d = board.describe().status, bad = false, t = text;
+if (!t) {
+if (d.state === 'loading') t = 'Loading…';
+else if (d.state === 'unavailable' && { no_board: 1, signed_out: 1, access_ended: 1 }[d.error.code]) t = { no_board: 'No board yet.', signed_out: 'Signed out.', access_ended: 'This board is closed.' }[d.error.code];
+else if (d.state === 'unavailable') { bad = true; t = board.loaded ? 'Couldn’t check for changes. Showing the board as of ' + when(board.lastRead) + '.' : 'Couldn’t load the board.'; }
+else t = 'Up to date at ' + when(board.lastRead) + (d.role === 'viewer' ? '. You can view this board but not change it.' : '.');
+if (d.waiting) { bad = true; t += ' ' + many(d.waiting, 'change is', 'changes are') + ' waiting on this device.'; }
+}
+if (el.textContent !== t) el.textContent = t;
+el.className = bad ? 'bad' : '';
+}
+function notice(message, label, act) {
+var n = $('#notice'); n.innerHTML = '';
+if (!message) { n.hidden = true; return; }
+var p = document.createElement('span'); p.textContent = message; n.appendChild(p);
+var box = document.createElement('span'); box.className = 'acts'; n.appendChild(box);
+if (label) box.appendChild(button(label, act));
+box.appendChild(button('Close', function () { notice(); }));
+n.hidden = false;
+}
+function button(label, act) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = act; return b; }
+function heldNotice() {
+var h = Host.held(); if (!h.length || !$('#notice').hidden) return;
+var why = {}; h.forEach(function (x) { why[x.message] = 1; });
+notice(many(h.length, 'change wasn’t saved. ', 'changes weren’t saved. ') + Object.keys(why).join(' '), 'Discard', function () { Host.discardHeld(); notice(); render(); });
+}
+function blocked() {
+var e = board.loadError, el = $('#blocked'), ended = !!e && e.code === 'access_ended', stop = !!e && (!board.loaded || ended);
+$('#new').hidden = !board.loaded || ended || Host.info().role === 'viewer';
+if (!stop) { el.hidden = true; return; }
+el.innerHTML = ''; el.hidden = false;
+var p = document.createElement('p'); el.appendChild(p);
+if (e.code === 'signed_out') { p.textContent = 'Sign in to see your board.'; var a = document.createElement('a'); a.href = '/login/?next=' + encodeURIComponent(location.pathname); a.textContent = 'Sign in'; el.appendChild(a); }
+else if (ended) { p.textContent = e.message; el.appendChild(button('Leave this board', function () { Host.choose(null); location.reload(); })); }
+else if (e.code === 'no_board') {
+p.textContent = 'This account has no shared board yet. Start one, or ask its owner to invite your email address. A board you start keeps its notes and files in your Bridgit account, where your signed-in devices can see them.';
+var b = button('Start a shared board', async function () { b.disabled = true; status('Starting the board…'); var r = await board.turnOn(); if (r.state !== 'done' && r.state !== 'saved') { b.disabled = false; p.textContent = r.message; } render(); });
+b.className = 'primary'; el.appendChild(b);
+} else { p.textContent = e.message; el.appendChild(button('Try again', function () { refresh('try again'); })); }
+}
+function mediaHtml(m) {
+var kind = /^audio\//.test(m.media_type || '') ? 'Audio' : /^video\//.test(m.media_type || '') ? 'Video' : 'File';
+var line = '<strong>' + esc(m.name) + '</strong> <span class="meta">' + kind + (m.size_bytes ? ', ' + size(m.size_bytes) : '') + '</span>';
+if (m.gone) return '<li data-media="' + m.uid + '">' + line + ' This file was removed.</li>';
+var may = Host.info().role !== 'viewer';
+return '<li data-media="' + m.uid + '">' + line + '<div class="acts">' + (!m.waiting ? '<button type="button" data-act="play">Play<span hidden> ' + esc(m.name) + '</span></button>' : '') +
+(may ? '<button type="button" data-act="ask-detach">Remove file</button>' : '') + '</div></li>';
+}
+function noteHtml(n, i, count) {
+var may = Host.info().role !== 'viewer', custom = board.value('sort') === 'position', f = Object.keys(n.conflicts);
+return (n.title ? '<h3>' + esc(n.title) + '</h3>' : '') + (n.body ? '<p class="body">' + esc(n.body) + '</p>' : '') +
+'<p class="meta">' + (n.waiting ? 'Waiting to be sent' : 'Added by ' + esc(who(n.author)) + ', ' + when(n.created_at) + (n.changed_at ? '. Changed by ' + esc(who(n.changed_by)) + ', ' + when(n.changed_at) : '')) + '</p>' +
+(f.length ? '<p class="error">Two people changed this at once. The other version said: ' + f.map(function (k) { var v = n.conflicts[k].other.value; return '“' + esc(k === 'color' ? NAMES[v] || 'no colour' : v) + '”'; }).join(', ') + '</p>' +
+(may ? '<div class="acts"><button type="button" data-act="other">Use the other version</button><button type="button" data-act="this">Keep this one</button></div>' : '') : '') +
+(n.media.length ? '<ul class="media">' + n.media.map(mediaHtml).join('') + '</ul>' : '') +
+(may ? '<div class="acts"><button type="button" data-act="edit">Edit</button>' +
+(board.value('attachments') ? '<label class="file">Add video or audio (up to ' + board.value('max_file_mb') + ' MB)<input type="file" accept="video/*,audio/*"></label>' : '') +
+(custom ? '<button type="button" data-act="up"' + (i ? '' : ' disabled') + '>Move up</button><button type="button" data-act="down"' + (i < count - 1 ? '' : ' disabled') + '>Move down</button>' : '') +
+'<button type="button" data-act="ask-remove">Remove</button></div>' : '') + '<p class="error" role="alert" hidden></p>';
+}
+function kept(li) { return li.dataset.mode || $('video, audio', li); } // someone is typing in it, answering it or playing it
+function drawNotes() {
+var list = board.state.notes.slice(), ul = $('#notes'), have = {};
+if (board.value('sort') === 'newest') list.sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
+Array.prototype.forEach.call(ul.children, function (li) { have[li.dataset.uid] = li; });
+var pinned = Object.keys(have).some(function (k) { return kept(have[k]); });
+list.forEach(function (n, i) {
+var li = have[n.uid], html = noteHtml(n, i, list.length); delete have[n.uid];
+if (!li) { li = document.createElement('li'); li.dataset.uid = n.uid; ul.appendChild(li); }
+if (!kept(li)) {
+li.className = 'note ' + (n.color || '');
+if (li.shown !== html) {
+var err = $('.error[role=alert]', li), keep = err && !err.hidden ? err.textContent : '', at = li.contains(document.activeElement) && document.activeElement.dataset.act;
+li.innerHTML = html; li.shown = html;
+if (keep) say($('.error[role=alert]', li), keep);
+if (at) { var b = $('[data-act="' + at + '"]', li); (b && !b.disabled ? b : $('[data-act=edit]', li)).focus(); }
+}
+}
+if (!pinned && ul.children[i] !== li) { var focus = li.contains(document.activeElement) && document.activeElement; ul.insertBefore(li, ul.children[i] || null); if (focus) focus.focus(); }
+});
+Object.keys(have).forEach(function (k) {
+if (!kept(have[k])) have[k].remove();
+else if (have[k].dataset.mode === 'edit') say($('.error[role=alert]', have[k]), 'Someone removed this note. Copy your text if you need it, then cancel.');
+});
+$('#empty').hidden = !board.loaded || list.length > 0;
+var loose = board.state.loose, lh = loose.length ? '<h2>Files not on a note</h2><ul class="media">' + loose.map(mediaHtml).join('') + '</ul><p class="error" role="alert" hidden></p>' : '', el = $('#loose');
+if (el.shown !== lh && !$('video, audio, [data-act=detach]', el)) { el.innerHTML = lh; el.shown = lh; }
+}
+function editing(li, n) {
+li.dataset.mode = 'edit'; li.base = n.last; li.shown = null;
+li.innerHTML = '<input class="e-title" aria-label="Title" maxlength="200"><textarea class="e-body" aria-label="Note" maxlength="2000"></textarea>' +
+'<div class="row"><label>Colour <select class="e-color"><option value="">None</option>' + colors(n.color) + '</select></label><span class="acts"><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Save</button></span></div>' +
+'<p class="error" role="alert" hidden></p><div class="acts theirs"></div>';
+$('.e-title', li).value = n.title; $('.e-body', li).value = n.body; $('.e-title', li).focus();
+}
+function done(li) { if (li) { delete li.dataset.mode; li.shown = null; } }
+async function act(from, text, fn, where) {
+if (from.disabled) return null;
+from.disabled = true; busy++; status(text); if (where) say(where, '');
+var r;
+try { r = await fn(); } catch (e) { r = { state: 'stopped', message: e.message, code: e.code, error: e }; }
+busy--; from.disabled = false;
+if (r.state === 'stopped' && where) say(where, r.message);
+render();
+if (r.state === 'saved' && !busy) status((r.run && r.run.partial ? r.message + '. ' : 'Saved at ' + when(Date.now()) + '.').replace('..', '.'));
+return r;
+}
+function alertOf(el) { var box = el.closest('.note, #loose'); return box && $('.error[role=alert]', box); }
+document.addEventListener('click', async function (ev) {
+var b = ev.target.closest('[data-act]'); if (!b) return;
+var a = b.dataset.act, li = b.closest('.note'), uid = li && li.dataset.uid, n = uid && board.state.byUid[uid], mi = b.closest('[data-media]'), m = mi && board.state.media[mi.dataset.media], r;
+if (a === 'edit') return editing(li, n);
+if (a === 'cancel') { done(li); render(); var e = $('[data-act=edit]', li); if (e) e.focus(); return; }
+if (a === 'save' || a === 'mine') {
+var set = {}, t = { title: $('.e-title', li).value, body: $('.e-body', li).value, color: $('.e-color', li).value };
+Object.keys(t).forEach(function (k) { if (t[k] !== (n[k] || '')) set[k] = t[k]; });
+if (!Object.keys(set).length) { done(li); return render(); }
+r = await act(b, 'Saving…', async function () { var x = await board.editNote(uid, set, { base: li.base, force: a === 'mine' }); if (x.state !== 'stopped') done(li); return x; }, alertOf(b));
+if (r && r.code === 'revision_conflict') {
+var box = $('.theirs', li), th = r.error.theirs;
+say(alertOf(li.firstChild), who(th.author) + ' changed this note while you were editing. It now says: “' + [th.title, th.body].filter(Boolean).join(': ') + '”');
+$('[data-act=save]', li).parentNode.hidden = true;
+box.innerHTML = '<button type="button" data-act="mine">Save mine</button><button type="button" data-act="cancel">Use theirs</button>';
+}
+return;
+}
+if (a === 'up' || a === 'down') return act(b, 'Moving…', function () { return board.moveNote(uid, a === 'up' ? -1 : 1); }, alertOf(b));
+if (a === 'other' || a === 'this') {
+var pick = {}; Object.keys(n.conflicts).forEach(function (k) { pick[k] = n.conflicts[k][a === 'other' ? 'other' : 'shown'].value; });
+return act(b, 'Saving…', function () { return board.editNote(uid, pick, { base: n.last }); }, alertOf(b));
+}
+if (a === 'ask-remove' || a === 'ask-detach') {
+var line = b.parentNode, file = a === 'ask-detach'; if (li) li.dataset.mode = 'ask';
+line.innerHTML = '<span>' + (file ? 'Remove this file for everyone? It can’t be brought back.' : 'Remove this note for everyone?') + '</span><button type="button" data-act="' + (file ? 'detach' : 'remove') + '">Remove</button><button type="button" data-act="' + (li ? 'cancel' : 'keep') + '">Keep</button>';
+return $('[data-act=' + (li ? 'cancel' : 'keep') + ']', line).focus();
+}
+if (a === 'keep') { $('#loose').innerHTML = ''; $('#loose').shown = null; return render(); }
+if (a === 'remove') {
+r = await act(b, 'Removing…', async function () { var x = await board.removeNote(uid); done(li); return x; }, alertOf(b));
+if (r && r.state !== 'stopped') notice('Removed “' + (n.title || n.body).slice(0, 60) + '”.', 'Undo', function () { act(this, 'Restoring…', async function () { var x = await board.restoreNote(uid); notice(x.state === 'stopped' ? x.message : ''); return x; }); });
+return;
+}
+if (a === 'detach') return act(b, 'Removing…', async function () { var x = await board.detach(m.uid); done(li); if (!li) { $('#loose').innerHTML = ''; $('#loose').shown = null; } return x; }, alertOf(b));
+if (a === 'play') {
+var p = document.createElement(/^audio\//.test(m.media_type || '') ? 'audio' : 'video'), where = alertOf(b);
+p.controls = true; p.src = Host.fileUrl(m.file); p.setAttribute('aria-label', m.name);
+p.onerror = function () { p.remove(); say(where, 'Couldn’t play ' + m.name + '.'); b.textContent = 'Play'; b.dataset.act = 'play'; };
+say(where, ''); mi.appendChild(p); b.textContent = 'Close'; b.dataset.act = 'close';
+p.play().catch(function () {}); return;
+}
+if (a === 'close') { var v = $('video, audio', mi); if (v) { v.pause(); v.remove(); } b.textContent = 'Play'; b.dataset.act = 'play'; return render(); }
+if (a === 'more') { shown += 50; return drawHistory(); }
+if (a === 'restore') return act(b, 'Restoring…', function () { return board.restoreNote(b.dataset.uid); }, $('#h-error'));
+if (a === 'version') {
+var note = board.state.byUid[b.dataset.uid], ver = note.versions.filter(function (x) { return x.uid === b.dataset.v; })[0];
+return act(b, 'Saving…', function () { return board.editNote(note.uid, { title: ver.title, body: ver.body, color: ver.color }, { base: note.last }); }, $('#h-error'));
+}
+if (a === 'reset') { var one = {}; one[b.dataset.key] = null; return configure(b, one); }
+if (a === 'uninvite') return act(b, 'Removing…', async function () { await Host.removeMember(b.dataset.email); await loadPeople(); return { state: 'saved' }; }, $('#s-people-error'));
+});
+document.addEventListener('change', async function (ev) {
+if (ev.target.id === 's-open') { Host.choose(ev.target.value); location.reload(); return; }
+if (ev.target.type !== 'file' || !ev.target.files[0]) return;
+var input = ev.target, li = input.closest('.note'), f = input.files[0], where = alertOf(input);
+li.dataset.mode = 'upload';
+await act(input, 'Uploading ' + f.name + '…', async function () {
+var x = await board.attach(li.dataset.uid, { name: f.name, media_type: f.type, size: f.size, blob: f }, function (p) { status('Uploading ' + f.name + ', ' + Math.round(p * 100) + '%'); });
+done(li); return x;
+}, where);
+input.value = '';
+});
+function ready() { $('#add').disabled = busy > 0 || !($('#new-title').value.trim() || $('#new-body').value.trim()); }
+$('#new').addEventListener('input', ready);
+$('#new').addEventListener('submit', async function (ev) {
+ev.preventDefault(); if ($('#add').disabled) return;
+var t = $('#new-title'), b = $('#new-body');
+var r = await act($('#add'), 'Saving…', function () { return board.addNote({ title: t.value, body: b.value, color: $('#new-color').value }); }, $('#new-error'));
+if (r && r.state !== 'stopped') { t.value = b.value = ''; t.focus(); }
+ready();
+});
+var WORDS = { add: 'added', edit: 'changed', move: 'moved', remove: 'removed', restore: 'restored', attach: 'added the file', configure: 'changed settings' };
+function drawHistory() {
+var list = board.state.history, el = $('#history'), may = Host.info().role !== 'viewer';
+var html = '<p class="error" id="h-error" role="alert" hidden></p>' + (list.length ? '<ul class="list">' + list.slice(0, shown).map(function (h) {
+var n = h.target === 'note' && board.state.byUid[h.target_uid], v = n && n.versions.filter(function (x) { return x.uid === h.uid; })[0], detail = h.detail || '';
+if (h.op === 'edit') detail = [h.set.title, h.set.body, h.set.color ? NAMES[h.set.color] : ''].filter(Boolean).join(': ');
+if (h.op === 'configure') detail = board.settings.filter(function (s) { return s.key in h.set; }).map(function (s) { return s.label + ': ' + show(s, h.set[s.key]); }).join(', ');
+var b = '';
+if (may && n && n.removed) { if (h.op === 'remove') b = '<button type="button" data-act="restore" data-uid="' + n.uid + '">Restore note</button>'; }
+else if (may && v && (v.title !== n.title || v.body !== n.body)) b = '<button type="button" data-act="version" data-uid="' + n.uid + '" data-v="' + esc(v.uid) + '">Bring back this version</button>';
+return '<li><div>' + esc(who(h.author)) + ' ' + (h.target === 'media' && h.op === 'remove' ? 'removed the file' : WORDS[h.op] || esc(h.op)) + (h.op === 'configure' ? '' : ' <strong>' + esc(h.title || 'a note') + '</strong>') + '</div>' +
+(detail ? '<p class="body">' + esc(detail) + '</p>' : '') + '<p class="meta">' + (h.waiting ? 'Waiting to be sent' : when(h.at)) + '</p>' + b + '</li>';
+}).join('') + '</ul>' + (list.length > shown ? '<button type="button" data-act="more">Show more</button>' : '') : board.loaded ? '<p>Nothing has happened yet.</p>' : '<p>The history shows once the board has loaded.</p>');
+if (el.shown !== html) { el.innerHTML = html; el.shown = html; }
+}
+function show(s, v) { return v === null ? 'back to default' : s.words ? s.words[v] || v : s.type === 'boolean' ? (v ? 'On' : 'Off') : v; }
+function control(s) {
+var id = 's-' + s.key;
+if (s.options) return '<select id="' + id + '" data-key="' + s.key + '">' + s.options.map(function (x) { return '<option value="' + x + '"' + (x === s.value ? ' selected' : '') + '>' + esc(s.words[x]) + '</option>'; }).join('') + '</select>';
+if (s.type === 'boolean') return '<input type="checkbox" id="' + id + '" data-key="' + s.key + '"' + (s.value ? ' checked' : '') + '>';
+if (s.type === 'integer') return '<input type="number" id="' + id + '" data-key="' + s.key + '" min="' + s.min + '" max="' + s.max + '" value="' + s.value + '">';
+return '<input id="' + id + '" data-key="' + s.key + '" maxlength="' + s.max + '" value="' + esc(s.value) + '">';
+}
+function row(a, b) { return '<dt>' + a + '</dt><dd>' + b + '</dd>'; }
+var STATE = { done: 'done', running: 'running', waiting: 'kept waiting', stopped: 'stopped', failed: 'failed', skipped: 'skipped', not_run: 'not reached', pending: 'next' }, FAIL = { stop: 'Stops and shows why', wait: 'Kept on this device and sent again', continue: 'Noted, then goes on' };
+function drawSetup(force) {
+var el = $('#setup'), d = board.describe(), may = board.loaded && d.status.role !== 'viewer';
+if (!force && (dirty || (el.contains(document.activeElement) && document.activeElement.tagName !== 'SUMMARY'))) return;
+var last = {}; d.runs.forEach(function (r) { last[r.flow] = last[r.flow] || r; });
+var html = '<h2 style="margin-top:0">This board</h2><dl>' +
+row('What it does', esc(PAGE.about || '')) + row('Status', d.status.error ? esc(d.status.error.message) : d.status.state === 'loading' ? 'Loading' : 'Up to date at ' + when(d.status.last_read_at)) +
+row('Your access', { owner: 'Owner', editor: 'Can edit', viewer: 'Can view' }[d.status.role] || 'Not connected') +
+(Host.info().boards.length > 1 ? row('<label for="s-open">Open board</label>', '<select id="s-open"' + (d.status.waiting ? ' disabled' : '') + '>' + Host.info().boards.map(function (b) { return '<option value="' + b.scope_id + '"' + (b.scope_id === d.status.scope ? ' selected' : '') + '>' + (b.role === 'owner' ? 'Your own board' : 'Shared with you (' + b.scope_id.slice(-4) + ')') + '</option>'; }).join('') + '</select>' + (d.status.waiting ? ' You can switch once your changes are sent.' : '')) : '') +
+row('On the board', many(d.counts.notes, 'note', 'notes') + ', ' + many(d.counts.files, 'file', 'files') + (d.counts.stored_bytes ? ' (' + size(d.counts.stored_bytes) + ')' : '')) +
+row('Waiting here', many(d.status.waiting, 'change', 'changes')) + row('Version', esc(PAGE.version || '')) + '</dl>' +
+'<h2>Settings</h2><form id="s-form"><ul class="list" style="width:100%">' + d.settings.map(function (s) {
+return '<li class="set"><label for="s-' + s.key + '">' + esc(s.label) + '</label>' + control(s) + '<p class="meta">' + (s.source === 'board' ? 'Set for the board' : 'Default') + (s.help ? '. ' + esc(s.help) : '') +
+(s.source === 'board' && may ? '</p><button type="button" data-act="reset" data-key="' + s.key + '">Back to default</button>' : '</p>') + '</li>';
+}).join('') + '</ul>' + (may ? '<button class="primary" id="s-save" disabled>Save settings</button>' : '') + '<p class="error" id="s-error" role="alert" hidden></p></form>' +
+(people ? '<h2>People</h2><p>' + (people.length ? '' : 'Only this account can open the board.') + '</p><ul class="list">' + people.map(function (p) { return '<li class="row"><span>' + esc(p.email) + ', ' + (p.role === 'editor' ? 'can edit' : 'can view') + '</span><button type="button" data-act="uninvite" data-email="' + esc(p.email) + '">Remove access</button></li>'; }).join('') + '</ul>' +
+'<form id="s-invite"><input type="email" id="s-email" placeholder="Email address" aria-label="Email address to invite" required><label>Access <select id="s-role"><option value="editor">Can edit</option><option value="viewer">Can view</option></select></label><button>Give access</button><p class="error" id="s-people-error" role="alert" hidden></p></form>' : '') +
+'<h2>Devices</h2>' + Topology.svg(d.here) + '<ul class="list">' + d.topology.nodes.map(function (n) {
+return '<li><strong>' + esc(n.kind) + '</strong>' + (n.id === d.here ? ' (you are here)' : '') + '<div>' + esc(n.role) + '. ' + esc(n.where) + '</div><p class="meta">' + n.runs.map(esc).join('. ') + '. ' + esc(n.ready) + '.</p></li>';
+}).join('') + '</ul><details id="d-links"><summary>How they connect</summary><ul class="list">' + d.topology.links.map(function (l) {
+return '<li><strong>' + esc(Topology.name(l.from)) + ' to ' + esc(Topology.name(l.to)) + '</strong><div>' + esc(l.carries) + '</div><p class="meta">' + esc(l.how) + '. Access: ' + esc(l.proves) + '.</p></li>'; }).join('') + '</ul></details>' +
+'<h2>How it runs</h2>' + d.orchestration.map(function (f) {
+var r = last[f.id];
+return '<details id="d-' + f.id + '"><summary>' + esc(f.label) + (r ? ': ' + STATE[r.state] + ' at ' + when(r.started_at) : f.runs === 'app' ? ': run by the Bridgit app' : ': not run yet') + '</summary><p>Starts when: ' + f.triggers.map(esc).join('; ') + '.</p><ol>' + f.steps.map(function (s, i) {
+var x = r && r.steps[i];
+return '<li>' + esc(s.does) + (x ? ' <strong>' + STATE[x.state] + '</strong>' + (x.why ? ': ' + esc(x.why) : '') : '') + '<div class="meta">Needs: ' + esc(s.needs) + '. If it fails: ' + FAIL[s.on_failure] + '.</div></li>';
+}).join('') + '</ol><p class="meta">Keeps: ' + esc(f.keeps) + '</p></details>';
+}).join('');
+if (el.shown === html && !force) return;
+el.innerHTML = html; el.shown = html; dirty = false;
+Object.keys(open).forEach(function (id) { var x = document.getElementById(id); if (x) x.open = open[id]; });
+}
+document.addEventListener('toggle', function (ev) { if (ev.target.id) open[ev.target.id] = ev.target.open; }, true);
+async function configure(from, set) { var r = await act(from, 'Saving…', function () { return board.configure(set); }, $('#s-error')); if (r && r.state !== 'stopped') drawSetup(true); schedule(); return r; }
+function read(el) { return el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? NaN : Number(el.value)) : el.value; }
+$('#setup').addEventListener('input', function (ev) { if (ev.target.dataset.key) { dirty = true; var b = $('#s-save'); if (b) b.disabled = false; } });
+$('#setup').addEventListener('submit', async function (ev) {
+ev.preventDefault();
+if (ev.target.id === 's-form') {
+var set = {}; board.settings.forEach(function (s) { var v = read($('#s-' + s.key)); if (v !== s.value) set[s.key] = v; });
+if (!Object.keys(set).length) { dirty = false; return drawSetup(true); }
+return configure($('#s-save'), set);
+}
+await act($('button', ev.target), 'Giving access…', async function () { await Host.setMember($('#s-email').value.trim(), $('#s-role').value); await loadPeople(); return { state: 'saved' }; }, $('#s-people-error'));
+});
+async function loadPeople() { try { people = Host.info().role === 'owner' ? await Host.members() : null; } catch (e) { people = null; } drawSetup(true); }
+function choose(t, focus) {
+tab = t;
+['board', 'history', 'setup'].forEach(function (x) { var b = $('#tab-' + x), on = x === t; $('#' + x).hidden = !on; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+render(); if (t === 'setup') loadPeople();
+}
+$('nav').addEventListener('click', function (ev) { var b = ev.target.closest('[role=tab]'); if (b) choose(b.id.slice(4)); });
+$('nav').addEventListener('keydown', function (ev) { var all = ['board', 'history', 'setup'], d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (d) choose(all[(all.indexOf(tab) + d + 3) % 3], true); });
+function render() {
+$('#name').textContent = document.title = board.value('board_name');
+var c = $('#new-color'); if (c.dataset.def !== board.value('default_color')) { c.innerHTML = colors(board.value('default_color')); c.dataset.def = board.value('default_color'); }
+blocked(); drawNotes(); if (tab === 'history') drawHistory(); if (tab === 'setup') drawSetup();
+if (!busy) status(); ready(); heldNotice();
+}
+async function refresh(why) { if (busy) return; busy++; try { await board.open(why); } finally { busy--; } render(); schedule(); }
+function schedule() { clearTimeout(timer); timer = setTimeout(function () { if (document.hidden) schedule(); else refresh('on schedule'); }, board.value('refresh_s') * 1000); }
+$('#refresh').onclick = async function () { var b = this; b.disabled = true; status('Checking for changes…'); await refresh('refresh tapped'); b.disabled = false; };
+addEventListener('online', function () { refresh('back online'); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh('shown again'); });
+addEventListener('pagehide', function () { document.querySelectorAll('video, audio').forEach(function (v) { v.pause(); }); clearTimeout(timer); });
+$('#new-color').innerHTML = colors(board.value('default_color'));
+refresh('opened');
+})();</script>
+</body>
+</html>

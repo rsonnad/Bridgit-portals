@@ -1,0 +1,36 @@
+[
+ {"id":"open_board","label":"Open and refresh","runs":"board","triggers":["The board is opened","Every \"check for changes\" interval while it is open","The device is back online","Refresh is tapped"],"keeps":"The notes and changes read so far, and how far it has read, while the board is open.", "steps": [
+  {"id":"find_board","does":"Find the shared copy this account owns or was invited to","needs":"Internet and a signed-in account","on_failure":"stop"},
+  {"id":"read_new","does":"Read what changed since the last read","needs":"Permission to view the board","on_failure":"stop"},
+  {"id":"send_waiting","does":"Send changes that are still waiting on this device","needs":"Permission to edit the board","on_failure":"wait"},
+  {"id":"read_files","does":"Check which files are still stored","needs":"File access from this device","on_failure":"continue"}
+ ]},
+ {"id":"save_change","label":"Save a change","runs":"board","triggers":["A note is added, changed, moved, removed or restored","A setting is changed","The agent API is called"],"keeps":"The change, with its own id, on this device until the shared copy has it.", "steps": [
+  {"id":"check_input","does":"Check lengths, choices and limits","needs":"Nothing","on_failure":"stop"},
+  {"id":"check_latest","does":"Read the newest version and stop if someone else changed the same thing","needs":"Internet; skipped when offline","on_failure":"stop"},
+  {"id":"keep","does":"Keep the change on this device","needs":"Storage in the browser","on_failure":"stop"},
+  {"id":"send","does":"Send it to the shared copy","needs":"Internet and permission to edit","on_failure":"wait"},
+  {"id":"read_back","does":"Read it back; only then does it count as saved","needs":"Internet","on_failure":"wait"}
+ ]},
+ {"id":"attach_file","label":"Attach a video or audio file","runs":"board","triggers":["A file is chosen on a note","The agent API is called"],"keeps":"Nothing until the upload ends. An upload that no note names is deleted by the service after 7 days.", "steps": [
+  {"id":"check_file","does":"Check the type and size against the settings","needs":"Attachments switched on","on_failure":"stop"},
+  {"id":"upload","does":"Store the file in the account’s private storage","needs":"Internet, permission to edit and free storage","on_failure":"stop"},
+  {"id":"keep","does":"Keep the link between the note and the file","needs":"Storage in the browser","on_failure":"stop"},
+  {"id":"send","does":"Send the link to the shared copy","needs":"Internet and permission to edit","on_failure":"wait"},
+  {"id":"read_back","does":"Read it back; only then does it count as saved","needs":"Internet","on_failure":"wait"}
+ ]},
+ {"id":"remove_file","label":"Remove a file","runs":"board","triggers":["Remove is confirmed on a file","The agent API is called"],"keeps":"Who removed the file and when. The file itself is gone.", "steps": [
+  {"id":"keep","does":"Keep the removal on this device","needs":"Storage in the browser","on_failure":"stop"},
+  {"id":"send","does":"Send it to the shared copy","needs":"Internet and permission to edit","on_failure":"wait"},
+  {"id":"read_back","does":"Read it back","needs":"Internet","on_failure":"wait"},
+  {"id":"delete_bytes","does":"Delete the stored file","needs":"The board’s owner, or whoever added the file","on_failure":"continue"}
+ ]},
+ {"id":"turn_on","label":"Start the shared board","runs":"board","triggers":["The owner taps Start a shared board","The agent API is called with the owner’s session"],"keeps":"One shared copy for each account and board.", "steps": [
+  {"id":"create_copy","does":"Create the shared copy, or return the one that exists","needs":"The owner’s own sign-in","on_failure":"stop"},
+  {"id":"read_new","does":"Read what it already holds","needs":"Internet","on_failure":"stop"}
+ ]},
+ {"id":"device_sync","label":"Sync the Android app","runs":"app","triggers":["The owner switches on Cloud copy for this applet","A row is written on the device","The app’s own background schedule"],"keeps":"The device’s own rows, what it has sent and how far it has read.", "steps": [
+  {"id":"push","does":"Send the device’s new rows, signed with the device’s key","needs":"Cloud copy on and the device linked to the account","on_failure":"wait"},
+  {"id":"pull","does":"Copy everyone else’s rows into the device’s own tables","needs":"Internet","on_failure":"wait"}
+ ]}
+]

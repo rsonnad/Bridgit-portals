@@ -1,0 +1,27 @@
+[
+ { "id": "board_notes", "label": "Notes", "keep_days": 3650, "max_rows": 5000, "columns": {
+  "uid": { "type": "text", "label": "Note id" },
+  "title": { "type": "text", "label": "Title" },
+  "body": { "type": "text", "label": "Note" },
+  "color": { "type": "choice", "label": "Colour", "options": ["yellow", "blue", "green", "pink"] },
+  "position": { "type": "number", "label": "Place on the board" },
+  "created_at": { "type": "time", "label": "Added" } } },
+ { "id": "board_media", "label": "Files", "keep_days": 3650, "max_rows": 5000, "columns": {
+  "uid": { "type": "text", "label": "File row id" },
+  "note_uid": { "type": "text", "label": "Note id" },
+  "name": { "type": "text", "label": "Name" },
+  "file": { "type": "file", "label": "File" },
+  "media_type": { "type": "text", "label": "Media type" },
+  "size_bytes": { "type": "integer", "label": "Size (bytes)" },
+  "created_at": { "type": "time", "label": "Added" } } },
+ { "id": "board_changes", "label": "Changes", "keep_days": 3650, "max_rows": 10000, "columns": {
+  "uid": { "type": "text", "label": "Change id" },
+  "target": { "type": "choice", "label": "What changed", "options": ["note", "media", "board"] },
+  "target_uid": { "type": "text", "label": "Note or file id" },
+  "op": { "type": "choice", "label": "Change", "options": ["edit", "move", "remove", "restore", "configure"] },
+  "title": { "type": "text", "label": "Title at the time" },
+  "set": { "type": "json", "label": "New values", "description": "Only the values this change sets. edit: any of title, body, color. move: position. configure: settings by key, null for back to default. remove and restore: empty." },
+  "base": { "type": "text", "label": "Last change its writer had seen" },
+  "rev": { "type": "integer", "label": "1 + the highest rev its writer had seen for this note, file or board" },
+  "created_at": { "type": "time", "label": "Changed" } } }
+]

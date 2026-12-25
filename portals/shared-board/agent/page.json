@@ -1,0 +1,146 @@
+{
+ "format": "bridgit-page/1",
+ "id": "shared-board",
+ "applet": "shared-board",
+ "title": "Shared Board",
+ "summary": "What was added and changed on the board, newest first, and how the board is set up.",
+ "sources": {
+  "notes": {
+   "table": "board_notes",
+   "limit": 50
+  },
+  "files": {
+   "table": "board_media",
+   "limit": 50
+  },
+  "changes": {
+   "table": "board_changes",
+   "limit": 50
+  }
+ },
+ "blocks": [
+  {
+   "type": "header",
+   "title": "Shared Board",
+   "text": "Everything added or changed on this device’s copy, newest first. Open the board in a browser to change it."
+  },
+  {
+   "type": "section",
+   "title": "Notes added"
+  },
+  {
+   "type": "timeline",
+   "items": {
+    "$source": "notes"
+   },
+   "time": "created_at",
+   "time_format": "ago",
+   "label": "title",
+   "detail": "body",
+   "limit": 20,
+   "empty": "No notes yet."
+  },
+  {
+   "type": "section",
+   "title": "Files added"
+  },
+  {
+   "type": "timeline",
+   "items": {
+    "$source": "files"
+   },
+   "time": "created_at",
+   "time_format": "ago",
+   "label": "name",
+   "detail": "media_type",
+   "limit": 20,
+   "empty": "No files yet."
+  },
+  {
+   "type": "section",
+   "title": "Changes"
+  },
+  {
+   "type": "timeline",
+   "items": {
+    "$source": "changes"
+   },
+   "time": "created_at",
+   "time_format": "ago",
+   "label": "op",
+   "detail": "title",
+   "limit": 20,
+   "empty": "No changes yet.",
+   "label_words": {
+    "edit": "Changed",
+    "move": "Moved",
+    "remove": "Removed",
+    "restore": "Restored",
+    "configure": "Settings changed"
+   }
+  },
+  {
+   "type": "section",
+   "title": "Settings",
+   "collapsed": true
+  },
+  {
+   "type": "rich_text",
+   "html": "<p>These are the package’s defaults. The board page shows the value in use, and lets you change it for every device.</p><ul><li><strong>Board name</strong>: Shared Board</li><li><strong>Note order</strong>: The order you set</li><li><strong>Colour of new notes</strong>: Yellow</li><li><strong>Check for changes every (seconds)</strong>: 30</li><li><strong>Allow video and audio</strong>: On</li><li><strong>Largest file (MB)</strong>: 30</li></ul>"
+  },
+  {
+   "type": "section",
+   "title": "Devices",
+   "collapsed": true
+  },
+  {
+   "type": "rich_text",
+   "html": "<svg viewBox=\"0 0 370 310\" role=\"img\" aria-label=\"Browser to Bridgit account; Android phone or tablet to Bridgit account; Managing agent to Bridgit account; Managing agent to Android phone or tablet; iPhone, iPad, Mac, Windows, Linux to Browser\"><line x1=\"75\" y1=\"35\" x2=\"295\" y2=\"155\" stroke=\"currentColor\" stroke-width=\"1.5\"/><line x1=\"75\" y1=\"155\" x2=\"295\" y2=\"155\" stroke=\"currentColor\" stroke-width=\"1.5\"/><line x1=\"75\" y1=\"275\" x2=\"295\" y2=\"155\" stroke=\"currentColor\" stroke-width=\"1.5\"/><line x1=\"75\" y1=\"275\" x2=\"75\" y2=\"155\" stroke=\"currentColor\" stroke-width=\"1.5\"/><line x1=\"295\" y1=\"35\" x2=\"75\" y2=\"35\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/><rect x=\"10\" y=\"10\" width=\"130\" height=\"50\" rx=\"10\" fill=\"#ffffff\" stroke=\"currentColor\" stroke-width=\"1.2\"/><text x=\"75\" y=\"40\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1d1d1f\">Browser</text><rect x=\"10\" y=\"130\" width=\"130\" height=\"50\" rx=\"10\" fill=\"#dfe9ff\" stroke=\"currentColor\" stroke-width=\"2.5\"/><text x=\"75\" y=\"152\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1d1d1f\">Android app</text><text x=\"75\" y=\"169\" text-anchor=\"middle\" font-size=\"12\" fill=\"#1d1d1f\">You are here</text><rect x=\"230\" y=\"130\" width=\"130\" height=\"50\" rx=\"10\" fill=\"#ffffff\" stroke=\"currentColor\" stroke-width=\"1.2\"/><text x=\"295\" y=\"160\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1d1d1f\">Shared copy</text><rect x=\"10\" y=\"250\" width=\"130\" height=\"50\" rx=\"10\" fill=\"#ffffff\" stroke=\"currentColor\" stroke-width=\"1.2\"/><text x=\"75\" y=\"280\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1d1d1f\">Managing agent</text><rect x=\"230\" y=\"10\" width=\"130\" height=\"50\" rx=\"10\" fill=\"#ffffff\" stroke=\"currentColor\" stroke-width=\"1.2\"/><text x=\"295\" y=\"40\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1d1d1f\">Other devices</text></svg><ul><li><strong>Browser</strong>: Main board. The full board: notes, files, history and setup. Keeps changes that are still waiting. Needs the board page on bridgit.cc.</li><li><strong>Android phone or tablet</strong>: Synced device. Keeps its own copy of the tables. Syncs in the background when Cloud copy is on. Files screen: add, play and remove. Activity page (view only). Needs this package in the applet library.</li><li><strong>Bridgit account</strong>: Shared copy. Holds every note, change and file of the board. Checks who may view or edit. Numbers every change so all devices agree. Released.</li><li><strong>Managing agent</strong>: Reads and configures. The agent API and command line: everything the board page can do. Works with an account session; use one invited as an editor.</li><li><strong>iPhone, iPad, Mac, Windows, Linux</strong>: Through the browser. Open the board page in a browser. No app part yet.</li></ul>"
+  },
+  {
+   "type": "section",
+   "title": "How it runs",
+   "collapsed": true
+  },
+  {
+   "type": "rich_text",
+   "html": "<h3>Open and refresh</h3><p>Starts when: The board is opened; Every \"check for changes\" interval while it is open; The device is back online; Refresh is tapped.</p><ol><li>Find the shared copy this account owns or was invited to. Needs: Internet and a signed-in account. If it fails, it stops and shows why.</li><li>Read what changed since the last read. Needs: Permission to view the board. If it fails, it stops and shows why.</li><li>Send changes that are still waiting on this device. Needs: Permission to edit the board. If it fails, the change is kept and sent again.</li><li>Check which files are still stored. Needs: File access from this device. If it fails, it is noted and the rest goes on.</li></ol><p>Keeps: The notes and changes read so far, and how far it has read, while the board is open.</p>"
+  },
+  {
+   "type": "rich_text",
+   "html": "<h3>Save a change</h3><p>Starts when: A note is added, changed, moved, removed or restored; A setting is changed; The agent API is called.</p><ol><li>Check lengths, choices and limits. Needs: Nothing. If it fails, it stops and shows why.</li><li>Read the newest version and stop if someone else changed the same thing. Needs: Internet; skipped when offline. If it fails, it stops and shows why.</li><li>Keep the change on this device. Needs: Storage in the browser. If it fails, it stops and shows why.</li><li>Send it to the shared copy. Needs: Internet and permission to edit. If it fails, the change is kept and sent again.</li><li>Read it back; only then does it count as saved. Needs: Internet. If it fails, the change is kept and sent again.</li></ol><p>Keeps: The change, with its own id, on this device until the shared copy has it.</p>"
+  },
+  {
+   "type": "rich_text",
+   "html": "<h3>Attach a video or audio file</h3><p>Starts when: A file is chosen on a note; The agent API is called.</p><ol><li>Check the type and size against the settings. Needs: Attachments switched on. If it fails, it stops and shows why.</li><li>Store the file in the account’s private storage. Needs: Internet, permission to edit and free storage. If it fails, it stops and shows why.</li><li>Keep the link between the note and the file. Needs: Storage in the browser. If it fails, it stops and shows why.</li><li>Send the link to the shared copy. Needs: Internet and permission to edit. If it fails, the change is kept and sent again.</li><li>Read it back; only then does it count as saved. Needs: Internet. If it fails, the change is kept and sent again.</li></ol><p>Keeps: Nothing until the upload ends. An upload that no note names is deleted by the service after 7 days.</p>"
+  },
+  {
+   "type": "rich_text",
+   "html": "<h3>Remove a file</h3><p>Starts when: Remove is confirmed on a file; The agent API is called.</p><ol><li>Keep the removal on this device. Needs: Storage in the browser. If it fails, it stops and shows why.</li><li>Send it to the shared copy. Needs: Internet and permission to edit. If it fails, the change is kept and sent again.</li><li>Read it back. Needs: Internet. If it fails, the change is kept and sent again.</li><li>Delete the stored file. Needs: The board’s owner, or whoever added the file. If it fails, it is noted and the rest goes on.</li></ol><p>Keeps: Who removed the file and when. The file itself is gone.</p>"
+  },
+  {
+   "type": "rich_text",
+   "html": "<h3>Start the shared board</h3><p>Starts when: The owner taps Start a shared board; The agent API is called with the owner’s session.</p><ol><li>Create the shared copy, or return the one that exists. Needs: The owner’s own sign-in. If it fails, it stops and shows why.</li><li>Read what it already holds. Needs: Internet. If it fails, it stops and shows why.</li></ol><p>Keeps: One shared copy for each account and board.</p>"
+  },
+  {
+   "type": "rich_text",
+   "html": "<h3>Sync the Android app</h3><p>Starts when: The owner switches on Cloud copy for this applet; A row is written on the device; The app’s own background schedule.</p><ol><li>Send the device’s new rows, signed with the device’s key. Needs: Cloud copy on and the device linked to the account. If it fails, the change is kept and sent again.</li><li>Copy everyone else’s rows into the device’s own tables. Needs: Internet. If it fails, the change is kept and sent again.</li></ol><p>Keeps: The device’s own rows, what it has sent and how far it has read.</p>"
+  },
+  {
+   "type": "buttons",
+   "items": [
+    {
+     "label": "Refresh",
+     "do": {
+      "refresh": true
+     }
+    }
+   ]
+  }
+ ],
+ "states": {
+  "empty": "Nothing yet.",
+  "stale": "Last updated {ago}."
+ },
+ "fresh_s": 3600
+}

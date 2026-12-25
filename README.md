@@ -1,6 +1,6 @@
 # Bridgit portals
 
-[Browse the 9 packages and 2 layout entries](PORTALS.md) · [Machine-readable catalog](catalog.json)
+[Browse the 10 packages and 2 layout entries](PORTALS.md) · [Machine-readable catalog](catalog.json)
 
 Each folder under `portals/` contains a portal manifest, a changelog and
 either an applet package or a website layout entry. Layout entries

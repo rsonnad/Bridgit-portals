@@ -14,6 +14,7 @@ Installable packages. "Runs on" lists the Bridgit 4.x clients that run the packa
 | [Insurance inventory](portals/insurance-inventory/package/applet.json) | insurance-inventory | [0.2.1](portals/insurance-inventory/CHANGELOG.md) | 3.0.6 | None yet | Appraisal (Gemini 3.8 Flash through OpenRouter) | No. Appraisal is a hosted call. Saved photos and item records stay on the device. | $1 a day, $10 a month |
 | [Kitchen cleanliness monitor](portals/kitchen-cleanliness/package/applet.json) | kitchen-cleanliness | [0.2.1](portals/kitchen-cleanliness/CHANGELOG.md) | 1.3.5 | None yet | Cleanliness rating (Clef); Finding items left out (Gemini 3.1 Flash-Lite through OpenRouter); Optional private web portal (face photos, face fingerprints and sighting times, kept 30 days) | No. The cleanliness rating is a hosted check. | $1 a day, $10 a month |
 | [Night Watchman for Plants](portals/night-watchman-for-plants/package/applet.json) | night-watchman-for-plants | [0.3.2](portals/night-watchman-for-plants/CHANGELOG.md) | 1.1.2 | None yet | Plant and animal check (Clef) | No. Plant and animal checks are hosted calls. | $1 a day, $10 a month |
+| [Shared Board](portals/shared-board/package/applet.json) | shared-board | [0.2.0](portals/shared-board/CHANGELOG.md) | 2.0.0 | None yet | Shared notes, changes, video and audio in the owner's Bridgit account (record journal) | Partly. A change made offline is kept in the browser and sent later. Devices can't see each other's changes until then. | none declared |
 
 ## Layout entries
 

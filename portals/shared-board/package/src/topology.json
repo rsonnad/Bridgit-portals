@@ -1,0 +1,16 @@
+{
+ "nodes": [
+  {"id":"web","kind":"Browser","role":"Main board","where":"Any phone, tablet or computer","runs":["The full board: notes, files, history and setup","Keeps changes that are still waiting"],"ready":"Needs the board page on bridgit.cc"},
+  {"id":"android","kind":"Android phone or tablet","role":"Synced device","where":"Bridgit 4.x for Android","runs":["Keeps its own copy of the tables","Syncs in the background when Cloud copy is on","Files screen: add, play and remove","Activity page (view only)"],"ready":"Needs this package in the applet library"},
+  {"id":"cloud","kind":"Bridgit account","role":"Shared copy","where":"Bridgit’s cloud","runs":["Holds every note, change and file of the board","Checks who may view or edit","Numbers every change so all devices agree"],"ready":"Released"},
+  {"id":"agent","kind":"Managing agent","role":"Reads and configures","where":"Any computer with Node.js","runs":["The agent API and command line: everything the board page can do"],"ready":"Works with an account session; use one invited as an editor"},
+  {"id":"other","kind":"iPhone, iPad, Mac, Windows, Linux","role":"Through the browser","where":"Bridgit apps without an applet runner","runs":["Open the board page in a browser"],"ready":"No app part yet"}
+ ],
+ "links": [
+  {"from":"web","to":"cloud","carries":"Changes and files, both ways","how":"HTTPS through bridgit.cc","proves":"The account sign-in"},
+  {"from":"android","to":"cloud","carries":"Rows both ways in the background; files on request","how":"HTTPS to Bridgit","proves":"The device’s own key and its account link"},
+  {"from":"agent","to":"cloud","carries":"Changes, files, settings and people","how":"HTTPS","proves":"An account session"},
+  {"from":"agent","to":"android","carries":"Cloud copy on or off; files up to 1 MB","how":"The device’s control API","proves":"A control key the owner granted"},
+  {"from":"other","to":"web","carries":"Opens the board page","how":"A link","proves":"The account sign-in"}
+ ]
+}

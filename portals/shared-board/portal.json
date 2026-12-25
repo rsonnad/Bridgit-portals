@@ -1,0 +1,20 @@
+{
+  "id": "shared-board",
+  "name": "Shared Board",
+  "version": "0.2.0",
+  "packageVersion": "2.0.0",
+  "definition": "package/applet.json",
+  "type": "package",
+  "runsOn": {
+    "clients": [],
+    "note": "Not released yet. The board page (web/index.html) needs an address on bridgit.cc that forwards /v1/records, and the Android app needs the package in the applet library."
+  },
+  "hostedServices": [
+    "Shared notes, changes, video and audio in the owner's Bridgit account (record journal)"
+  ],
+  "cloudOff": {
+    "works": "partly",
+    "note": "A change made offline is kept in the browser and sent later. Devices can't see each other's changes until then."
+  },
+  "budget": "none declared"
+}
