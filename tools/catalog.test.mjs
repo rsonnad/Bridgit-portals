@@ -169,4 +169,7 @@ test('a setting without a label, or one nothing uses, fails', () => {
   const unused = run(dir => edit(dir, dog, p => { p.config_schema.properties.extra = { type: 'boolean' }; p.defaults.extra = true; p.ui.inputs.extra = { label: 'Extra' }; return p }))
   assert.equal(unused.status, 1)
   assert.match(unused.out, /nothing uses the setting extra/)
+  const noTable = run(dir => edit(dir, 'portals/event-registry/package/applet.json', p => { p.processing.tables = p.processing.tables.filter(t => t.id !== 'registry_settings'); return p }))
+  assert.equal(noTable.status, 1)
+  assert.match(noTable.out, /event-registry: nothing uses the setting refresh_seconds/)
 })

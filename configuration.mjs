@@ -47,12 +47,15 @@ function fixed(d) {
   return out
 }
 
+// A package may keep its settings in a table of its own (a name and a value a row), which its page and agent read.
+const ownTable = d => (d.processing?.tables ?? []).some(t => t.columns?.value && t.columns?.name?.description?.includes('config_schema'))
+
 export function configurationOf(d) {
   const settings = Object.entries(d.config_schema?.properties ?? {}), inputs = d.ui?.inputs ?? {}, uses = used([d.processing, d.ui])
   for (const [key] of settings) {
     assert(inputs[key]?.label, d.id + ': setting ' + key + ' needs a label in ui.inputs')
     assert(Object.hasOwn(d.defaults ?? {}, key), d.id + ': setting ' + key + ' needs a default')
-    assert(uses.has(key), d.id + ': nothing uses the setting ' + key)
+    assert(uses.has(key) || ownTable(d), d.id + ': nothing uses the setting ' + key)
   }
   for (const key of Object.keys(inputs)) assert(settings.some(([k]) => k === key), d.id + ': ui.inputs.' + key + ' is not in config_schema')
   const values = fixed(d)

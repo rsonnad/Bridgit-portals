@@ -36,7 +36,9 @@ This definition declares no settings.
 
 | Fixed by the package | Value |
 |---|---|
+| Flow queue | Every 30 seconds |
 | Flow watch | Every 10 seconds |
+| Flow close | Every minute |
 | Kitchen photos kept | 30 days, at most 200 rows |
 | Ingredients kept | 30 days, at most 200 rows |
 | Cooking session kept | 7 days, at most 1000 rows |
@@ -116,7 +118,19 @@ This definition declares no settings.
 
 ## Event Registry
 
-This definition declares no settings.
+| Setting | Key | Default | Allowed |
+|---|---|---|---|
+| Refresh every | `refresh_seconds` | 60 | 0, 30, 60, 300, 900 |
+| Activity rows | `activity_rows` | 50 | 10 to 100 |
+| Call a type quiet after | `quiet_after_hours` | 72 | 1 to 168 |
+| Keep a history of checks | `record_checks` | On | On, Off |
+| Open on | `default_view` | overview | overview, registry, activity, devices, setup |
+
+| Fixed by the package | Value |
+|---|---|
+| Changes kept | 3650 days, at most 5000 rows |
+| Checks kept | 3650 days, at most 5000 rows |
+| Settings kept | 3650 days, at most 50 rows |
 
 ## Exercise check
 
@@ -136,6 +150,13 @@ This definition declares no settings.
 | Settings and routines kept | 3650 days, at most 40 rows |
 | Default budget a day | $1.00 |
 | Default budget a month | $10.00 |
+
+## Front Door Monitor
+
+| Setting | Key | Default | Allowed |
+|---|---|---|---|
+| Connection to the house monitor | `connection` | front-door-monitor | Up to 64 characters |
+| Seconds between checks for news | `check_every_s` | 300 | 180 to 3600 |
 
 ## Insurance inventory
 
@@ -195,4 +216,14 @@ This definition declares no settings.
 | Live switches kept | 3650 days, at most 1 rows |
 | Default budget a day | $1.00 |
 | Default budget a month | $10.00 |
+
+## Shared Board
+
+This definition declares no settings.
+
+| Fixed by the package | Value |
+|---|---|
+| Notes kept | 3650 days, at most 5000 rows |
+| Files kept | 3650 days, at most 5000 rows |
+| Changes kept | 3650 days, at most 10000 rows |
 

@@ -1,7 +1,7 @@
 {
  "format": "bridgit-template/1",
  "id": "event-registry",
- "version": "1.1.0",
+ "version": "1.1.1",
  "kind": "applet",
  "name": "Event Registry",
  "summary": "See and manage what your applets and devices tell each other: event types, endpoints, subscriptions and recent activity.",
@@ -282,7 +282,27 @@
   "execution": "Runs in the web page, the phone card and the managing agent’s command line. No models and no background work."
  },
  "ui": {
-  "inputs": {},
+  "inputs": {
+   "refresh_seconds": {
+    "label": "Refresh every",
+    "help": "Seconds, while the page is visible. 0 turns it off."
+   },
+   "activity_rows": {
+    "label": "Activity rows",
+    "help": "10 to 100."
+   },
+   "quiet_after_hours": {
+    "label": "Call a type quiet after",
+    "help": "Hours without an event, up to 7 days."
+   },
+   "record_checks": {
+    "label": "Keep a history of checks",
+    "help": "One row each time something changes."
+   },
+   "default_view": {
+    "label": "Open on"
+   }
+  },
   "card": {
    "title": "Event Registry",
    "asset": "card.html",
