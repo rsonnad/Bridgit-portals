@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Registry</title>
+<style>:root { color-scheme: light dark; --bg: #fff; --fg: #1d1d1f; --dim: #5f5f66; --line: #d2d2d8; --soft: #f4f3f7; --accent: #6d587e; --on: #fff; --ok: #17663a; --warn: #8a4b08; --bad: #a4231a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #17161a; --fg: #f2f1f5; --dim: #b3b0bb; --line: #45424d; --soft: #232128; --accent: #c4aed8; --on: #17161a; --ok: #8fd6aa; --warn: #f0b870; --bad: #ff9d94; } }
+* { box-sizing: border-box; }
+body { font: 1rem/1.45 system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0; } h2 { font-size: 1.125rem; margin: 24px 0 8px; } p { margin: 6px 0; }
+button, select, input, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 44px; max-width: 100%; }
+button { cursor: pointer; } button.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; } button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { min-height: 0; width: 20px; height: 20px; } textarea { width: 100%; min-height: 96px; font-family: ui-monospace, monospace; font-size: 0.875rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top { justify-content: space-between; }
+nav { margin: 16px 0; border-bottom: 1px solid var(--line); } nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; } nav button[aria-current] { border-color: var(--accent); font-weight: 600; }
+.dim { color: var(--dim); font-size: 0.875rem; } .error { color: var(--bad); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; margin: 12px 0; } .stats button { text-align: left; background: var(--soft); } .stats b { display: block; font-size: 1.5rem; }
+ul.list, ul.cards, ul.links { list-style: none; padding: 0; margin: 8px 0; } ul.list > li, ul.links > li { border-top: 1px solid var(--line); padding: 10px 0; } ul.list .row { margin-top: 6px; }
+ul.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 8px; } ul.cards li { background: var(--soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.pill { display: inline-block; font-size: 0.8125rem; border: 1px solid currentColor; border-radius: 99px; padding: 0 8px; color: var(--dim); } .pill.ok, .pill.done, .pill.applied, .pill.received { color: var(--ok); } .pill.waiting, .pill.applying, .pill.unconfirmed, .pill.partly, .pill.attention { color: var(--warn); } .pill.problem, .pill.failed, .pill.stopped { color: var(--bad); }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: break-word; } th button { border: 0; padding: 0; background: none; font-weight: 600; text-align: left; outline-offset: -3px; } td:first-child { min-width: 130px; }
+dialog h2 { margin-top: 0; } dialog { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; width: min(620px, calc(100vw - 16px)); padding: 16px; } dialog::backdrop { background: rgb(0 0 0 / .45); }
+label { display: block; margin: 10px 0; } label > input:not([type=checkbox]), label > select { display: block; width: 100%; margin-top: 4px; } label.tick { display: flex; gap: 8px; align-items: center; min-height: 44px; margin: 0; } fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: 10px; border-radius: 8px; font-size: 0.875rem; }
+.flow { border-top: 1px solid var(--line); padding: 8px 0; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } .flow li { margin: 8px 0; }
+svg text { fill: var(--fg); font-size: 13px; } svg .dim { fill: var(--dim); font-size: 12px; } svg rect { fill: var(--soft); stroke: var(--line); } svg path { fill: none; stroke: var(--accent); stroke-width: 2; } svg path.direct { stroke-dasharray: 5 4; }
+</style>
+</head>
+<body><main>
+<div class="row top"><h1>Event Registry</h1><button id="refresh">Refresh</button></div>
+<p id="device">Checking this device…</p>
+<h2>Last check</h2><div id="last"></div>
+<h2>Waiting for you</h2><ul class="list" id="changes"></ul><p id="said" class="error" role="status"></p>
+<details><summary>How it works</summary><div id="how"></div></details>
+</main>
+<script>var Flow = (function () {
+'use strict';
+var DEFS = [
+{ id: 'check', name: 'Check the registry', runs: 'applet',
+triggers: ['The page opens', 'Refresh', 'The timer, while the page is visible (refresh_seconds)', 'An agent calls check'],
+steps: [
+{ id: 'records', name: 'Read settings and saved changes', needs: 'Shared mode', on_fail: 'continue', failure: 'Uses the default settings. Changes are kept only until the page closes.' },
+{ id: 'registry', name: 'Read the registry', needs: 'Owner’s Google sign-in', on_fail: 'stop', failure: 'Keeps the last result and marks it as old.' },
+{ id: 'activity', name: 'Read recent activity', needs: 'Owner’s Google sign-in', on_fail: 'continue', failure: 'Shows the registry without activity.' },
+{ id: 'devices', name: 'Read linked devices', needs: 'Owner’s Google sign-in', on_fail: 'continue', failure: 'Shows device ids and makes no claim about them.' },
+{ id: 'assess', name: 'Work out what needs attention', needs: 'The registry', on_fail: 'stop', failure: 'Keeps the last result.' },
+{ id: 'settle', name: 'Settle interrupted changes', needs: 'The registry and saved changes', on_fail: 'continue', failure: 'Tries again at the next check.' },
+{ id: 'record', name: 'Save this check if something changed', needs: 'Shared mode and record_checks', on_fail: 'continue', failure: 'The result still shows. The history has a gap.' }
+],
+keeps: 'registry_checks: one row each time the revision or the problems change.' },
+{ id: 'change', name: 'Change the registry', runs: 'applet',
+triggers: ['The owner fills in a form', 'A suggested fix', 'An agent proposes a change'],
+steps: [
+{ id: 'validate', name: 'Check the change and its effect', needs: 'The registry', on_fail: 'stop', failure: 'Shows what to correct. Nothing is saved.' },
+{ id: 'propose', name: 'Save it as waiting', needs: 'Shared mode', on_fail: 'continue', failure: 'Kept only until the page closes.' },
+{ id: 'approve', name: 'Wait for the owner', needs: 'The owner’s decision on this exact change', on_fail: 'wait', failure: 'Waits without a time limit. Decline or withdraw ends it.' },
+{ id: 'recheck', name: 'Read the registry again', needs: 'Owner’s Google sign-in', on_fail: 'wait', failure: 'If the effect is different now, the owner is asked again.' },
+{ id: 'apply', name: 'Send one change', needs: 'The revision just read', on_fail: 'wait', failure: 'A newer revision sends it back to the owner. It is never forced.' },
+{ id: 'readback', name: 'Read it back', needs: 'Owner’s Google sign-in', on_fail: 'wait', failure: 'Marked as unconfirmed. The next check settles it.' },
+{ id: 'result', name: 'Save the result', needs: 'Shared mode', on_fail: 'continue', failure: 'The registry has changed. The next check saves the result.' }
+],
+keeps: 'registry_changes: the change, who proposed it, its state and the revision it produced.' },
+{ id: 'event', name: 'How an event travels', runs: 'bridgit',
+triggers: ['An applet or service on an enrolled device reports something'],
+steps: [
+{ id: 'publish', name: 'The device saves and signs the event', needs: 'An endpoint that sends this type', on_fail: 'wait', failure: 'Offline: kept on the device until the event expires, at most 24 hours.' },
+{ id: 'match', name: 'The account matches it to subscriptions', needs: 'A live subscription', on_fail: 'stop', failure: 'No match: nothing is delivered.' },
+{ id: 'pull', name: 'The receiving device collects it', needs: 'A linked device', on_fail: 'wait', failure: 'Android checks about every 15 minutes. An expired event is dropped.' },
+{ id: 'store', name: 'The device confirms it has the event', needs: 'An endpoint that receives this type', on_fail: 'wait', failure: 'Collected again. Each receiver confirms separately.' },
+{ id: 'act', name: 'The receiving flow decides what to do', needs: 'That applet’s own permissions', on_fail: 'stop', failure: 'Receiving an event never gives permission to act.' }
+],
+keeps: 'The account keeps activity for 7 days, without event contents.' }
+];
+var TOPOLOGY = {
+nodes: [
+{ id: 'account', name: 'Bridgit account service', kind: 'Cloud', role: 'Keeps the registry and routes events', runs: 'Rules, matching, 7 days of activity, the applet’s shared records' },
+{ id: 'web', name: 'Owner’s browser', kind: 'Any device with a browser', role: 'Shows the registry and approves changes', runs: 'The Event Registry page' },
+{ id: 'agent', name: 'Managing agent', kind: 'Any computer', role: 'Checks, configures and proposes changes', runs: 'agent/registry.mjs or the same APIs' },
+{ id: 'android', name: 'Android phone or tablet', kind: 'Bridgit 4.x or attested 3.0.x', role: 'Sends and receives events', runs: 'Event journal, sync about every 15 minutes, installed flows' },
+{ id: 'service', name: 'Linux or Windows computer', kind: 'Bridgit 4.x service', role: 'Sends and receives events; subscriptions must name it', runs: 'Event journal and sync' },
+{ id: 'apple', name: 'iPhone, iPad or Mac', kind: 'Browser only', role: 'Shows the registry; cannot send or receive events yet', runs: 'The Event Registry page' }
+],
+links: [
+{ from: 'web', to: 'account', carries: 'Reads, approved changes', how: 'HTTPS, owner’s Google sign-in' },
+{ from: 'agent', to: 'account', carries: 'Reads, proposals, settings, approved changes', how: 'HTTPS, a session the owner authorized' },
+{ from: 'android', to: 'account', carries: 'Events and confirmations', how: 'HTTPS, signed by the attested device key' },
+{ from: 'service', to: 'account', carries: 'Events and confirmations', how: 'HTTPS, signed by the service’s software key' },
+{ from: 'android', to: 'android', carries: 'Events between applets on one device', how: 'On the device, for 5 minutes after a sync' }
+]
+};
+function def(id) { return DEFS.filter(function (d) { return d.id === id; })[0]; }
+async function run(id, work, ctx, o) {
+var d = def(id), on = !(o && o.from), trace = (o && o.trace) || { flow: id, trigger: (o && o.trigger) || '', started: Date.now(), state: 'running', steps: [] };
+trace.state = 'running'; trace.error = null;
+for (var i = 0; i < d.steps.length; i++) {
+var s = d.steps[i];
+if (o && o.from === s.id) on = true;
+if (!on) continue;
+var t = { id: s.id, state: 'running', note: '', at: Date.now() };
+trace.steps = trace.steps.filter(function (x) { return x.id !== s.id; }).concat(t);
+try { t.note = (await work[s.id](ctx)) || ''; t.state = 'done'; }
+catch (e) {
+t.note = e.message; t.state = 'failed';
+if (s.on_fail !== 'continue') { trace.state = s.on_fail === 'wait' ? 'waiting' : 'stopped'; trace.error = e; break; }
+}
+if (o && o.until === s.id) { trace.state = 'waiting'; break; }
+}
+if (trace.state === 'running') trace.state = 'done';
+trace.ended = Date.now();
+return trace;
+}
+return { DEFS: DEFS, TOPOLOGY: TOPOLOGY, def: def, run: run };
+})();
+var PhoneHost = (function () {
+'use strict';
+function create(bridge) {
+async function act(req) {
+if (!bridge || typeof bridge.act !== 'function') throw new Error('Open this card in Bridgit.');
+var r = await bridge.act(req);
+if (r && r.ok) return r.body;
+var b = (r && r.body) || {}, e = new Error(b.message || b.error || 'The phone did not answer.');
+e.code = b.error; throw e;
+}
+var T = '/v1/applet/tables/';
+return {
+deviceStatus: function () { return act({ method: 'GET', path: '/v1/orchestration' }); },
+rows: async function (table) {
+var out = {}, since;
+do {
+var b = await act({ method: 'GET', path: T + table + '/rows', query: Object.assign({ limit: 200 }, since ? { since: since } : {}) });
+(b.items || []).forEach(function (r) { r = r.row || r; if (r.retired) delete out[r.uid]; else out[r.uid] = r; });
+since = b.next;
+} while (since);
+return Object.keys(out).map(function (k) { return out[k]; });
+},
+decline: function (row, at) {
+return act({ method: 'PATCH', path: T + 'registry_changes/rows/uid:' + row.uid, body: { set: { state: 'declined', decided_at: at }, change_id: crypto.randomUUID(), if_revision: row.revision } });
+}
+};
+}
+return { create: create };
+})();
+var UI = (function () {
+'use strict';
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function when(t) { var d = new Date(t); return t && !isNaN(d) ? d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; }
+function pill(state, text) { return '<span class="pill ' + esc(state) + '">' + esc(text) + '</span>'; }
+var STEP = { done: 'Done', failed: 'Failed', running: 'Running' }, RUN = { done: 'Finished', waiting: 'Waiting', stopped: 'Stopped', running: 'Running' };
+var FAIL = { 'continue': 'If it fails, go on', stop: 'If it fails, stop', wait: 'If it fails, wait' };
+function flow(d, trace) {
+return '<details class="flow" id="flow-' + d.id + '"><summary>' + esc(d.name) + (trace ? ' ' + pill(trace.state, RUN[trace.state]) : '') + '</summary>' +
+'<p><b>Starts when</b> ' + d.triggers.map(esc).join(' · ') + '</p><ol>' + d.steps.map(function (s) {
+var t = trace && trace.steps.filter(function (x) { return x.id === s.id; })[0];
+return '<li><b>' + esc(s.name) + '</b>' + (t ? ' ' + pill(t.state, STEP[t.state]) + ' <span class="dim">' + esc(t.note) + '</span>' : '') +
+'<br><span class="dim">Needs: ' + esc(s.needs) + '. ' + FAIL[s.on_fail] + ': ' + esc(s.failure) + '</span></li>';
+}).join('') + '</ol><p><b>Keeps</b> ' + esc(d.keeps) + '</p></details>';
+}
+function roles(t) {
+return '<ul class="cards">' + t.nodes.map(function (n) { return '<li><b>' + esc(n.name) + '</b><span class="dim">' + esc(n.kind) + '</span><span>' + esc(n.role) + '</span><span class="dim">Runs: ' + esc(n.runs) + '</span></li>'; }).join('') + '</ul>' +
+'<ul class="links">' + t.links.map(function (l) {
+var name = function (id) { return t.nodes.filter(function (n) { return n.id === id; })[0].name; };
+return '<li><b>' + esc(name(l.from)) + ' ↔ ' + esc(name(l.to)) + '</b> ' + esc(l.carries) + '<br><span class="dim">' + esc(l.how) + '</span></li>';
+}).join('') + '</ul>';
+}
+return { esc: esc, when: when, pill: pill, flow: flow, roles: roles };
+})();
+(function () {
+'use strict';
+var host = PhoneHost.create(window.Bridgit || window.Bridget), $ = function (s) { return document.querySelector(s); }, changes = [];
+function newest(k) { return function (a, b) { return String(b[k]).localeCompare(String(a[k])); }; }
+async function load() {
+var part = await Promise.all([host.deviceStatus(), host.rows('registry_checks'), host.rows('registry_changes')].map(function (p) { return p.catch(function (e) { return e; }); }));
+var d = part[0], c = part[1], x = part[2], last = Array.isArray(c) && c.sort(newest('checked_at'))[0];
+$('#device').textContent = d instanceof Error ? 'This device’s part in events is unknown: ' + d.message : !d.enabled ? 'This device does not take part in events.' : d.fresh ? 'This device sends and receives events.' : 'This device takes part in events but needs to connect.';
+$('#last').innerHTML = c instanceof Error ? '<p class="error">' + UI.esc(c.message) + '</p>' : !last ? '<p>No check saved yet. Open Event Registry on bridgit.cc.</p>' :
+'<p>' + UI.pill(last.state, last.state === 'attention' ? 'Needs attention' : last.state === 'ok' ? 'Working' : 'Nothing connected') + ' ' + (last.problems ? last.problems + (last.problems === 1 ? ' problem' : ' problems') : '') + '</p><p>' +
+'Event types ' + last.types + ' · Endpoints ' + last.endpoints + ' · Subscriptions ' + last.subscriptions + '</p><p class="dim">Revision ' + last.revision_seen + ' · checked ' + UI.when(last.checked_at) + '</p>';
+changes = Array.isArray(x) ? x.filter(function (r) { return r.state === 'waiting'; }).sort(newest('proposed_at')) : [];
+$('#changes').innerHTML = x instanceof Error ? '<li class="error">' + UI.esc(x.message) + '</li>' : changes.length ? changes.map(function (r) {
+return '<li><b>' + (r.op === 'delete' ? 'Remove ' : 'Save ') + UI.esc(r.kind + '/' + r.item) + '</b><br>' + UI.esc(r.reason) + '<br><span class="dim">' + UI.esc(r.by) + ' · ' + UI.when(r.proposed_at) + '</span><div class="row"><button data-uid="' + UI.esc(r.uid) + '">Decline</button></div></li>';
+}).join('') + '<li class="dim">Approve on bridgit.cc.</li>' : '<li>None.</li>';
+}
+$('#how').innerHTML = UI.roles(Flow.TOPOLOGY) + Flow.DEFS.map(function (d) { return UI.flow(d); }).join('');
+$('#refresh').onclick = load;
+$('#changes').onclick = async function (ev) {
+var b = ev.target.closest('button'), r = b && changes.filter(function (c) { return c.uid === b.dataset.uid; })[0];
+if (!r) return;
+b.disabled = true; $('#said').textContent = '';
+try { await host.decline(r, new Date().toISOString()); } catch (e) { $('#said').textContent = 'Not declined: ' + e.message; }
+load();
+};
+load();
+})();</script></body></html>

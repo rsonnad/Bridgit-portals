@@ -150,7 +150,7 @@ test('the layout entries are listed apart and not installable', () => {
   const portals = readFileSync(join(repo, 'PORTALS.md'), 'utf8')
   const catalog = JSON.parse(readFileSync(join(repo, 'catalog.json'), 'utf8'))
   const [packages, layouts] = portals.split('## Layout entries')
-  for (const id of ['dog', 'event-registry']) {
+  for (const id of ['dog']) {
     assert(!packages.includes('| ' + id + ' |') && layouts.includes('| ' + id + ' |'), id)
     assert.equal(catalog.find(p => p.id === id).installable, false)
   }

@@ -1,0 +1,32 @@
+{
+ "format": "bridgit-page/1",
+ "id": "event-registry",
+ "title": "Event Registry",
+ "summary": "The last check of your event registry and the changes made to it.",
+ "theme": { "accent": "plum" },
+ "fresh_s": 3600,
+ "sources": {
+  "checks": { "table": "registry_checks", "limit": 50 },
+  "changes": { "table": "registry_changes", "limit": 50 }
+ },
+ "blocks": [
+  { "type": "header", "title": "Event Registry", "text": "What your applets and devices tell each other." },
+  { "type": "section", "title": "Checks" },
+  { "type": "table", "rows": { "$source": "checks.items" }, "limit": 50, "empty": "No checks saved yet.", "columns": [
+   { "key": "checked_at", "label": "Checked", "format": "ago" },
+   { "key": "state", "label": "Result", "format": "words", "words": { "ok": "Working", "attention": "Needs attention", "empty": "Nothing connected" } },
+   { "key": "problems", "label": "Problems", "format": "number" },
+   { "key": "endpoints", "label": "Endpoints", "format": "number" },
+   { "key": "subscriptions", "label": "Subscriptions", "format": "number" },
+   { "key": "revision_seen", "label": "Revision", "format": "number" }
+  ] },
+  { "type": "section", "title": "Changes" },
+  { "type": "table", "rows": { "$source": "changes.items" }, "limit": 50, "empty": "No changes yet.", "columns": [
+   { "key": "proposed_at", "label": "Proposed", "format": "ago" },
+   { "key": "item", "label": "Item", "format": "text" },
+   { "key": "op", "label": "Change", "format": "words", "words": { "put": "Save", "delete": "Remove" } },
+   { "key": "state", "label": "State", "format": "words", "words": { "waiting": "Waiting for you", "applying": "Sending", "unconfirmed": "Not confirmed", "applied": "Applied", "declined": "Declined", "withdrawn": "Withdrawn", "failed": "Failed" } }
+  ] }
+ ],
+ "states": { "empty": "Nothing saved yet.", "stale": "Last updated {ago}." }
+}
