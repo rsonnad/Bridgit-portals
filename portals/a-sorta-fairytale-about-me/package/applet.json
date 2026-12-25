@@ -1,10 +1,10 @@
 {
  "format": "bridgit-template/1",
  "id": "a-sorta-fairytale-about-me",
- "version": "1.3.2",
+ "version": "1.4.0",
  "kind": "applet",
  "name": "A Sorta Fairytale About Me",
- "summary": "Record and review a video of your surroundings and a portrait. Choose a fireside or mischievous fairy tale. Hear your own one-minute adventure read aloud.",
+ "summary": "Record and review a video of your surroundings and a portrait. Choose a fireside or mischievous fairy tale. Hear your own one-minute adventure read aloud. See every step, where it runs and how it is set.",
  "runtime": {
   "adapter": "bridgit.package.v1",
   "applet_key": "a-sorta-fairytale-about-me",
@@ -26,11 +26,116 @@
  },
  "config_schema": {
   "type": "object",
-  "properties": {},
-  "required": [],
+  "properties": {
+   "default_style": {
+    "type": "string",
+    "enum": [
+     "ask",
+     "kind",
+     "wild"
+    ]
+   },
+   "scene_camera": {
+    "type": "string",
+    "enum": [
+     "rear",
+     "front"
+    ]
+   },
+   "video_seconds": {
+    "type": "integer",
+    "minimum": 5,
+    "maximum": 30
+   },
+   "frame_count": {
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 8
+   },
+   "portrait_camera": {
+    "type": "string",
+    "enum": [
+     "front",
+     "rear"
+    ]
+   },
+   "portrait_timer": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 10
+   },
+   "use_places": {
+    "type": "boolean"
+   },
+   "places_radius_m": {
+    "type": "integer",
+    "minimum": 50,
+    "maximum": 1000
+   },
+   "places_limit": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 10
+   },
+   "use_air": {
+    "type": "boolean"
+   },
+   "if_place_fails": {
+    "type": "string",
+    "enum": [
+     "stop",
+     "continue"
+    ]
+   },
+   "intro_music": {
+    "type": "boolean"
+   },
+   "narrate": {
+    "type": "boolean"
+   },
+   "illustrate": {
+    "type": "boolean"
+   },
+   "delete_captures": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "default_style",
+   "scene_camera",
+   "video_seconds",
+   "frame_count",
+   "portrait_camera",
+   "portrait_timer",
+   "use_places",
+   "places_radius_m",
+   "places_limit",
+   "use_air",
+   "if_place_fails",
+   "intro_music",
+   "narrate",
+   "illustrate",
+   "delete_captures"
+  ],
   "additionalProperties": false
  },
- "defaults": {},
+ "defaults": {
+  "default_style": "ask",
+  "scene_camera": "rear",
+  "video_seconds": 20,
+  "frame_count": 6,
+  "portrait_camera": "front",
+  "portrait_timer": 0,
+  "use_places": true,
+  "places_radius_m": 500,
+  "places_limit": 5,
+  "use_air": true,
+  "if_place_fails": "stop",
+  "intro_music": true,
+  "narrate": true,
+  "illustrate": true,
+  "delete_captures": false
+ },
  "processing": {
   "tables": [
    {
@@ -51,6 +156,195 @@
        "done",
        "failed"
       ]
+     },
+     "run_id": {
+      "type": "text",
+      "label": "Run",
+      "description": "run_id of the row in Runs that made it. Empty for stories made before 1.4.0."
+     }
+    }
+   },
+   {
+    "id": "runs",
+    "label": "Runs",
+    "keep_days": 90,
+    "max_rows": 200,
+    "columns": {
+     "run_id": {
+      "type": "text",
+      "label": "Run"
+     },
+     "status": {
+      "type": "choice",
+      "label": "Status",
+      "options": [
+       "running",
+       "waiting",
+       "done",
+       "partial",
+       "failed",
+       "stopped",
+       "interrupted"
+      ]
+     },
+     "style": {
+      "type": "choice",
+      "label": "Style",
+      "options": [
+       "kind",
+       "wild"
+      ]
+     },
+     "started_by": {
+      "type": "choice",
+      "label": "Started by",
+      "options": [
+       "person",
+       "agent"
+      ]
+     },
+     "started_at": {
+      "type": "time",
+      "label": "Started"
+     },
+     "updated_at": {
+      "type": "time",
+      "label": "Last change"
+     },
+     "ended_at": {
+      "type": "time",
+      "label": "Ended"
+     },
+     "current_step": {
+      "type": "text",
+      "label": "Latest step"
+     },
+     "steps": {
+      "type": "json",
+      "label": "Steps",
+      "description": "Every declared step in order: id, state (waiting, running, done, skipped, failed, stopped), ms taken, and a short note. No coordinates, place names or story text."
+     },
+     "settings": {
+      "type": "json",
+      "label": "Settings used",
+      "description": "The value of every setting when the run started."
+     },
+     "story_title": {
+      "type": "text",
+      "label": "Story title"
+     },
+     "error": {
+      "type": "text",
+      "label": "Problem"
+     },
+     "cost_usd": {
+      "type": "number",
+      "label": "Reported cost, US$",
+      "description": "Place lookups, story and narration as reported by the services. The illustration reports a quota, not a cost, so it is not included."
+     },
+     "package_version": {
+      "type": "text",
+      "label": "Package version"
+     }
+    }
+   },
+   {
+    "id": "settings",
+    "label": "Settings",
+    "keep_days": 3650,
+    "max_rows": 1,
+    "columns": {
+     "default_style": {
+      "type": "choice",
+      "label": "Story style",
+      "options": [
+       "ask",
+       "kind",
+       "wild"
+      ],
+      "description": "Empty uses the installed value."
+     },
+     "scene_camera": {
+      "type": "choice",
+      "label": "Camera for the surroundings",
+      "options": [
+       "rear",
+       "front"
+      ],
+      "description": "Empty uses the installed value."
+     },
+     "video_seconds": {
+      "type": "integer",
+      "label": "Video length, seconds",
+      "description": "5 to 30. Empty uses the installed value."
+     },
+     "frame_count": {
+      "type": "integer",
+      "label": "Pictures taken from the video",
+      "description": "2 to 8. Empty uses the installed value."
+     },
+     "portrait_camera": {
+      "type": "choice",
+      "label": "Camera for the portrait",
+      "options": [
+       "front",
+       "rear"
+      ],
+      "description": "Empty uses the installed value."
+     },
+     "portrait_timer": {
+      "type": "integer",
+      "label": "Portrait self-timer, seconds",
+      "description": "0 to 10. Empty uses the installed value."
+     },
+     "use_places": {
+      "type": "boolean",
+      "label": "Use nearby places",
+      "description": "Empty uses the installed value."
+     },
+     "places_radius_m": {
+      "type": "integer",
+      "label": "How far to look, metres",
+      "description": "50 to 1000. Empty uses the installed value."
+     },
+     "places_limit": {
+      "type": "integer",
+      "label": "Places to look up",
+      "description": "1 to 10. Empty uses the installed value."
+     },
+     "use_air": {
+      "type": "boolean",
+      "label": "Use air quality",
+      "description": "Empty uses the installed value."
+     },
+     "if_place_fails": {
+      "type": "choice",
+      "label": "If location or place services fail",
+      "options": [
+       "stop",
+       "continue"
+      ],
+      "description": "Empty uses the installed value."
+     },
+     "intro_music": {
+      "type": "boolean",
+      "label": "Play music while it is made",
+      "description": "Empty uses the installed value."
+     },
+     "narrate": {
+      "type": "boolean",
+      "label": "Read the story aloud",
+      "description": "Empty uses the installed value."
+     },
+     "illustrate": {
+      "type": "boolean",
+      "label": "Draw an illustration",
+      "description": "Empty uses the installed value."
+     },
+     "delete_captures": {
+      "type": "boolean",
+      "label": "Delete video and portrait after the tale",
+      "description": "Empty uses the installed value."
      }
     }
    }
@@ -69,28 +363,765 @@
   ],
   "optional": [],
   "remote": [
-   "After you approve, your location goes to Nearby Places and Air Quality; your video frames, portrait and what those services found go to a cloud AI model that writes your story (GLM 5.3 Flash via OpenRouter); the story text goes to cloud AI services that illustrate and read it (Azure GPT Image 2.5 Sunburst, Cloudflare Aura 2)."
+   "After you approve, your location goes to Nearby Places and Air Quality; your video frames, portrait and what those services found go to a cloud AI model that writes your story (GLM 5.3 Flash via OpenRouter); the story text goes to cloud AI services that illustrate and read it (Azure GPT Image 2.5 Sunburst, Cloudflare Aura 2). Settings can turn off places, air quality, the illustration and the reading."
   ],
   "automatic_grants": false
  },
+ "lifecycle": {
+  "states": [
+   "ready",
+   "active",
+   "paused"
+  ],
+  "start": "A person opens the applet, films and takes a portrait. Accepting the portrait starts the automatic steps.",
+  "stop": "Stop, or closing the applet, ends the run and its audio and discards late results.",
+  "delete": "Removing the applet deletes its stories, runs and settings."
+ },
  "ui": {
-  "inputs": {},
+  "inputs": {
+   "default_style": {
+    "label": "Story style",
+    "help": "Ask each time, or go straight to filming with one style."
+   },
+   "scene_camera": {
+    "label": "Camera for the surroundings",
+    "help": "You can still switch in the viewfinder."
+   },
+   "video_seconds": {
+    "label": "Video length, seconds",
+    "help": "5 to 30."
+   },
+   "frame_count": {
+    "label": "Pictures taken from the video",
+    "help": "2 to 8. These go to the story model."
+   },
+   "portrait_camera": {
+    "label": "Camera for the portrait",
+    "help": "You can still switch in the viewfinder."
+   },
+   "portrait_timer": {
+    "label": "Portrait self-timer, seconds",
+    "help": "0 to 10. Starts when you tap the shutter."
+   },
+   "use_places": {
+    "label": "Use nearby places",
+    "help": "Sends your location to Nearby Places."
+   },
+   "places_radius_m": {
+    "label": "How far to look, metres",
+    "help": "50 to 1000."
+   },
+   "places_limit": {
+    "label": "Places to look up",
+    "help": "1 to 10."
+   },
+   "use_air": {
+    "label": "Use air quality",
+    "help": "Sends your location to Air Quality."
+   },
+   "if_place_fails": {
+    "label": "If location or place services fail",
+    "help": "Stop and say why, or write the story without them."
+   },
+   "intro_music": {
+    "label": "Play music while it is made",
+    "help": "On or off."
+   },
+   "narrate": {
+    "label": "Read the story aloud",
+    "help": "Sends the story text to the voice service."
+   },
+   "illustrate": {
+    "label": "Draw an illustration",
+    "help": "Sends the story text to the picture service."
+   },
+   "delete_captures": {
+    "label": "Delete video and portrait after the tale",
+    "help": "When off, they stay until you start a new tale or your capture memory expires."
+   }
+  },
   "card": {
    "title": "A Sorta Fairytale About Me",
    "asset": "card.html",
-   "data": {}
+   "data": {
+    "version": "1.4.0",
+    "config": {
+     "default_style": {
+      "$input": "default_style"
+     },
+     "scene_camera": {
+      "$input": "scene_camera"
+     },
+     "video_seconds": {
+      "$input": "video_seconds"
+     },
+     "frame_count": {
+      "$input": "frame_count"
+     },
+     "portrait_camera": {
+      "$input": "portrait_camera"
+     },
+     "portrait_timer": {
+      "$input": "portrait_timer"
+     },
+     "use_places": {
+      "$input": "use_places"
+     },
+     "places_radius_m": {
+      "$input": "places_radius_m"
+     },
+     "places_limit": {
+      "$input": "places_limit"
+     },
+     "use_air": {
+      "$input": "use_air"
+     },
+     "if_place_fails": {
+      "$input": "if_place_fails"
+     },
+     "intro_music": {
+      "$input": "intro_music"
+     },
+     "narrate": {
+      "$input": "narrate"
+     },
+     "illustrate": {
+      "$input": "illustrate"
+     },
+     "delete_captures": {
+      "$input": "delete_captures"
+     }
+    },
+    "settings": [
+     {
+      "key": "default_style",
+      "group": "Story",
+      "label": "Story style",
+      "help": "Ask each time, or go straight to filming with one style.",
+      "type": "choice",
+      "options": [
+       "ask",
+       "kind",
+       "wild"
+      ],
+      "names": {
+       "ask": "Ask each time",
+       "kind": "Fireside",
+       "wild": "Mischievous"
+      },
+      "default": "ask"
+     },
+     {
+      "key": "scene_camera",
+      "group": "Filming",
+      "label": "Camera for the surroundings",
+      "help": "You can still switch in the viewfinder.",
+      "type": "choice",
+      "options": [
+       "rear",
+       "front"
+      ],
+      "names": {
+       "rear": "Rear",
+       "front": "Front"
+      },
+      "default": "rear"
+     },
+     {
+      "key": "video_seconds",
+      "group": "Filming",
+      "label": "Video length, seconds",
+      "help": "5 to 30.",
+      "type": "integer",
+      "min": 5,
+      "max": 30,
+      "default": 20
+     },
+     {
+      "key": "frame_count",
+      "group": "Filming",
+      "label": "Pictures taken from the video",
+      "help": "2 to 8. These go to the story model.",
+      "type": "integer",
+      "min": 2,
+      "max": 8,
+      "default": 6
+     },
+     {
+      "key": "portrait_camera",
+      "group": "Filming",
+      "label": "Camera for the portrait",
+      "help": "You can still switch in the viewfinder.",
+      "type": "choice",
+      "options": [
+       "front",
+       "rear"
+      ],
+      "names": {
+       "rear": "Rear",
+       "front": "Front"
+      },
+      "default": "front"
+     },
+     {
+      "key": "portrait_timer",
+      "group": "Filming",
+      "label": "Portrait self-timer, seconds",
+      "help": "0 to 10. Starts when you tap the shutter.",
+      "type": "integer",
+      "min": 0,
+      "max": 10,
+      "default": 0
+     },
+     {
+      "key": "use_places",
+      "group": "Place",
+      "label": "Use nearby places",
+      "help": "Sends your location to Nearby Places.",
+      "type": "boolean",
+      "default": true
+     },
+     {
+      "key": "places_radius_m",
+      "group": "Place",
+      "label": "How far to look, metres",
+      "help": "50 to 1000.",
+      "type": "integer",
+      "min": 50,
+      "max": 1000,
+      "default": 500
+     },
+     {
+      "key": "places_limit",
+      "group": "Place",
+      "label": "Places to look up",
+      "help": "1 to 10.",
+      "type": "integer",
+      "min": 1,
+      "max": 10,
+      "default": 5
+     },
+     {
+      "key": "use_air",
+      "group": "Place",
+      "label": "Use air quality",
+      "help": "Sends your location to Air Quality.",
+      "type": "boolean",
+      "default": true
+     },
+     {
+      "key": "if_place_fails",
+      "group": "Place",
+      "label": "If location or place services fail",
+      "help": "Stop and say why, or write the story without them.",
+      "type": "choice",
+      "options": [
+       "stop",
+       "continue"
+      ],
+      "names": {
+       "stop": "Stop",
+       "continue": "Carry on"
+      },
+      "default": "stop"
+     },
+     {
+      "key": "intro_music",
+      "group": "Telling",
+      "label": "Play music while it is made",
+      "type": "boolean",
+      "default": true
+     },
+     {
+      "key": "narrate",
+      "group": "Telling",
+      "label": "Read the story aloud",
+      "help": "Sends the story text to the voice service.",
+      "type": "boolean",
+      "default": true
+     },
+     {
+      "key": "illustrate",
+      "group": "Telling",
+      "label": "Draw an illustration",
+      "help": "Sends the story text to the picture service.",
+      "type": "boolean",
+      "default": true
+     },
+     {
+      "key": "delete_captures",
+      "group": "Privacy",
+      "label": "Delete video and portrait after the tale",
+      "help": "When off, they stay until you start a new tale or your capture memory expires.",
+      "type": "boolean",
+      "default": false
+     }
+    ],
+    "orchestration": {
+     "triggers": [
+      {
+       "id": "person",
+       "label": "You choose a style, or start filming when a style is set."
+      },
+      {
+       "id": "agent",
+       "label": "Your agent can open the filming step for you. You still film, take the portrait and reveal the story."
+      }
+     ],
+     "automatic_from": "check",
+     "steps": [
+      {
+       "id": "style",
+       "label": "Choose a style",
+       "by": "you",
+       "needs": [],
+       "gives": "Fireside or mischievous",
+       "on_failure": "wait"
+      },
+      {
+       "id": "scene",
+       "label": "Film the surroundings",
+       "by": "you",
+       "needs": [
+        "style"
+       ],
+       "call": "POST /v1/camera/video",
+       "gives": "A video and pictures from it",
+       "on_failure": "wait",
+       "if_fails": "The last accepted video stays selected. Film again."
+      },
+      {
+       "id": "portrait",
+       "label": "Take a portrait",
+       "by": "you",
+       "needs": [
+        "scene"
+       ],
+       "call": "POST /v1/camera/snapshot",
+       "gives": "A portrait. Accepting it starts the rest.",
+       "on_failure": "wait",
+       "if_fails": "The last accepted portrait stays selected. Take it again."
+      },
+      {
+       "id": "check",
+       "label": "Check this device",
+       "by": "device",
+       "needs": [
+        "portrait"
+       ],
+       "call": "GET /v1/health",
+       "gives": "Bridgit is new enough",
+       "timeout_s": 20,
+       "on_failure": "stop"
+      },
+      {
+       "id": "music",
+       "label": "Play the opening music",
+       "by": "device",
+       "needs": [
+        "check"
+       ],
+       "when": [
+        "intro_music"
+       ],
+       "call": "POST /v1/speaker/play",
+       "timeout_s": 45,
+       "on_failure": "continue",
+       "if_fails": "The tale goes on in silence."
+      },
+      {
+       "id": "location",
+       "label": "Find where you are",
+       "by": "device",
+       "needs": [
+        "check"
+       ],
+       "when": [
+        "use_places",
+        "use_air"
+       ],
+       "call": "GET /v1/location",
+       "gives": "Coordinates, never saved",
+       "timeout_s": 60,
+       "on_failure": {
+        "setting": "if_place_fails"
+       }
+      },
+      {
+       "id": "places",
+       "label": "Look up nearby places",
+       "by": "cloud",
+       "needs": [
+        "location"
+       ],
+       "when": [
+        "use_places"
+       ],
+       "call": "POST /v1/services/context",
+       "gives": "Place names for the story",
+       "timeout_s": 60,
+       "on_failure": {
+        "setting": "if_place_fails"
+       }
+      },
+      {
+       "id": "air",
+       "label": "Look up the air quality",
+       "by": "cloud",
+       "needs": [
+        "location"
+       ],
+       "when": [
+        "use_air"
+       ],
+       "call": "POST /v1/services/context",
+       "gives": "Air conditions for the story",
+       "timeout_s": 60,
+       "on_failure": {
+        "setting": "if_place_fails"
+       }
+      },
+      {
+       "id": "story",
+       "label": "Write the story",
+       "by": "cloud",
+       "needs": [
+        "scene",
+        "portrait",
+        "places",
+        "air"
+       ],
+       "call": "POST /v1/story/generate",
+       "gives": "A title and about a minute of text",
+       "timeout_s": 240,
+       "on_failure": "stop",
+       "if_fails": "Your captures and place results are kept, so trying again starts here."
+      },
+      {
+       "id": "save",
+       "label": "Save the story",
+       "by": "device",
+       "needs": [
+        "story"
+       ],
+       "call": "POST /v1/applet/tables/stories/rows",
+       "gives": "A row in My stories",
+       "timeout_s": 30,
+       "on_failure": "continue",
+       "if_fails": "The story stays on screen with the reason. It is not written again."
+      },
+      {
+       "id": "narration",
+       "label": "Read it aloud",
+       "by": "cloud",
+       "needs": [
+        "save",
+        "music"
+       ],
+       "when": [
+        "narrate"
+       ],
+       "call": "POST /v1/speech/speak",
+       "gives": "Audio, held until you reveal the story",
+       "timeout_s": 300,
+       "on_failure": "continue",
+       "if_fails": "The text still appears. Tap Listen again to retry."
+      },
+      {
+       "id": "illustration",
+       "label": "Draw the illustration",
+       "by": "cloud",
+       "needs": [
+        "save"
+       ],
+       "when": [
+        "illustrate"
+       ],
+       "call": "POST /v1/story/image",
+       "gives": "A full-screen picture card, held until the reveal",
+       "timeout_s": 480,
+       "on_failure": "continue",
+       "if_fails": "The story and narration are kept."
+      },
+      {
+       "id": "reveal",
+       "label": "Reveal the story",
+       "by": "you",
+       "needs": [
+        "save"
+       ],
+       "call": "POST /v1/story/reveal",
+       "gives": "Text, voice and picture together",
+       "timeout_s": 30,
+       "on_failure": "stop",
+       "if_fails": "The story is saved in Stories."
+      },
+      {
+       "id": "cleanup",
+       "label": "Delete the captures",
+       "by": "device",
+       "needs": [
+        "reveal",
+        "narration",
+        "illustration"
+       ],
+       "when": [
+        "delete_captures"
+       ],
+       "call": "DELETE /v1/captures/{id}",
+       "timeout_s": 30,
+       "on_failure": "continue",
+       "if_fails": "They expire with your capture memory."
+      }
+     ]
+    },
+    "topology": {
+     "hosts": "One Android phone or tablet with cameras, a speaker and Bridgit device API 124 or newer. Bridgit 4.x, iPhone and Mac cannot show this card yet.",
+     "nodes": [
+      {
+       "id": "agent",
+       "tier": "agent",
+       "kind": "Managing agent",
+       "name": "Your agent",
+       "role": "Changes settings, reads stories and runs, starts or stops a tale."
+      },
+      {
+       "id": "device",
+       "tier": "device",
+       "kind": "Phone or tablet",
+       "name": "This device",
+       "role": "Runs every step in order and keeps the results.",
+       "parts": [
+        "Cameras: surroundings and portrait",
+        "Location",
+        "Speaker: music and narration",
+        "Screen: story and picture",
+        "Storage: stories, runs, settings, capture memory"
+       ]
+      },
+      {
+       "id": "relay",
+       "tier": "relay",
+       "kind": "Hosted service",
+       "name": "Bridgit Cloud",
+       "role": "Checks the signature and budget, then passes each request on."
+      },
+      {
+       "id": "places",
+       "tier": "service",
+       "kind": "Place service",
+       "name": "Google Nearby Places",
+       "role": "Names what is around you.",
+       "when": [
+        "use_places"
+       ]
+      },
+      {
+       "id": "air",
+       "tier": "service",
+       "kind": "Place service",
+       "name": "Google Air Quality",
+       "role": "Describes the air.",
+       "when": [
+        "use_air"
+       ]
+      },
+      {
+       "id": "writer",
+       "tier": "service",
+       "kind": "AI model",
+       "name": "GLM 5.3 Flash (OpenRouter)",
+       "role": "Looks at the pictures and writes the story."
+      },
+      {
+       "id": "voice",
+       "tier": "service",
+       "kind": "AI model",
+       "name": "Cloudflare Aura 2",
+       "role": "Reads the story aloud.",
+       "when": [
+        "narrate"
+       ]
+      },
+      {
+       "id": "artist",
+       "tier": "service",
+       "kind": "AI model",
+       "name": "Azure GPT Image 2.5 Sunburst",
+       "role": "Draws the illustration.",
+       "when": [
+        "illustrate"
+       ]
+      },
+      {
+       "id": "music",
+       "tier": "service",
+       "kind": "Audio file",
+       "name": "bridgit.cc",
+       "role": "Holds the opening music.",
+       "when": [
+        "intro_music"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "from": "agent",
+       "to": "device",
+       "over": "Bridgit API with your agent’s key",
+       "carries": "Settings, status and history"
+      },
+      {
+       "from": "device",
+       "to": "relay",
+       "over": "Signed HTTPS",
+       "carries": "Only what each service below needs"
+      },
+      {
+       "from": "relay",
+       "to": "places",
+       "over": "HTTPS",
+       "carries": "Coordinates"
+      },
+      {
+       "from": "relay",
+       "to": "air",
+       "over": "HTTPS",
+       "carries": "Coordinates"
+      },
+      {
+       "from": "relay",
+       "to": "writer",
+       "over": "HTTPS",
+       "carries": "Video pictures, portrait, place and air results"
+      },
+      {
+       "from": "relay",
+       "to": "voice",
+       "over": "HTTPS",
+       "carries": "Story text"
+      },
+      {
+       "from": "relay",
+       "to": "artist",
+       "over": "HTTPS",
+       "carries": "Story title and text"
+      },
+      {
+       "from": "device",
+       "to": "music",
+       "over": "HTTPS, straight from this device",
+       "carries": "A request for the music, nothing about you"
+      }
+     ]
+    },
+    "agent": {
+     "functions": [
+      {
+       "name": "get_status",
+       "description": "What is happening now: step, run, what it waits for, last problem"
+      },
+      {
+       "name": "get_orchestration",
+       "description": "The declared steps and triggers with the state of the current run"
+      },
+      {
+       "name": "get_topology",
+       "description": "Devices and services, what runs where, what each link carries, on or off"
+      },
+      {
+       "name": "get_config",
+       "description": "Every setting: value, where it came from, allowed values, problems"
+      },
+      {
+       "name": "set_config",
+       "description": "Change settings; checked as a whole, then saved and read back",
+       "params": {
+        "changes": "object of setting to value"
+       }
+      },
+      {
+       "name": "reset_config",
+       "description": "Return settings to their installed values",
+       "params": {
+        "keys": "array of settings; leave out for all"
+       }
+      },
+      {
+       "name": "start_tale",
+       "description": "Open the filming step. The person films and reveals",
+       "params": {
+        "style": "kind or wild"
+       }
+      },
+      {
+       "name": "stop_tale",
+       "description": "Stop the current run and its audio"
+      },
+      {
+       "name": "show_view",
+       "description": "Show one part of the applet",
+       "params": {
+        "view": "tale, stories or setup"
+       }
+      },
+      {
+       "name": "open_story",
+       "description": "Show a saved story",
+       "params": {
+        "id": "row id in the stories table"
+       }
+      }
+     ],
+     "routes": [
+      {
+       "use": "Read settings",
+       "call": "GET /v1/applets/installed/{id}/tables/settings/rows"
+      },
+      {
+       "use": "Set all settings",
+       "call": "POST /v1/applets/installed/{id}/tables/settings/rows"
+      },
+      {
+       "use": "Change some settings",
+       "call": "PATCH /v1/applets/installed/{id}/tables/settings/rows/{row}"
+      },
+      {
+       "use": "Read runs",
+       "call": "GET /v1/applets/installed/{id}/tables/runs/rows"
+      },
+      {
+       "use": "Read stories",
+       "call": "GET /v1/applets/installed/{id}/tables/stories/rows"
+      },
+      {
+       "use": "Installed values",
+       "call": "POST /v1/applets/installed/{id}/update (you approve)"
+      },
+      {
+       "use": "Read the budget",
+       "call": "GET /v1/applets/{id}/budget"
+      },
+      {
+       "use": "Open the applet",
+       "call": "POST /v1/applets/{id}/portal/open"
+      }
+     ]
+    }
+   }
   },
   "practices": {
    "contract": "bridgit-practices/1",
    "catalog": "1.0.0",
    "review": {
     "decision": "no-new-practice",
-    "reason": "The story flow preserves completed narration after an image or history failure and discards late results after Stop. Existing recovery and cancellation practices cover these cases.",
+    "reason": "The declared steps preserve completed narration after an image or history failure and discard late results after Stop. Settings share one check between the screen and the agent and are read back after saving. Existing recovery, cancellation and API practices cover these cases.",
     "practice_ids": [
      "GOV-001",
      "recover-save-failures",
      "stop-on-close",
      "choose-before-work",
+     "prepare-before-presenting",
      "UI-001",
      "visible-review",
      "capture-when-ready",
@@ -100,18 +1131,22 @@
      "UI-003",
      "A11Y-002",
      "LAYOUT-001",
-     "UPGRADE-003"
+     "UPGRADE-003",
+     "API-001",
+     "STATE-001",
+     "PERF-001"
     ]
    },
    "exceptions": [
     {
-     "id": "a-sorta-fairytale-about-me-custom-card-1-3-1",
+     "id": "a-sorta-fairytale-about-me-custom-card-1-4-0",
      "practice": "UI-001",
      "target": "/assets/card.html",
-     "reason": "The custom card coordinates native capture with narration and illustration.",
+     "reason": "The custom card coordinates native capture with narration and illustration, and draws its own steps, device map and settings.",
      "alternative": "Move these controls to managed components when they support this interaction.",
      "acceptance": [
-      "Verify capture, explicit stop and discard of late story results."
+      "Verify capture, explicit stop and discard of late story results.",
+      "Verify a setting saved on the screen and one saved by the agent both read back and apply to the next tale."
      ],
      "review_on": "next change to the custom card"
     }
@@ -121,8 +1156,8 @@
  "assets": {
   "card.html": {
    "media_type": "text/html",
-   "text": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>A Sorta Fairytale About Me</title>\n<style>\n:root{color-scheme:light dark;--paper:#faf5e9;--ink:#30281f;--muted:#655b50;--accent:#773447;--surface:#fffcf3;--line:#d7cbbb}*{box-sizing:border-box}[hidden]{display:none!important}body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:36rem;margin:auto;padding:clamp(16px,5vw,32px) clamp(16px,5vw,32px) 56px}header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;font:italic 18px Georgia,serif}header svg{width:36px;height:36px;color:var(--accent);flex:none}section{margin-top:26px}h1,h2{font:normal clamp(30px,7vw,44px)/1.1 Georgia,serif;margin:10px 0 14px;text-wrap:balance}p{margin:0 0 20px;color:var(--muted)}.step{color:var(--accent);font-size:14px;font-weight:650}.choices{display:grid;gap:10px}.choice{display:block;position:relative;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px 36px 17px 18px}.choice:after{content:\"›\";position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--accent);font:26px Georgia}.choice:active{border-color:var(--accent)}.choice strong{display:block;font:23px Georgia,serif}.choice span{display:block;color:var(--muted);margin-top:5px;font-size:15px}button,summary{font:inherit;color:inherit;cursor:pointer;min-height:44px}button{border:0}.primary{width:100%;padding:15px;background:var(--accent);color:white;border-radius:10px;font-weight:650}.quiet,summary{background:transparent;color:var(--muted);padding:10px 0;text-align:left}.quiet{text-decoration:underline;text-underline-offset:3px;margin-right:16px}button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.65}.progress{display:flex;align-items:center;gap:12px;margin:18px 0}.copy{flex:1}.copy strong,.copy small{display:block}.copy small{color:var(--muted)}.spinner{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}.idle{display:none}@keyframes spin{to{transform:rotate(360deg)}}details{border-top:1px solid var(--line);margin-top:22px}summary{padding:12px 0}.preview{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:8px 0}#story{font:21px/1.65 Georgia,serif;white-space:pre-wrap}#history button{display:block;background:transparent;text-align:left}.error{color:var(--accent)}@media(prefers-color-scheme:dark){:root{--paper:#211d1c;--surface:#302928;--ink:#fff4df;--muted:#d0beb1;--accent:#efabbc;--line:#514641}.primary{color:#321a22}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}\n</style><main><header><svg viewBox=\"0 0 40 40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 13q9-3 16 3 7-6 16-3v18q-9-3-16 3-7-6-16-3zM20 16v18M8 18q5-1 9 2m-9 3q5-1 9 2m6-5q4-3 9-2m-9 7q4-3 9-2M25 3l1.2 3.4L30 8l-3.8 1.2L25 13l-1.2-3.8L20 8l3.8-1.6z\"/></svg>A Sorta Fairytale About Me</header>\n<section id=\"styleStep\"><span class=\"step\">1 of 4</span><h1>Which tale shall we tell?</h1><p>Turn your surroundings and a portrait into a one-minute fairy tale.</p><input type=\"hidden\" id=\"flavor\" value=\"\"><div class=\"choices\"><button class=\"choice\" id=\"kind\"><strong>Fireside fairy tale</strong><span>A little kindness, a little magic, and a warm laugh.</span></button><button class=\"choice\" id=\"wild\"><strong>Mischievous fairy tale</strong><span>A magical bargain with a very funny catch.</span></button></div></section>\n<section id=\"videoStep\" hidden><span class=\"step\">2 of 4</span><h2>Set the scene</h2><p>Turn slowly in a circle. Your video and portrait go to the storyteller when you accept your portrait.</p><button id=\"panorama\" class=\"primary\">Film my surroundings</button><button id=\"changeStyle\" class=\"quiet\">Change story style</button></section>\n<section id=\"photoStep\" hidden><span class=\"step\">3 of 4</span><h2>Meet the hero</h2><p>Take a portrait. When you accept it, we’ll start writing your tale.</p><button id=\"portrait\" class=\"primary\">Take my portrait</button></section>\n<section id=\"makeStep\" hidden><span class=\"step\">4 of 4</span><h2>Your very own tale</h2><p id=\"makeHint\">Your portrait and setting are ready. Tap when you’re ready to listen.</p><button id=\"create\" class=\"primary\">Make my Story</button></section>\n<div id=\"progress\" class=\"progress\" hidden><span id=\"activity\" class=\"spinner idle\" aria-hidden=\"true\"></span><div class=\"copy\"><strong id=\"status\" role=\"status\" aria-live=\"polite\"></strong><small id=\"elapsed\" aria-hidden=\"true\"></small></div><button id=\"stop\" class=\"quiet\" hidden>Stop</button></div>\n<section id=\"result\" hidden><h2 id=\"storyTitle\"></h2><div id=\"story\"></div><p id=\"saveError\" role=\"status\" hidden></p><button id=\"listen\" class=\"quiet\">Listen again</button><button id=\"another\" class=\"quiet\">Start a new tale</button><small id=\"voiceStatus\" hidden></small><small id=\"imageStatus\" hidden></small></section>\n<details id=\"captures\" hidden><summary>Review captures</summary><div id=\"videoReview\" hidden><img id=\"scenePreview\" class=\"preview\" alt=\"Your surroundings\"><button id=\"playVideo\" class=\"quiet\">Play video</button><button id=\"deleteVideo\" class=\"quiet\">Delete video</button></div><div id=\"photoReview\" hidden><img id=\"portraitPreview\" class=\"preview\" alt=\"Your portrait\"><button id=\"deletePhoto\" class=\"quiet\">Delete photo</button></div></details>\n<details id=\"shelf\"><summary>My stories</summary><div id=\"history\"></div></details><span id=\"sceneState\" hidden></span><span id=\"portraitState\" hidden></span></main>\n<script>\nconst RECIPE=/*RECIPE*/{}/*END RECIPE*/;\n(()=>{'use strict';const $=id=>document.getElementById(id),bridge=window.Bridgit||window.Bridget;let frames=[],video=null,portrait=null,videoCamera='rear',portraitCamera='front',busy=false,generation=0,current=null,speechRun=0,phase='ready',phaseAt=Date.now(),activeButton=null;\nconst sleep=ms=>new Promise(r=>setTimeout(r,ms));\nasync function call(path,body,method,query){const r=await bridge.act({path,method:method||(body?'POST':'GET'),...(body?{body}:{}),...(query?{query}:{})});if(!r.ok){const e=Error(r.body?.message||r.error||'That step could not be completed.');e.code=r.body?.error||r.error;e.status=r.status;throw e;}return r.body;}\nfunction publish(){try{bridge.portal?.setState({phase,phase_started_at:phaseAt,busy,video_ready:frames.length>=2,photo_ready:!!portrait,title:current?.title||null,narration:$('voiceStatus').textContent,illustration:$('imageStatus').textContent});}catch(e){}}\nfunction status(text,error=false){$('progress').hidden=false;$('status').textContent=text;$('status').className=error?'error':'';phase=text;phaseAt=Date.now();publish();}\nfunction layout(){\n const step=completed?'result':!$('flavor').value?'styleStep':frames.length<2?'videoStep':!portrait?'photoStep':'makeStep';\n for(const id of ['styleStep','videoStep','photoStep','makeStep'])$(id).hidden=id!==step;\n $('captures').hidden=busy||!frames.length||completed;\n $('shelf').hidden=busy;\n $('create').hidden=completed||(busy&&!waiting);\n $('makeHint').hidden=busy&&!waiting;\n}\nfunction lock(on,button){\n busy=on;\n for(const id of ['panorama','portrait','kind','wild','changeStyle','another','playVideo','deleteVideo','deletePhoto','listen'])$(id).disabled=on;\n $('create').disabled=!portrait||frames.length<2||(on&&!waiting);\n $('stop').hidden=!on;\n $('activity').className='spinner'+(on?'':' idle');\n if(activeButton)activeButton.setAttribute?.('aria-busy','false');\n activeButton=on&&button&&button!=='create'?$(button):null;\n if(activeButton)activeButton.setAttribute?.('aria-busy','true');\n layout();publish();\n}\nsetInterval(()=>{$('elapsed').textContent=busy?'Working · '+Math.floor((Date.now()-phaseAt)/1000)+'s':'Ready';},1000);\nfunction alive(run){if(run!==generation)throw Error('Stopped');}\nfunction failed(e,run){if(run===generation)status(/stopped|cancelled|deleted/i.test(e.message)?e.message:e.message+' Try again.',!/stopped|cancelled|deleted/i.test(e.message));}\nasync function thumbnail(id,target){try{const r=await call('/v1/captures/'+id,null,'GET',{max_edge_px:240});if(r.data_base64&&(target==='scenePreview'?frames[0]===id:portrait===id))$(target).src='data:image/jpeg;base64,'+r.data_base64;}catch(e){}}\n$('panorama').onclick=async()=>{if(busy||!$('flavor').value)return;const run=++generation;lock(true,'panorama');status('Opening the video camera…');const previous=[...frames,...(video?[video]:[])];try{const r=await call('/v1/camera/video',{camera:videoCamera,duration_seconds:20,countdown_seconds:0,instructions:\"Hold the phone steady and turn slowly to show your surroundings.\",audio:false,resolution:'720p',extract_frames:6,viewfinder:true});alive(run);completed=false;frames=r.frames.map(f=>f.capture_id);video=r.video_capture_id||null;videoCamera=r.camera||videoCamera;$('sceneState').textContent='✓ Video ready';$('panorama').textContent='Record a new video';$('videoReview').hidden=false;$('playVideo').hidden=!video;$('scenePreview').src='';const preview=thumbnail(frames[0],'scenePreview');for(const id of previous)await call('/v1/captures/'+id,null,'DELETE').catch(()=>{});await preview;alive(run);status(portrait?'Your captures are ready. Create your fairytale.':'Video ready. Take your photo next.');}catch(e){failed(e,run);}finally{if(run===generation){lock(false);if(frames.length&&!$('status').className){$('progress').hidden=true;$('portrait').focus?.();}}}};\n$('portrait').onclick=async()=>{if(busy||frames.length<2)return;const run=++generation;lock(true,'portrait');status('Opening the photo camera…');const previous=portrait;try{const r=await call('/v1/camera/snapshot',{camera:portraitCamera,countdown_seconds:0,instructions:\"Frame yourself in good light. Tap Take photo when ready.\",viewfinder:true,store:['memory'],return_image:false,max_edge_px:960,quality:80});alive(run);completed=false;portrait=r.capture.capture_id;portraitCamera=r.camera||portraitCamera;$('portraitState').textContent='✓ Photo ready';$('portrait').textContent='Take a new photo';$('photoReview').hidden=false;$('portraitPreview').src='';const preview=thumbnail(portrait,'portraitPreview');if(previous)await call('/v1/captures/'+previous,null,'DELETE').catch(()=>{});await preview;alive(run);prepare();}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};\nasync function clearVideo(){for(const id of [...frames,...(video?[video]:[])])await call('/v1/captures/'+id,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});frames=[];video=null;$('videoReview').hidden=true;$('sceneState').textContent='';$('scenePreview').src='';$('panorama').textContent='Open video camera';}\n$('deleteVideo').onclick=async()=>{if(busy)return;lock(true,'deleteVideo');status('Deleting video…');try{await clearVideo();status('Video deleted. Record a new one when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};\n$('deletePhoto').onclick=async()=>{if(busy||!portrait)return;lock(true,'deletePhoto');status('Deleting photo…');try{await call('/v1/captures/'+portrait,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});portrait=null;$('photoReview').hidden=true;$('portraitPreview').src='';$('portraitState').textContent='';$('portrait').textContent='Open photo camera';status('Photo deleted. Take another when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};\n$('playVideo').onclick=async()=>{if(busy||!video)return;const run=++generation;lock(true,'playVideo');status('Opening your video…');try{const r=await call('/v1/camera/video/review',{capture_id:video});alive(run);if(r.deleted){await clearVideo();status('Video deleted.');}else status('Video ready.');}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};\nfor(const mode of ['kind','wild'])$(mode).onclick=()=>{if(busy)return;$('flavor').value=mode;$('result').hidden=true;$('progress').hidden=true;layout();$('panorama').focus?.();};\n$('changeStyle').onclick=()=>{if(busy)return;$('flavor').value='';$('progress').hidden=true;layout();$('kind').focus?.();};\n$('another').onclick=async()=>{\n if(busy)return;\n lock(true);try{\n  await clearVideo();\n  if(portrait)await call('/v1/captures/'+portrait,null,'DELETE').catch(e=>{if(e.code!=='not_found'&&e.status!==404)throw e;});\n  portrait=null;completed=false;current=null;$('flavor').value='';$('photoReview').hidden=true;$('result').hidden=true;$('progress').hidden=true;\n }catch(e){status(e.message,true);}finally{lock(false);}\n};\nfunction chunks(text){const sentences=text.match(/[^.!?]+[.!?]+(?:[”’\"']*)|[^.!?]+$/g)||[text];const out=[];let chunk='';for(let sentence of sentences){sentence=sentence.trim();while(sentence.length>550){if(chunk){out.push(chunk);chunk='';}let split=sentence.lastIndexOf(' ',550);if(split<1)split=550;out.push(sentence.slice(0,split));sentence=sentence.slice(split).trim();}if(chunk.length+sentence.length+1>550){out.push(chunk);chunk='';}chunk+=(chunk?' ':'')+sentence;}if(chunk)out.push(chunk);return out;}\nasync function narrate(text,run,token,hold=false){token=token||(await call('/v1/story/presentation',{})).presentation_token;alive(run);const speaking=++speechRun;$('voiceStatus').textContent='Preparing narration…';publish();let first=true;for(const part of chunks(text)){alive(run);if(speaking!==speechRun)return;while(true){alive(run);if(speaking!==speechRun)return;const q=await call('/v1/speaker');if((q.queued||[]).length<3)break;await sleep(500);}const r=await call('/v1/speech/speak',{text:part,presentation_token:token,task_key:'fairytale_narration',allow_cloud:true,language:'en',wait_for_reveal:hold,replace:first&&hold?'now':'queue'});first=false;alive(run);$('voiceStatus').textContent=r.status==='silenced'?'Sound is muted on this device.':'Reading your story…';publish();}while(true){alive(run);if(speaking!==speechRun)return;const q=await call('/v1/speaker');if(!q.playing&&!(q.queued||[]).length)break;await sleep(500);}$('voiceStatus').textContent='Finished';publish();}\nfunction show(r){current=r;$('result').hidden=false;$('storyTitle').textContent=r.title;$('story').textContent=r.narration;publish();}\nlet waiting=false, reveal=null, task=null, completed=false;\n$('create').onclick=()=>{\n if(waiting){waiting=false;$('create').disabled=true;layout();status('Making your story…');reveal();return task;}\n if(!busy&&!completed&&portrait&&frames.length>=2){prepare();return $('create').onclick();}\n};\nfunction prepare(){\n const run=++generation;\n completed=false;waiting=true;\n const tap=new Promise(resolve=>{reveal=resolve});\n lock(true,'create');$('create').focus?.();$('result').hidden=true;\n task=make(run,tap);\n}\nasync function make(run,tap){try{\nconst phone=await call('/v1/health');alive(run);\nif(Number(phone.api_revision||0)<124)throw Error('Update Bridgit to use this story edition.');\nconst music=call('/v1/speaker/play',{url:'https://bridgit.cc/assets/audio/fairytale-quiet-intro.mp3',loop:false}).catch(()=>{});\nstatus('Finding your location…');const loc=await call('/v1/location');alive(run);const context={};for(const service of ['places','airquality']){status(service==='places'?'Finding nearby places…':'Checking the air quality…');context[service]=await call('/v1/services/context',{service,latitude:loc.latitude,longitude:loc.longitude,radius_m:500,limit:5});alive(run);}status('Creating your fairytale…');const r=await call('/v1/story/generate',{mode:$('flavor').value,frame_capture_ids:frames,portrait_capture_id:portrait,context});alive(run);\n\nconst saveError=$('saveError');saveError.hidden=true;\ntry { await call('/v1/applet/tables/stories/rows',{row:{result:{title:r.title,narration:r.narration,mode:r.mode},status:'done'}}); }\ncatch(e) { alive(run);saveError.textContent='Could not confirm that history was saved. '+e.message;saveError.hidden=false; }\nalive(run);$('imageStatus').textContent='Creating your illustration…';$('voiceStatus').textContent='Preparing narration…';status('Your story is ready. Preparing narration and artwork…');const illustration=call('/v1/story/image',{wait_for_reveal:true,title:r.title,narration:r.narration,presentation_token:r.presentation_token,request_id:'fairytale-'+Date.now()+'-'+Math.random().toString(36).slice(2)}).then(image=>{alive(run);$('imageStatus').textContent=image.display?.missing?.length?image.display.fix:'Illustration ready';publish();return image;}).catch(e=>{if(run===generation){$('imageStatus').textContent=e.message;publish();}return {error:e.message};});await music;alive(run);const voice=narrate(r.narration,run,r.presentation_token,true).then(()=>null,e=>e);\nstatus(waiting?'Ready when you are.':'Preparing your narration and illustration…');\nawait tap;alive(run);\nawait call('/v1/story/reveal',{presentation_token:r.presentation_token});alive(run);\ncompleted=true;layout();show(r);status('Playing your story…');\nconst voiceError=await voice;if(voiceError)throw voiceError;alive(run);if($('imageStatus').textContent==='Creating your illustration…')status('Narration finished. Finishing your illustration…');const image=await illustration;alive(run);status(image.error?'Story finished. Illustration: '+image.error:'The end.');await history();}catch(e){if(run===generation){await call('/v1/story/stop',{}).catch(()=>{});failed(e,run);}}finally{if(run===generation){waiting=false;lock(false);}}};\n$('stop').onclick=async()=>{const run=++generation;++speechRun;waiting=false;reveal?.();lock(true);$('stop').disabled=true;status('Stopping…');await call('/v1/story/stop',{}).catch(()=>{});if(run===generation){$('voiceStatus').textContent='Stopped';$('imageStatus').textContent='Stopped';$('stop').disabled=false;status('Stopped.');lock(false);}};\n$('listen').onclick=async()=>{if(!current||busy)return;const run=++generation;lock(true,'listen');try{status('Preparing narration…');await narrate(current.narration,run);alive(run);status('The end.');}catch(e){failed(e,run);}finally{if(run===generation)lock(false);}};\nasync function history(){const list=$('history');list.replaceChildren();list.textContent='Loading stories…';try{let since;const rows=[];do{const r=await bridge.act({path:'/v1/applet/tables/stories/rows',query:{limit:50,...(since?{since}:{})}});if(!r.ok)throw Error(r.body?.message||'Stories unavailable');rows.push(...(r.body.items||[]));since=r.body.next;}while(since);list.textContent='';for(const row of rows.reverse()){if(!row.result)continue;const b=document.createElement('button');b.textContent=row.result.title;b.onclick=()=>{if(busy)return;completed=true;layout();show(row.result);$('progress').hidden=true;};list.append(b);}if(!rows.length)list.textContent='Your stories will appear here.';}catch(e){list.textContent=e.message;}}\nhistory();lock(false);publish();\n})();\n</script></html>\n",
-   "sha256": "bddac16ae6912a7268f44bc32a126fda8d6d631e9e90833f91907084eefc5273"
+   "text": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>A Sorta Fairytale About Me</title>\n<style>\n:root{color-scheme:light dark;--paper:#faf5e9;--ink:#30281f;--muted:#655b50;--accent:#773447;--surface:#fffcf3;--line:#d7cbbb}*{box-sizing:border-box}[hidden]{display:none!important}body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:36rem;margin:auto;padding:clamp(16px,5vw,32px) clamp(16px,5vw,32px) 56px}header{display:flex;align-items:center;gap:12px;padding-bottom:10px;font:italic 18px Georgia,serif}header svg{width:36px;height:36px;color:var(--accent);flex:none}section{margin-top:26px}h1,h2{font:normal clamp(30px,7vw,44px)/1.1 Georgia,serif;margin:10px 0 14px;text-wrap:balance}p{margin:0 0 20px;color:var(--muted)}.step{color:var(--accent);font-size:14px;font-weight:650}.choices{display:grid;gap:10px}.choice{display:block;position:relative;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px 36px 17px 18px}.choice:after{content:\"›\";position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--accent);font:26px Georgia}.choice:active{border-color:var(--accent)}.choice strong{display:block;font:23px Georgia,serif}.choice span{display:block;color:var(--muted);margin-top:5px;font-size:15px}button,summary{font:inherit;color:inherit;cursor:pointer;min-height:48px}button{border:0}.primary{width:100%;padding:15px;background:var(--accent);color:white;border-radius:10px;font-weight:650}.quiet,summary{background:transparent;color:var(--muted);padding:10px 0;text-align:left}.quiet{text-decoration:underline;text-underline-offset:3px;margin-right:16px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.65}.progress{display:flex;align-items:center;gap:12px;margin:18px 0}.copy{flex:1;min-width:0}.copy strong,.copy small{display:block}.copy small{color:var(--muted)}.spinner{width:20px;height:20px;flex:none;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}.idle{display:none}@keyframes spin{to{transform:rotate(360deg)}}details{border-top:1px solid var(--line);margin-top:22px}summary{padding:12px 0}.preview{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:8px 0}#story{font:21px/1.65 Georgia,serif;white-space:pre-wrap}.error{color:var(--accent)}\nnav{display:flex;border-bottom:1px solid var(--line)}nav button{flex:1;background:transparent;color:var(--muted);border-bottom:3px solid transparent}nav button[aria-current]{color:var(--ink);font-weight:650;border-color:var(--accent)}\n#storiesView h2,#setupView h2{font-size:clamp(26px,6vw,34px)}#setupView section+section,#storiesView section+section{margin-top:44px}h3{font-size:16px;margin:24px 0 4px}small{color:var(--muted);font-size:14px}\n.tale{display:block;width:100%;background:transparent;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}.tale strong{display:block;font:20px/1.3 Georgia,serif}\n#runs details,#steps details{margin:0;border-top:0;border-bottom:1px solid var(--line)}#steps,.runsteps{list-style:none;margin:0;padding:0}.row{display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:12px 0}summary.row{color:var(--ink)}summary.row::-webkit-details-marker{display:none}summary.row:after{content:\"›\";color:var(--accent);font:22px/1 Georgia;align-self:center}details[open]>summary.row:after{transform:rotate(90deg)}summary.row span{flex:1}.row span{min-width:0;overflow-wrap:anywhere}.row em{font-style:normal;color:var(--muted);font-size:14px;text-align:right;flex:none;max-width:48%}.row em.bad{color:var(--accent);font-weight:650}.runsteps .row{padding:4px 0}dl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}code{font:14px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}\n.node{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.node.device{border:2px solid var(--accent)}.node strong{display:block}.node ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:15px}.link{border-left:2px solid var(--accent);margin:0 0 0 22px;padding:9px 0 9px 14px;font-size:14px;color:var(--muted)}.link b{color:var(--ink);font-weight:600;display:block}.fan{margin-left:22px;border-left:2px solid var(--accent)}.fan .link{border:0;margin:0}.fan .node{margin-left:14px}.off{border-style:dashed;background:transparent;color:var(--muted)}.off b{color:var(--muted)}\n.setting{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.setting>div:first-child{flex:1;min-width:0}.setting label{display:block}.setting small{display:block}.setting select,.setting input[type=number]{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--muted);border-radius:8px;min-height:48px;padding:6px 10px;max-width:10.5rem}.setting input[type=number]{width:5.5rem}.setting input[type=checkbox]{width:28px;height:28px;margin:10px;accent-color:var(--accent)}.setting .quiet{font-size:14px;margin:0}\n@media(prefers-color-scheme:dark){:root{--paper:#211d1c;--surface:#302928;--ink:#fff4df;--muted:#d0beb1;--accent:#efabbc;--line:#514641}.primary{color:#321a22}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}@media(max-width:380px){.setting{flex-wrap:wrap}}\n</style><main><header><svg viewBox=\"0 0 40 40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 13q9-3 16 3 7-6 16-3v18q-9-3-16 3-7-6-16-3zM20 16v18M8 18q5-1 9 2m-9 3q5-1 9 2m6-5q4-3 9-2m-9 7q4-3 9-2M25 3l1.2 3.4L30 8l-3.8 1.2L25 13l-1.2-3.8L20 8l3.8-1.6z\"/></svg>A Sorta Fairytale About Me</header>\n<nav aria-label=\"Parts of this applet\"><button id=\"navTale\" aria-current=\"page\">Tale</button><button id=\"navStories\">Stories</button><button id=\"navSetup\">Setup</button></nav>\n<div id=\"progress\" class=\"progress\" hidden><span id=\"activity\" class=\"spinner idle\" aria-hidden=\"true\"></span><div class=\"copy\"><strong id=\"status\" role=\"status\" aria-live=\"polite\"></strong><small id=\"elapsed\" aria-hidden=\"true\"></small></div><button id=\"stop\" class=\"quiet\" hidden>Stop</button></div>\n<div id=\"taleView\">\n<section id=\"styleStep\"><span class=\"step\">1 of 4</span><h1>Which tale shall we tell?</h1><p>Turn your surroundings and a portrait into a one-minute fairy tale.</p><input type=\"hidden\" id=\"flavor\" value=\"\"><div class=\"choices\"><button class=\"choice\" id=\"kind\"><strong>Fireside fairy tale</strong><span>A little kindness, a little magic, and a warm laugh.</span></button><button class=\"choice\" id=\"wild\"><strong>Mischievous fairy tale</strong><span>A magical bargain with a very funny catch.</span></button></div></section>\n<section id=\"videoStep\" hidden><span class=\"step\">2 of 4</span><h2>Set the scene</h2><p id=\"consent\"></p><button id=\"panorama\" class=\"primary\">Film my surroundings</button><button id=\"changeStyle\" class=\"quiet\">Change story style</button></section>\n<section id=\"photoStep\" hidden><span class=\"step\">3 of 4</span><h2>Meet the hero</h2><p>Take a portrait. When you accept it, we’ll start writing your tale.</p><button id=\"portrait\" class=\"primary\">Take my portrait</button></section>\n<section id=\"makeStep\" hidden><span class=\"step\">4 of 4</span><h2>Your very own tale</h2><p id=\"makeHint\">Your portrait and setting are ready. Tap when you’re ready to listen.</p><button id=\"create\" class=\"primary\">Make my Story</button></section>\n<section id=\"result\" hidden><h2 id=\"storyTitle\"></h2><div id=\"story\"></div><p id=\"saveError\" role=\"status\" hidden></p><button id=\"listen\" class=\"quiet\">Listen again</button><button id=\"another\" class=\"quiet\">Start a new tale</button><small id=\"voiceStatus\" hidden></small><small id=\"imageStatus\" hidden></small></section>\n<details id=\"captures\" hidden><summary>Review captures</summary><div id=\"videoReview\" hidden><img id=\"scenePreview\" class=\"preview\" alt=\"Your surroundings\"><button id=\"playVideo\" class=\"quiet\">Play video</button><button id=\"deleteVideo\" class=\"quiet\">Delete video</button></div><div id=\"photoReview\" hidden><img id=\"portraitPreview\" class=\"preview\" alt=\"Your portrait\"><button id=\"deletePhoto\" class=\"quiet\">Delete photo</button></div></details>\n</div>\n<div id=\"storiesView\" hidden><section><h2>My stories</h2><div id=\"history\"></div></section><section><h2>Recent runs</h2><div id=\"runs\"></div></section></div>\n<div id=\"setupView\" hidden>\n<section><h2>How a tale is made</h2><p id=\"triggers\"></p><ol id=\"steps\"></ol></section>\n<section><h2>Where it runs</h2><p id=\"hosts\"></p><div id=\"topology\"></div></section>\n<section><h2>Settings</h2><p>Package defaults apply unless marked. Changes apply to the next tale, and your agent can make them too.</p><p id=\"settingsStatus\" role=\"status\"></p><div id=\"settings\"></div></section>\n<section><details><summary>For your agent</summary><div id=\"agent\"></div></details></section>\n</div>\n<span id=\"sceneState\" hidden></span><span id=\"portraitState\" hidden></span></main>\n<script>\nconst RECIPE=/*RECIPE*/{}/*END RECIPE*/;\n// Settings: one check for the screen and the agent, and one answer to \"what applies and where did it come from\".\n// Order: the saved settings row, then the values approved at install, then the package default.\nvar Settings = (function () {\n  'use strict';\n  function problem(s, v) {\n    if (s.type === 'boolean') return typeof v === 'boolean' ? null : s.label + ' must be on or off (true or false).';\n    if (s.type === 'integer') return Number.isInteger(v) && v >= s.min && v <= s.max ? null : s.label + ' must be a whole number from ' + s.min + ' to ' + s.max + '.';\n    return s.options.indexOf(v) >= 0 ? null : s.label + ' must be one of ' + s.options.join(', ') + '.';\n  }\n  function resolve(list, installed, row) {\n    return list.map(function (s) {\n      var out = { key: s.key, value: s.default, source: 'default' }, i = installed && installed[s.key], r = row && row[s.key];\n      if (i !== undefined && i !== null && i !== s.default && !problem(s, i)) { out.value = i; out.source = 'install'; }\n      out.inherited = out.value;\n      if (r !== undefined && r !== null) {\n        var bad = problem(s, r);\n        if (bad) out.problem = 'Saved value ' + JSON.stringify(r) + ' is ignored. ' + bad;\n        else { out.value = r; out.source = 'saved'; }\n      }\n      return out;\n    });\n  }\n  function values(resolved) { var o = {}; resolved.forEach(function (r) { o[r.key] = r.value; }); return o; }\n  // All or nothing: one bad change refuses the whole set. null returns a setting to its installed value.\n  function check(list, changes) {\n    if (!changes || typeof changes !== 'object' || Array.isArray(changes) || !Object.keys(changes).length) throw new Error('Send at least one setting to change.');\n    Object.keys(changes).forEach(function (k) {\n      var s = list.filter(function (x) { return x.key === k; })[0];\n      if (!s) throw new Error('There is no setting ' + k + '. Settings: ' + list.map(function (x) { return x.key; }).join(', ') + '.');\n      var bad = changes[k] === null ? null : problem(s, changes[k]);\n      if (bad) throw new Error(bad);\n    });\n    return changes;\n  }\n  function on(item, config) { return !item.when || item.when.some(function (k) { return config[k]; }); }\n  return { problem: problem, resolve: resolve, values: values, check: check, on: on };\n})();\n\n// Runs the declared steps. A step starts when every step it needs has ended; steps that need the same thing run\n// side by side. The declaration decides what a failure does, so what the screen shows is what happens.\nvar Engine = (function () {\n  'use strict';\n  function policy(step, config) { var f = step.on_failure; return f && f.setting ? config[f.setting] : f; }\n  // ctx: config, handlers, out, skip(step) -> reason, alive() throws once the run is stopped, mark(id, state, note)\n  function run(steps, ctx) {\n    var jobs = {};\n    steps.forEach(function (s) {\n      jobs[s.id] = (async function () {\n        await Promise.all((s.needs || []).map(function (n) { return jobs[n]; }));\n        ctx.alive();\n        var why = ctx.skip(s);\n        if (why) { ctx.mark(s.id, 'skipped', why); return; }\n        ctx.mark(s.id, 'running');\n        try {\n          var v = await ctx.handlers[s.id](s);\n          ctx.alive();\n          ctx.out[s.id] = v;\n          ctx.mark(s.id, 'done', v && v.note);\n        } catch (e) {\n          ctx.alive();\n          ctx.mark(s.id, 'failed', e.message);\n          if (policy(s, ctx.config) !== 'continue') throw e;\n        }\n      })();\n      jobs[s.id].catch(function () {});\n    });\n    return Promise.all(steps.map(function (s) { return jobs[s.id]; }));\n  }\n  return { run: run, policy: policy };\n})();\n\n(()=>{'use strict';\nconst $=id=>document.getElementById(id),bridge=window.Bridgit||window.Bridget;\nconst FLOW=RECIPE.orchestration,TOPO=RECIPE.topology,LIST=RECIPE.settings,AGENT=RECIPE.agent;\nif(!FLOW){$('styleStep').hidden=true;$('progress').hidden=false;$('status').textContent='Open this applet in Bridgit.';return;}\nconst STEP=Object.fromEntries(FLOW.steps.map(s=>[s.id,s]));\nconst AUTO=FLOW.steps.slice(FLOW.steps.findIndex(s=>s.id===FLOW.automatic_from));\nconst STYLES={kind:'Fireside',wild:'Mischievous'},WHO={you:'You',device:'This device',cloud:'Cloud service'};\nconst STATES={waiting:'Waiting',running:'Working',done:'Done',skipped:'Skipped',failed:'Failed',stopped:'Stopped'};\nconst OUTCOMES={running:'Working',waiting:'Waiting for you',done:'Finished',partial:'Finished with a problem',failed:'Failed',stopped:'Stopped',interrupted:'Interrupted'};\n\nlet frames=[],video=null,portrait=null,cameras={},busy=false,generation=0,current=null,speechRun=0,phase='ready',phaseAt=Date.now(),activeButton=null;\nlet waiting=false,reveal=null,task=null,completed=false,run=null,kept=null,trigger='person',view='tale',lastError=null;\nlet row=null,resolved=Settings.resolve(LIST,RECIPE.config,null),config=Settings.values(resolved),storyButtons=[],runRows=[];\n\nconst sleep=ms=>new Promise(r=>setTimeout(r,ms));\nfunction el(tag,cls,...kids){const n=document.createElement(tag);if(cls)n.className=cls;for(const k of kids)if(k!=null&&k!=='')n.append(k);return n;}\nfunction short(text,n=200){text=String(text||'');return text.length>n?text.slice(0,n-1)+'…':text;}\n\n// ---- talking to the device. Every call but the two cameras, which wait for a person, has a time limit.\nasync function call(path,body,method,query,seconds=60){\n let timer;\n const reply=bridge.act({path,method:method||(body?'POST':'GET'),...(body?{body}:{}),...(query?{query}:{})});\n const r=await(seconds?Promise.race([reply,new Promise((_,no)=>{timer=setTimeout(()=>no(Error('No answer after '+seconds+' seconds.')),seconds*1000);})]).finally(()=>clearTimeout(timer)):reply);\n if(!r.ok){const e=Error(r.body?.message||r.error||'That step could not be completed.');e.code=r.body?.error||r.error;e.status=r.status;throw e;}\n return r.body;\n}\nconst inStep=(id,path,body,method,query)=>call(path,body,method,query,STEP[id].timeout_s);\nconst ignoreGone=e=>{if(e.code!=='not_found'&&e.status!==404)throw e;};\nconst dropCapture=id=>call('/v1/captures/'+id,null,'DELETE').catch(ignoreGone);\nasync function allRows(table){let since;const rows=[];do{const r=await call('/v1/applet/tables/'+table+'/rows',null,'GET',{limit:50,...(since?{since}:{})});rows.push(...(r.items||[]));since=r.next;}while(since);return rows;}\n\n// ---- what the screen and the agent see\nfunction snapshot(){return {phase,phase_started_at:phaseAt,busy,view,video_ready:frames.length>=2,photo_ready:!!portrait,title:completed?current?.title||null:null,narration:$('voiceStatus').textContent,illustration:$('imageStatus').textContent,\n waiting_for:waiting?'reveal':busy?null:completed?null:!$('flavor').value?'style':frames.length<2?'scene':!portrait?'portrait':'try_again',last_error:lastError,\n run:run&&{run_id:run.id,status:run.status,style:run.mode,trigger:run.trigger,current_step:run.step,record_error:run.recordError||null,steps:stepStates()}};}\nfunction publish(){try{bridge.portal?.setState(snapshot());}catch(e){}}\nfunction status(text,error=false){$('progress').hidden=false;$('status').textContent=text;$('status').className=error?'error':'';phase=text;phaseAt=Date.now();if(error)lastError=text;publish();}\nfunction layout(){\n const step=completed?'result':!$('flavor').value?'styleStep':frames.length<2?'videoStep':!portrait?'photoStep':'makeStep';\n for(const id of ['styleStep','videoStep','photoStep','makeStep'])$(id).hidden=id!==step;\n if(!completed)$('result').hidden=true;\n $('captures').hidden=busy||!frames.length||completed;\n $('create').hidden=completed||(busy&&!waiting);\n $('makeHint').hidden=busy&&!waiting;\n}\nfunction lock(on,button){\n busy=on;\n for(const id of ['panorama','portrait','kind','wild','changeStyle','another','playVideo','deleteVideo','deletePhoto','listen'])$(id).disabled=on;\n for(const b of storyButtons)b.disabled=on;\n $('create').disabled=!portrait||frames.length<2||(on&&!waiting);\n $('stop').hidden=!on;\n $('activity').className='spinner'+(on?'':' idle');\n if(activeButton)activeButton.setAttribute?.('aria-busy','false');\n activeButton=on&&button&&button!=='create'?$(button):null;\n if(activeButton)activeButton.setAttribute?.('aria-busy','true');\n layout();publish();\n}\nsetInterval(()=>{$('elapsed').textContent=busy?'Working · '+Math.floor((Date.now()-phaseAt)/1000)+'s':'';},1000);\nfunction alive(g){if(g!==generation)throw Error('Stopped');}\nfunction failed(e,g){if(g===generation)status(/stopped|cancelled|deleted/i.test(e.message)?e.message:e.message+' Try again.',!/stopped|cancelled|deleted/i.test(e.message));}\n\n// ---- settings\nasync function loadSettings(){\n const rows=await allRows('settings');\n row=rows[rows.length-1]||null;applySettings();\n}\nfunction applySettings(){\n resolved=Settings.resolve(LIST,RECIPE.config,row);config=Settings.values(resolved);\n const sent=['video pictures','portrait'];if(config.use_places||config.use_air)sent.push('location');\n const list=sent.slice(0,-1).join(', ')+' and '+sent[sent.length-1];\n $('consent').textContent='Turn slowly in a circle. Your '+list+' go to cloud services when you accept your portrait.';\n if(!busy&&!frames.length&&!completed&&!styleTouched)$('flavor').value=config.default_style==='ask'?'':config.default_style;\n if(!busy)layout();\n drawSettings();drawTopology();drawSteps();publish();\n}\nasync function saveSettings(changes){\n Settings.check(LIST,changes);\n const write=()=>row?call('/v1/applet/tables/settings/rows/'+row.id,{set:changes},'PATCH'):call('/v1/applet/tables/settings/rows',{row:changes});\n try{await write();}catch(e){if(e.code!=='row_not_found'&&e.code!=='not_found')throw e;await loadSettings();await write();}\n await loadSettings();kept=null;\n for(const k of Object.keys(changes))if((row?.[k]??null)!==changes[k])throw Error('The setting was not there when read back. Try again.');\n return describeConfig();\n}\nconst describeConfig=()=>({settings:resolved.map((r,i)=>{const s=LIST[i];return {key:s.key,group:s.group,label:s.label,value:r.value,source:r.source,installed_value:r.inherited,...(s.options?{options:s.options}:s.type==='integer'?{min:s.min,max:s.max}:{}),...(r.problem?{problem:r.problem}:{})};}),changed_at:row?row.edited_at||row.at||null:null,applies:'next tale'});\n\n// ---- captures\nasync function thumbnail(id,target){try{const r=await call('/v1/captures/'+id,null,'GET',{max_edge_px:240});if(r.data_base64&&(target==='scenePreview'?frames[0]===id:portrait===id))$(target).src='data:image/jpeg;base64,'+r.data_base64;}catch(e){}}\n$('panorama').onclick=async()=>{\n if(busy||!$('flavor').value)return;\n const g=++generation;lock(true,'panorama');status('Opening the video camera…');\n const previous=[...frames,...(video?[video]:[])];\n try{\n  const r=await call('/v1/camera/video',{camera:cameras.scene||config.scene_camera,duration_seconds:config.video_seconds,countdown_seconds:0,instructions:'Hold the phone steady and turn slowly to show your surroundings.',audio:false,resolution:'720p',extract_frames:config.frame_count,viewfinder:true},'POST',null,0);\n  alive(g);\n  if((r.frames||[]).length<2){for(const id of [...(r.frames||[]).map(f=>f.capture_id),...(r.video_capture_id?[r.video_capture_id]:[])])await dropCapture(id).catch(()=>{});alive(g);throw Error('That video was too short to use.');}\n  completed=false;kept=null;run=null;lastError=null;frames=r.frames.map(f=>f.capture_id);video=r.video_capture_id||null;cameras.scene=r.camera;\n  $('sceneState').textContent='✓ Video ready';$('panorama').textContent='Record a new video';$('videoReview').hidden=false;$('playVideo').hidden=!video;$('scenePreview').src='';\n  const preview=thumbnail(frames[0],'scenePreview');\n  for(const id of previous)await dropCapture(id).catch(()=>{});\n  await preview;alive(g);status(portrait?'Your captures are ready. Create your fairytale.':'Video ready. Take your photo next.');\n }catch(e){failed(e,g);}\n finally{if(g===generation){lock(false);if(frames.length&&!$('status').className){$('progress').hidden=true;$('portrait').focus?.();}}}\n};\n$('portrait').onclick=async()=>{\n if(busy||frames.length<2)return;\n const g=++generation;lock(true,'portrait');status('Opening the photo camera…');const previous=portrait;\n try{\n  const r=await call('/v1/camera/snapshot',{camera:cameras.portrait||config.portrait_camera,countdown_seconds:config.portrait_timer,instructions:'Frame yourself in good light. Tap Take photo when ready.',viewfinder:true,store:['memory'],return_image:false,max_edge_px:960,quality:80},'POST',null,0);\n  alive(g);completed=false;kept=null;portrait=r.capture.capture_id;cameras.portrait=r.camera;\n  $('portraitState').textContent='✓ Photo ready';$('portrait').textContent='Take a new photo';$('photoReview').hidden=false;$('portraitPreview').src='';\n  const preview=thumbnail(portrait,'portraitPreview');\n  if(previous)await dropCapture(previous).catch(()=>{});\n  await preview;alive(g);prepare();\n }catch(e){failed(e,g);}\n finally{if(g===generation)lock(false);}\n};\nasync function clearVideo(){for(const id of [...frames,...(video?[video]:[])])await dropCapture(id);frames=[];video=null;kept=null;$('videoReview').hidden=true;$('sceneState').textContent='';$('scenePreview').src='';$('panorama').textContent='Film my surroundings';}\nasync function clearPortrait(){if(portrait)await dropCapture(portrait);portrait=null;kept=null;$('photoReview').hidden=true;$('portraitPreview').src='';$('portraitState').textContent='';$('portrait').textContent='Take my portrait';}\n$('deleteVideo').onclick=async()=>{if(busy)return;lock(true,'deleteVideo');status('Deleting video…');try{await clearVideo();status('Video deleted. Record a new one when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};\n$('deletePhoto').onclick=async()=>{if(busy||!portrait)return;lock(true,'deletePhoto');status('Deleting photo…');try{await clearPortrait();status('Photo deleted. Take another when ready.');}catch(e){status(e.message,true);}finally{lock(false);}};\n$('playVideo').onclick=async()=>{if(busy||!video)return;const g=++generation;lock(true,'playVideo');status('Opening your video…');try{const r=await call('/v1/camera/video/review',{capture_id:video},'POST',null,0);alive(g);if(r.deleted){await clearVideo();status('Video deleted.');}else status('Video ready.');}catch(e){failed(e,g);}finally{if(g===generation)lock(false);}};\nlet styleTouched=false;\nfunction pickStyle(mode,by){styleTouched=true;trigger=by;$('flavor').value=mode;completed=false;$('result').hidden=true;$('progress').hidden=true;layout();$('panorama').focus?.();publish();}\nfor(const mode of ['kind','wild'])$(mode).onclick=()=>{if(!busy)pickStyle(mode,'person');};\n$('changeStyle').onclick=()=>{if(busy)return;styleTouched=true;$('flavor').value='';$('progress').hidden=true;layout();$('kind').focus?.();publish();};\nasync function startOver(){\n if(busy)return;\n lock(true);\n try{await clearVideo();await clearPortrait();completed=false;current=null;run=null;lastError=null;trigger='person';styleTouched=false;$('flavor').value=config.default_style==='ask'?'':config.default_style;$('result').hidden=true;$('progress').hidden=true;drawSteps();}\n catch(e){status(e.message,true);throw e;}\n finally{lock(false);}\n}\n$('another').onclick=()=>startOver().catch(()=>{});\n\n// ---- the run and its record. The record is written beside the tale and can never hold it up.\nfunction stepStates(){return run?FLOW.steps.map(s=>{const x=run.steps[s.id]||{state:'waiting'};return {id:s.id,state:x.state,...(x.ms!=null?{ms:x.ms}:{}),...(x.note?{note:x.note}:{})};}):[];}\nfunction record(r){return {run_id:r.id,status:r.status,style:r.mode,started_by:r.trigger,started_at:r.startedAt,updated_at:new Date().toISOString(),ended_at:r.endedAt||null,current_step:r.step,steps:FLOW.steps.map(s=>{const x=r.steps[s.id]||{state:'waiting'};return {id:s.id,state:x.state,ms:x.ms??null,...(x.note?{note:short(x.note,80)}:{})};}),settings:r.config,story_title:r.title||null,error:r.error?short(r.error,300):null,cost_usd:r.cost,package_version:RECIPE.version};}\nfunction writeRun(r){\n r.dirty=true;\n if(!r.writer)r.writer=(async()=>{\n  try{while(r.dirty){r.dirty=false;const body=record(r);\n   if(r.rowId)await call('/v1/applet/tables/runs/rows/'+r.rowId,{set:body},'PATCH');\n   else r.rowId=(await call('/v1/applet/tables/runs/rows',{row:body}))?.id||null;\n   if(!r.rowId)break;\n   if(!r.endedAt)await sleep(1000);}\n  }catch(e){r.recordError=e.message;}\n  finally{r.writer=null;}\n })();\n return r.writer;\n}\nfunction mark(id,state,note){\n const x=run.steps[id]=run.steps[id]||{};\n if(state==='running'){x.from=Date.now();run.step=id;}else if(x.from)x.ms=Date.now()-x.from;\n x.state=state;x.note=note||'';\n drawSteps();publish();writeRun(run);\n}\nfunction endRun(r,outcome,error){\n if(!r||r.endedAt)return;\n r.status=outcome;r.error=error||null;r.endedAt=new Date().toISOString();\n for(const id in r.steps)if(r.steps[id].state==='running'){r.steps[id].state='stopped';r.steps[id].ms=Date.now()-r.steps[id].from;}\n drawSteps();publish();return writeRun(r);\n}\nsetInterval(()=>{if(run&&!run.endedAt&&run.rowId)writeRun(run);},240000);\n\n$('create').onclick=()=>{\n if(waiting){waiting=false;$('create').disabled=true;layout();status('Making your story…');if(run&&!run.endedAt){run.status='running';writeRun(run);}reveal();return task;}\n if(!busy&&!completed&&portrait&&frames.length>=2){prepare();return $('create').onclick();}\n};\nfunction prepare(){\n const g=++generation;\n completed=false;waiting=true;lastError=null;\n const tap=new Promise(resolve=>{reveal=resolve;});\n run={id:'run-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),status:'waiting',mode:$('flavor').value,trigger,startedAt:new Date().toISOString(),config:{...config},steps:{},step:null,cost:0};\n for(const id of ['style','scene','portrait'])run.steps[id]={state:'done'};\n lock(true,'create');$('create').focus?.();$('result').hidden=true;\n task=make(g,tap,run);\n}\nconst SAY={check:'Checking this device…',location:'Finding your location…',places:'Finding nearby places…',air:'Checking the air quality…',story:'Creating your fairytale…',save:'Your story is ready. Preparing the telling…'};\nasync function make(g,tap,r){\n const cfg=r.config,out={},context={},from=kept||{};let shown,story=null,playing=null;\n const revealed=new Promise(resolve=>{shown=resolve;});\n const spend=x=>{if(Number.isFinite(x?.cost_usd))r.cost=Math.round((r.cost+x.cost_usd)*1e6)/1e6;return x;};\n const say=id=>{if(!completed)status(SAY[id]);};\n const lookup=(id,service)=>async()=>{\n  if(from[id]){context[service]=from[id];return {note:'Kept from the last try'};}\n  say(id);context[service]=spend(await inStep(id,'/v1/services/context',{service,latitude:out.location.latitude,longitude:out.location.longitude,radius_m:cfg.places_radius_m,limit:cfg.places_limit}));\n  alive(g);(kept=kept||{})[id]=context[service];\n };\n // What a service held for the reveal gives up after three minutes; if the tap came later, it is prepared once more.\n const held=async attempt=>{const at=Date.now();try{return await attempt(true);}catch(e){alive(g);if(Date.now()-at<170000)throw e;await revealed;alive(g);return attempt(false);}};\n const handlers={\n  check:async()=>{say('check');const phone=await inStep('check','/v1/health');if(Number(phone.api_revision||0)<124)throw Error('Update Bridgit to use this story edition.');},\n  music:async()=>{await inStep('music','/v1/speaker/play',{url:'https://bridgit.cc/assets/audio/fairytale-quiet-intro.mp3',loop:false});},\n  location:async()=>{if(from.places||from.air)return {...from.location,note:'Kept from the last try'};say('location');const l=await inStep('location','/v1/location');alive(g);kept={location:{latitude:l.latitude,longitude:l.longitude}};return kept.location;},\n  places:lookup('places','places'),\n  air:lookup('air','airquality'),\n  story:async()=>{say('story');story=spend(await inStep('story','/v1/story/generate',{mode:r.mode,frame_capture_ids:frames,portrait_capture_id:portrait,context}));alive(g);r.title=story.title;},\n  save:async()=>{\n   $('saveError').hidden=true;\n   try{await inStep('save','/v1/applet/tables/stories/rows',{row:{result:{title:story.title,narration:story.narration,mode:story.mode},status:'done',run_id:r.id}});r.saved=true;}\n   catch(e){alive(g);$('saveError').textContent='Could not confirm that history was saved. '+e.message;$('saveError').hidden=false;throw e;}\n   finally{if(g===generation){if(waiting)status('Ready when you are.');else say('save');}}\n  },\n  narration:async()=>{playing=await held(hold=>narrate(story.narration,g,story.presentation_token,hold,'narration',spend));if(playing==='silenced')return {note:'Sound was muted'};},\n  illustration:async()=>{\n   $('imageStatus').textContent='Creating your illustration…';const request_id='fairytale-'+Date.now()+'-'+Math.random().toString(36).slice(2);\n   try{const image=await held(hold=>inStep('illustration','/v1/story/image',{wait_for_reveal:hold,title:story.title,narration:story.narration,presentation_token:story.presentation_token,request_id}));alive(g);\n    const fix=image.display?.missing?.length?image.display.fix:'';$('imageStatus').textContent=fix||'Illustration ready';return {note:fix};}\n   catch(e){if(g===generation)$('imageStatus').textContent=e.message;throw e;}\n  },\n  reveal:async()=>{await tap;alive(g);await inStep('reveal','/v1/story/reveal',{presentation_token:story.presentation_token});alive(g);completed=true;kept=null;shown();layout();show(story);status(cfg.narrate?'Playing your story…':'Your story is ready.');},\n  cleanup:async()=>{await clearVideo();await clearPortrait();}\n };\n try{\n  await Engine.run(AUTO,{config:cfg,handlers,out,alive:()=>alive(g),mark,\n   skip:s=>!Settings.on(s,cfg)?'Turned off in settings':(s.id==='places'||s.id==='air')&&!out.location?'No location':null});\n  alive(g);\n  const problems=AUTO.filter(s=>r.steps[s.id].state==='failed').map(s=>s.label+': '+r.steps[s.id].note);\n  if(playing==='silenced')problems.push('Sound is muted on this device, so the story was not read aloud.');\n  const fix=r.steps.illustration?.note;if(r.steps.illustration?.state==='done'&&fix)problems.push(fix);\n  status(problems.length?'Story finished. '+problems.join(' '):'The end.');if(problems.length)lastError=problems.join(' ');\n  endRun(r,problems.length?'partial':'done',problems.join(' '));\n }catch(e){if(g===generation){endRun(r,'failed',e.message);await call('/v1/story/stop',{}).catch(()=>{});failed(e,g);}}\n finally{if(g===generation){waiting=false;lock(false);afterRun();}}\n}\nasync function stopNow(){\n const g=++generation,r=run;++speechRun;waiting=false;reveal?.();lock(true);$('stop').disabled=true;status('Stopping…');endRun(r,'stopped');\n await call('/v1/story/stop',{}).catch(()=>{});\n if(g===generation){$('voiceStatus').textContent='Stopped';$('imageStatus').textContent='Stopped';$('stop').disabled=false;status(r?.saved&&!completed?'Stopped. Your story is in Stories.':'Stopped.');lock(false);afterRun();}\n}\n$('stop').onclick=stopNow;\n\n// ---- telling\nfunction chunks(text){const sentences=text.match(/[^.!?]+[.!?]+(?:[”’\"']*)|[^.!?]+$/g)||[text];const out=[];let chunk='';for(let sentence of sentences){sentence=sentence.trim();while(sentence.length>550){if(chunk){out.push(chunk);chunk='';}let split=sentence.lastIndexOf(' ',550);if(split<1)split=550;out.push(sentence.slice(0,split));sentence=sentence.slice(split).trim();}if(chunk.length+sentence.length+1>550){out.push(chunk);chunk='';}chunk+=(chunk?' ':'')+sentence;}if(chunk)out.push(chunk);return out;}\nasync function narrate(text,g,token,hold=false,step='narration',spend=x=>x){\n token=token||(await call('/v1/story/presentation',{})).presentation_token;alive(g);\n const speaking=++speechRun;let first=true,muted=false;$('voiceStatus').textContent='Preparing narration…';publish();\n // Ten minutes is far longer than any tale; a speaker that never goes quiet must not hold the applet.\n const until=async done=>{for(let i=0;i<1200;i++){alive(g);if(speaking!==speechRun)return false;if(done(await call('/v1/speaker')))return true;await sleep(500);}throw Error('The speaker stayed busy.');};\n for(const part of chunks(text)){\n  if(!await until(q=>(q.queued||[]).length<3))return;\n  const r=spend(await inStep(step,'/v1/speech/speak',{text:part,presentation_token:token,task_key:'fairytale_narration',allow_cloud:true,language:'en',wait_for_reveal:hold,replace:first&&hold?'now':'queue'}));\n  spend(r.speech);first=false;alive(g);muted=r.status==='silenced';$('voiceStatus').textContent=muted?'Sound is muted on this device.':'Reading your story…';publish();\n }\n if(!muted&&!await until(q=>!q.playing&&!(q.queued||[]).length))return;\n if(!muted)$('voiceStatus').textContent='Finished';publish();\n return muted?'silenced':'played';\n}\nfunction show(r){current=r;$('result').hidden=false;$('storyTitle').textContent=r.title;$('story').textContent=r.narration;publish();}\n$('listen').onclick=async()=>{if(!current||busy)return;const g=++generation;lock(true,'listen');try{status('Preparing narration…');const said=await narrate(current.narration,g);alive(g);status(said==='silenced'?'Sound is muted on this device.':'The end.');}catch(e){failed(e,g);}finally{if(g===generation)lock(false);}};\n\n// ---- stories and runs\nconst when=ms=>new Date(ms).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});\nconst seconds=ms=>ms==null?'':ms<1000?' · under 1 s':' · '+Math.round(ms/1000)+' s';\nfunction openStory(r){completed=true;current=null;$('saveError').hidden=true;layout();show(r.result);$('progress').hidden=true;go('tale');}\nlet refreshing=null;\nasync function afterRun(){await run?.writer;await refreshing;return refreshStories();}\nfunction refreshStories(){return refreshing||(refreshing=loadStories().finally(()=>{refreshing=null;}));}\nasync function loadStories(){\n const list=$('history'),runs=$('runs');if(!storyButtons.length)list.textContent='Loading stories…';\n try{\n  const rows=(await allRows('stories')).filter(r=>r.result);\n  list.textContent='';list.replaceChildren();storyButtons=[];\n  for(const r of rows.reverse()){const b=el('button','tale',el('strong','',r.result.title),el('small','',[r.at?when(r.at):'',STYLES[r.result.mode]].filter(Boolean).join(' · ')));b.disabled=busy;b.onclick=()=>{if(!busy)openStory(r);};storyButtons.push(b);list.append(b);}\n  if(!rows.length)list.textContent='Your stories will appear here.';\n }catch(e){list.textContent=e.message;}\n try{\n  runRows=await allRows('runs');\n  // A run no open applet has touched for ten minutes ended with its screen.\n  for(const r of runRows)if((r.status==='running'||r.status==='waiting')&&r.run_id!==run?.id&&Date.now()-Date.parse(r.updated_at)>600000){\n   r.status='interrupted';r.error='The applet was closed before the tale was finished.';\n   await call('/v1/applet/tables/runs/rows/'+r.id,{set:{status:r.status,error:r.error,ended_at:r.updated_at}},'PATCH').catch(()=>{});\n  }\n  runs.textContent='';runs.replaceChildren(...runRows.slice(-20).reverse().map(runLine));\n  if(!runRows.length)runs.textContent='Each tale you make is listed here with every step.';\n  if(run?.recordError)runs.prepend(el('p','error','The last run could not be recorded. '+run.recordError));\n }catch(e){runs.textContent=e.message;}\n}\nfunction runLine(r){\n const bad=['failed','partial','interrupted'].includes(r.status),body=el('ol','runsteps');\n for(const s of r.steps||[])body.append(el('li','row',el('span','',STEP[s.id]?.label||s.id,s.note?el('br'):null,s.note?el('small','',s.note):null),el('em',s.state==='failed'?'bad':'',(STATES[s.state]||s.state)+seconds(s.ms))));\n return el('details','',el('summary','row',el('span','',r.story_title||'No story',el('br'),el('small','',when(Date.parse(r.started_at))+' · '+(STYLES[r.style]||''))),el('em',bad?'bad':'',OUTCOMES[r.status]||r.status)),\n  r.error?el('p','',r.error):null,body,el('p','',el('small','',(r.started_by==='agent'?'Started by your agent. ':'')+(r.cost_usd?'Reported cost $'+r.cost_usd.toFixed(4)+', picture not included. ':'')+'Package '+r.package_version)));\n}\n\n// ---- setup: what happens, where it runs, how it is set\nfunction facts(pairs){const d=el('dl');for(const [k,v] of pairs)if(v)d.append(el('dt','',k),el('dd','',v));return d;}\nconst stepNodes={};\nfunction drawSteps(){\n for(const s of FLOW.steps){\n  const off=!Settings.on(s,config),x=run?.steps[s.id],what=Engine.policy(s,config);\n  let n=stepNodes[s.id];\n  if(!n){n=stepNodes[s.id]={state:el('em'),body:el('div')};$('steps').append(el('li','',el('details','',el('summary','row',el('span','',s.label,el('br'),el('small','',WHO[s.by])),n.state),n.body)));}\n  n.state.textContent=x?STATES[x.state]+seconds(x.ms):off?'Off':'';n.state.className=x?.state==='failed'?'bad':'';\n  n.body.replaceChildren(facts([['Starts after',s.needs.map(i=>STEP[i].label).join(', ')],['Gives',s.gives],['If it fails',[{stop:'The tale stops.',continue:'The tale goes on.',wait:''}[what],s.if_fails].filter(Boolean).join(' ')],['Time limit',s.timeout_s?s.timeout_s+' seconds':''],['Last note',x?.note],['Call',s.call?el('code','',s.call):null]]));\n }\n}\nfunction drawTopology(){\n const box=n=>{const off=!Settings.on(n,config);return el('div','node '+n.tier+(off?' off':''),el('strong','',n.name+(off?' (off)':'')),el('small','',n.kind+'. '+n.role),n.parts?el('ul','',...n.parts.map(p=>el('li','',p))):null);};\n const link=l=>el('div','link',el('b','','↓ '+l.carries),l.over);\n const node=id=>TOPO.nodes.find(n=>n.id===id),links=(a,b)=>TOPO.links.filter(l=>l.from===a&&(!b||l.to===b));\n const fan=ls=>{const f=el('div','fan');for(const l of ls)f.append(link(l),box(node(l.to)));return f;};\n $('hosts').textContent=TOPO.hosts;\n $('topology').replaceChildren(box(node('agent')),link(links('agent')[0]),box(node('device')),fan(links('device').filter(l=>l.to!=='relay')),link(links('device','relay')[0]),box(node('relay')),fan(links('relay')));\n}\nfunction drawSettings(){\n const nodes=[];let group='';\n LIST.forEach((s,i)=>{\n  const r=resolved[i],id='set_'+s.key;if(s.group!==group)nodes.push(el('h3','',group=s.group));\n  let input;\n  if(s.type==='choice'){input=el('select');for(const o of s.options){const c=el('option','',s.names[o]);c.value=o;c.selected=o===r.value;input.append(c);}}\n  else{input=el('input');input.type=s.type==='boolean'?'checkbox':'number';if(s.type==='boolean')input.checked=r.value;else{input.min=s.min;input.max=s.max;input.value=r.value;}}\n  input.id=id;input.onchange=()=>changeSetting(s,s.type==='boolean'?input.checked:s.type==='integer'?(input.value===''?null:Number(input.value)):input.value);\n  const label=el('label','',s.label);label.htmlFor=id;\n  const text=el('div','',label,s.help?el('small','',s.help):null,r.source==='default'?null:el('small','',r.source==='saved'?'Changed after install':'Set at install'),r.problem?el('small','error',r.problem):null);\n  if(r.source==='saved'||r.problem){const b=el('button','quiet','Use '+(s.names?s.names[r.inherited]:r.inherited===true?'on':r.inherited===false?'off':r.inherited));b.setAttribute?.('aria-label',b.textContent+' for '+s.label);b.onclick=()=>changeSetting(s,null);text.append(b);}\n  nodes.push(el('div','setting',text,input));\n });\n $('settings').replaceChildren(...nodes);\n}\nasync function changeSetting(s,value){\n const note=$('settingsStatus');note.className='';note.textContent='Saving…';\n try{await saveSettings({[s.key]:value});note.textContent=s.label+' saved.';}\n catch(e){note.className='error';note.textContent='Not saved. '+e.message;drawSettings();}\n $('set_'+s.key)?.focus?.();\n}\nfunction drawAgent(){\n $('agent').replaceChildren(el('p','','Any time, with your agent’s key:'),...AGENT.routes.map(r=>el('div','row',el('span','',r.use,el('br'),el('code','',r.call)))),\n  el('p','','While this applet is open, through POST /v1/applets/{id}/portal/call. None of these films, spends or reveals:'),...AGENT.functions.map(f=>el('div','row',el('span','',el('code','',f.name),el('br'),el('small','',f.description+(f.params?'. '+Object.entries(f.params).map(([k,v])=>k+': '+v).join(', '):''))))));\n}\n$('triggers').textContent=FLOW.triggers.map(t=>t.label).join(' ');\n\nfunction go(name){\n view=name;\n for(const [v,b] of [['tale','navTale'],['stories','navStories'],['setup','navSetup']]){$(v+'View').hidden=v!==name;if(v===name)$(b).setAttribute?.('aria-current','page');else $(b).removeAttribute?.('aria-current');}\n if(name==='stories')refreshStories();\n if(name==='setup')loadSettings().catch(e=>{$('settingsStatus').className='error';$('settingsStatus').textContent='Saved settings could not be read. '+e.message;});\n publish();\n}\n$('navTale').onclick=()=>go('tale');$('navStories').onclick=()=>go('stories');$('navSetup').onclick=()=>go('setup');\n\n// ---- the agent's functions\nconst FUNCTIONS={\n get_status:()=>snapshot(),\n get_orchestration:()=>({...FLOW,steps:FLOW.steps.map(s=>({...s,on:Settings.on(s,config),on_failure:Engine.policy(s,config),state:run?.steps[s.id]?.state||null})),run_id:run?.id||null}),\n get_topology:()=>({...TOPO,nodes:TOPO.nodes.map(n=>({...n,on:Settings.on(n,config)}))}),\n get_config:async()=>{await loadSettings();return describeConfig();},\n set_config:a=>saveSettings(a.changes),\n reset_config:async a=>{if(a.keys!==undefined&&(!Array.isArray(a.keys)||!a.keys.length))throw Error('keys must be a list of settings.');const changes=Settings.check(LIST,Object.fromEntries((a.keys||LIST.map(s=>s.key)).map(k=>[k,null])));await loadSettings();return row?saveSettings(changes):describeConfig();},\n start_tale:async a=>{if(!STYLES[a.style])throw Error('style must be kind or wild.');if(busy)throw Error('A tale is being made. Wait or call stop_tale.');if(!completed&&(frames.length||portrait))throw Error('The person has captures waiting. They finish or start over first.');await loadSettings();await startOver();go('tale');pickStyle(a.style,'agent');return {waiting_for:'scene',note:'The person films, takes the portrait and reveals the story.'};},\n stop_tale:async()=>{if(!busy)return {stopped:false,note:'Nothing is running.'};await stopNow();return {stopped:true};},\n show_view:a=>{if(!['tale','stories','setup'].includes(a.view))throw Error('view must be tale, stories or setup.');go(a.view);return {view};},\n open_story:async a=>{if(busy)throw Error('A tale is being made. Wait or call stop_tale.');const r=(await allRows('stories')).find(x=>x.id===a.id&&x.result);if(!r)throw Error('There is no story with that id.');openStory(r);return {title:r.result.title};}\n};\ntry{for(const f of AGENT.functions)bridge.portal?.expose?.(f.name,{description:f.description,params:f.params||{}});bridge.portal?.on?.('call',async(name,args)=>{if(!Object.hasOwn(FUNCTIONS,name))throw Error('There is no function '+name+'.');return FUNCTIONS[name](args&&!Array.isArray(args)?args:{});});}catch(e){}\n\napplySettings();drawAgent();lock(false);refreshStories();\nloadSettings().catch(e=>{$('settingsStatus').className='error';$('settingsStatus').textContent='Saved settings could not be read; installed values apply. '+e.message;});\n})();\n</script></html>\n",
+   "sha256": "5f79452491d83ceea9d8681f29a5e9ec97d846c0d95bc29a6b4da14729fabfb4"
   }
  },
  "data_policy": {
@@ -144,14 +1179,14 @@
    "role": "none"
   },
   "retention": {
-   "local": "Your accepted video, pictures selected from it, and your portrait stay in owner-configured capture memory until deleted or expired; completed story text stays in the declared stories table for 365 days.",
+   "local": "Your accepted video, pictures selected from it, and your portrait stay in owner-configured capture memory until deleted or expired, or until the tale ends if you choose that in settings. Completed story text stays in the stories table for 365 days. Runs (step times, outcome, settings used, story title, reported cost) stay for 90 days. Settings stay until changed or the applet is removed.",
    "server": "Frames and portrait are sent to GLM 5.3 Flash through OpenRouter. Nearby Places and Air Quality receive coordinates. Story text is sent to Cloudflare Aura 2 and to Azure GPT Image 2.5 Sunburst for an illustration. Image results are retained privately by the backend for up to 24 hours and shown in a device interaction card. Content is not stored in backend call logs."
   },
   "execution": "Native capture and frame extraction; signed and budgeted GLM, Google Maps Platform and Aura 2 requests. No microphone capture."
  },
  "migration": {
   "strategy": "explicit_owner_opt_in",
-  "from": "1.3.1",
+  "from": "1.3.2",
   "rules": [],
   "rollback": "Reinstall an earlier approved version."
  }

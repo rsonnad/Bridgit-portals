@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A Sorta Fairytale About Me</title>
+<style>
+/*CSS*/
+</style><main><header><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 13q9-3 16 3 7-6 16-3v18q-9-3-16 3-7-6-16-3zM20 16v18M8 18q5-1 9 2m-9 3q5-1 9 2m6-5q4-3 9-2m-9 7q4-3 9-2M25 3l1.2 3.4L30 8l-3.8 1.2L25 13l-1.2-3.8L20 8l3.8-1.6z"/></svg>A Sorta Fairytale About Me</header>
+<nav aria-label="Parts of this applet"><button id="navTale" aria-current="page">Tale</button><button id="navStories">Stories</button><button id="navSetup">Setup</button></nav>
+<div id="progress" class="progress" hidden><span id="activity" class="spinner idle" aria-hidden="true"></span><div class="copy"><strong id="status" role="status" aria-live="polite"></strong><small id="elapsed" aria-hidden="true"></small></div><button id="stop" class="quiet" hidden>Stop</button></div>
+<div id="taleView">
+<section id="styleStep"><span class="step">1 of 4</span><h1>Which tale shall we tell?</h1><p>Turn your surroundings and a portrait into a one-minute fairy tale.</p><input type="hidden" id="flavor" value=""><div class="choices"><button class="choice" id="kind"><strong>Fireside fairy tale</strong><span>A little kindness, a little magic, and a warm laugh.</span></button><button class="choice" id="wild"><strong>Mischievous fairy tale</strong><span>A magical bargain with a very funny catch.</span></button></div></section>
+<section id="videoStep" hidden><span class="step">2 of 4</span><h2>Set the scene</h2><p id="consent"></p><button id="panorama" class="primary">Film my surroundings</button><button id="changeStyle" class="quiet">Change story style</button></section>
+<section id="photoStep" hidden><span class="step">3 of 4</span><h2>Meet the hero</h2><p>Take a portrait. When you accept it, we’ll start writing your tale.</p><button id="portrait" class="primary">Take my portrait</button></section>
+<section id="makeStep" hidden><span class="step">4 of 4</span><h2>Your very own tale</h2><p id="makeHint">Your portrait and setting are ready. Tap when you’re ready to listen.</p><button id="create" class="primary">Make my Story</button></section>
+<section id="result" hidden><h2 id="storyTitle"></h2><div id="story"></div><p id="saveError" role="status" hidden></p><button id="listen" class="quiet">Listen again</button><button id="another" class="quiet">Start a new tale</button><small id="voiceStatus" hidden></small><small id="imageStatus" hidden></small></section>
+<details id="captures" hidden><summary>Review captures</summary><div id="videoReview" hidden><img id="scenePreview" class="preview" alt="Your surroundings"><button id="playVideo" class="quiet">Play video</button><button id="deleteVideo" class="quiet">Delete video</button></div><div id="photoReview" hidden><img id="portraitPreview" class="preview" alt="Your portrait"><button id="deletePhoto" class="quiet">Delete photo</button></div></details>
+</div>
+<div id="storiesView" hidden><section><h2>My stories</h2><div id="history"></div></section><section><h2>Recent runs</h2><div id="runs"></div></section></div>
+<div id="setupView" hidden>
+<section><h2>How a tale is made</h2><p id="triggers"></p><ol id="steps"></ol></section>
+<section><h2>Where it runs</h2><p id="hosts"></p><div id="topology"></div></section>
+<section><h2>Settings</h2><p>Package defaults apply unless marked. Changes apply to the next tale, and your agent can make them too.</p><p id="settingsStatus" role="status"></p><div id="settings"></div></section>
+<section><details><summary>For your agent</summary><div id="agent"></div></details></section>
+</div>
+<span id="sceneState" hidden></span><span id="portraitState" hidden></span></main>
+<script>
+const RECIPE=/*RECIPE*/{}/*END RECIPE*/;
+/*JS*/
+</script></html>
