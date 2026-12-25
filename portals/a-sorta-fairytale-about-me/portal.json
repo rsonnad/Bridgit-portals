@@ -1,8 +1,8 @@
 {
   "id": "a-sorta-fairytale-about-me",
   "name": "A Sorta Fairytale About Me",
-  "version": "0.2.1",
-  "packageVersion": "1.3.2",
+  "version": "0.3.0",
+  "packageVersion": "1.4.0",
   "definition": "package/applet.json",
   "type": "package",
   "runsOn": {
